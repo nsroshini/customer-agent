@@ -1,0 +1,39 @@
+{
+  "_comment": "Synthetic data. Times are relative to seed time (days ago) so refund-window scenarios stay valid.",
+  "users": [
+    {"email": "alice@example.com", "full_name": "Alice Customer", "role": "customer"},
+    {"email": "bob@example.com", "full_name": "Bob Customer", "role": "customer"},
+    {"email": "carol@example.com", "full_name": "Carol Customer", "role": "customer"},
+    {"email": "agent@example.com", "full_name": "Sam Support", "role": "support_agent"},
+    {"email": "admin@example.com", "full_name": "Ada Admin", "role": "admin"}
+  ],
+  "orders": [
+    {"order_number": "ORD-10001", "customer": "alice@example.com", "status": "delivered", "placed_days_ago": 12, "shipped_days_ago": 10, "delivered_days_ago": 7,
+     "carrier": "SwiftShip", "tracking_number": "SS100000001", "ship_city": "Chennai", "ship_country": "IN",
+     "items": [{"sku": "ELEC-1001", "quantity": 1}, {"sku": "APP-3002", "quantity": 2}]},
+    {"order_number": "ORD-10002", "customer": "alice@example.com", "status": "shipped", "placed_days_ago": 3, "shipped_days_ago": 1,
+     "carrier": "SwiftShip", "tracking_number": "SS100000002", "ship_city": "Chennai", "ship_country": "IN",
+     "items": [{"sku": "ELEC-1003", "quantity": 1}]},
+    {"order_number": "ORD-10003", "customer": "alice@example.com", "status": "delivered", "placed_days_ago": 50, "shipped_days_ago": 48, "delivered_days_ago": 45,
+     "carrier": "PostNow", "tracking_number": "PN200000003", "ship_city": "Chennai", "ship_country": "IN",
+     "items": [{"sku": "HOME-2003", "quantity": 1}]},
+    {"order_number": "ORD-10004", "customer": "bob@example.com", "status": "processing", "placed_days_ago": 1,
+     "ship_city": "Bengaluru", "ship_country": "IN",
+     "items": [{"sku": "APP-3001", "quantity": 1}, {"sku": "ACC-4001", "quantity": 1}]},
+    {"order_number": "ORD-10005", "customer": "bob@example.com", "status": "delivered", "placed_days_ago": 30, "shipped_days_ago": 28, "delivered_days_ago": 26,
+     "carrier": "PostNow", "tracking_number": "PN200000005", "ship_city": "Bengaluru", "ship_country": "IN",
+     "items": [{"sku": "APP-3003", "quantity": 1}, {"sku": "HOME-2001", "quantity": 1}]},
+    {"order_number": "ORD-10006", "customer": "bob@example.com", "status": "cancelled", "placed_days_ago": 20,
+     "ship_city": "Bengaluru", "ship_country": "IN",
+     "items": [{"sku": "ELEC-1002", "quantity": 2}]},
+    {"order_number": "ORD-10007", "customer": "carol@example.com", "status": "out_for_delivery", "placed_days_ago": 4, "shipped_days_ago": 2,
+     "carrier": "SwiftShip", "tracking_number": "SS100000007", "ship_city": "Mumbai", "ship_country": "IN",
+     "items": [{"sku": "HOME-2002", "quantity": 1}]},
+    {"order_number": "ORD-10008", "customer": "carol@example.com", "status": "delivered", "placed_days_ago": 9, "shipped_days_ago": 7, "delivered_days_ago": 5,
+     "carrier": "SwiftShip", "tracking_number": "SS100000008", "ship_city": "Mumbai", "ship_country": "IN",
+     "items": [{"sku": "ACC-4002", "quantity": 1}, {"sku": "ELEC-1002", "quantity": 1}]},
+    {"order_number": "ORD-10009", "customer": "carol@example.com", "status": "pending", "placed_days_ago": 0,
+     "ship_city": "Mumbai", "ship_country": "IN",
+     "items": [{"sku": "ELEC-1001", "quantity": 1}]}
+  ]
+}
