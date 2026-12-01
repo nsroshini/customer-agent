@@ -38,6 +38,19 @@ class Settings(BaseSettings):
     # Password for the synthetic demo accounts created by the seed script (dev only).
     seed_demo_password: SecretStr | None = None
 
+    # --- Local language model ---
+    llm_provider: str = Field(default="ollama", pattern="^(ollama)$")
+    ollama_base_url: str = "http://127.0.0.1:11434"
+    llm_model: str = "qwen3:1.7b"
+    llm_timeout_seconds: float = Field(default=90.0, gt=0, le=600)
+    llm_num_ctx: int = Field(default=4096, ge=512, le=32768)
+    llm_temperature: float = Field(default=0.2, ge=0.0, le=2.0)
+    llm_max_tokens: int = Field(default=512, ge=16, le=4096)
+    # How long Ollama keeps the model in memory after the last request (e.g. "10m", "0").
+    llm_keep_alive: str = "10m"
+    # Force CPU-only inference (num_gpu=0), e.g. if GPU offload misbehaves.
+    llm_force_cpu: bool = False
+
 
 @lru_cache
 def get_settings() -> Settings:

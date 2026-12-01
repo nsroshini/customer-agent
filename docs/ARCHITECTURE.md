@@ -30,7 +30,12 @@ Inspected on 2026-12-04.
 | Windows long paths | Disabled | Keep the project path short and watch for `node_modules` path errors |
 | VC++ x64 runtime | Present | Needed by onnxruntime and llama.cpp |
 
-### Estimated memory budget (to be measured in Phase 3)
+### Measured (Phase 3, see MODEL_EVALUATION.md)
+- qwen3:1.7b on GPU: **100% offloaded, ~1.7 GB VRAM, ~650 MB system RAM, ~56 tok/s, ~0.5–0.6 s per answer.**
+- qwen3:1.7b CPU only: ~1.5 GB system RAM, ~12–16 tok/s, ~2–2.7 s per answer.
+- FastAPI backend (idle, Phase 2): ~90 MB. Vite dev server: ~117 MB.
+
+### Original Phase 0 estimates (kept for comparison)
 
 | Component | System RAM | VRAM |
 |---|---|---|
@@ -240,7 +245,7 @@ customer-support-agent/
 | Risk | Impact | Mitigation |
 |---|---|---|
 | Only ~1 GB of RAM free at idle | Paging makes everything slow | ONNX embeddings, one loaded model, no Docker, a short "close these apps" checklist, measured memory budget |
-| GTX 1650 GPU path unverified | Slow CPU-only inference | Verify in Phase 3; CPU fallback is supported by design |
+| ~~GTX 1650 GPU path unverified~~ | — | ✅ Verified in Phase 3: 100% GPU offload. CPU fallback also tested |
 | 1.7B model quality (hallucination, weak JSON) | Wrong or ungrounded answers | LLM only phrases; facts come from tools and RAG; grounding check; JSON-schema output plus a deterministic fallback |
 | No large "judge" model for faithfulness evaluation | Weaker answer-quality metrics | Gold labels plus deterministic checks (citations, refusal correctness, key-fact matching), optional qwen3:4b judge, manual review of a sample. Documented honestly |
 | ChromaDB's dependency footprint is large | Install size and conflicts | Install into an isolated venv; pin versions |

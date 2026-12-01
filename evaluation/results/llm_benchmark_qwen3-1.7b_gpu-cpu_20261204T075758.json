@@ -1,0 +1,223 @@
+{
+  "model": "qwen3:1.7b",
+  "timestamp": "2026-12-04T07:57:12+00:00",
+  "machine": {
+    "cpu": 8,
+    "ram_total_mb": 7975
+  },
+  "settings": {
+    "num_ctx": 4096,
+    "think": false,
+    "max_tokens": 200
+  },
+  "results": [
+    {
+      "mode": "gpu",
+      "cold_load": {
+        "wall_ms": 6290,
+        "ollama_load_ms": 5820
+      },
+      "baseline": {
+        "vram_mb": 0,
+        "ollama_ram_mb": {
+          "rss": 35,
+          "private": 79
+        },
+        "free_ram_mb": 2329
+      },
+      "after_load": {
+        "vram_mb": 1707,
+        "ollama_ram_mb": {
+          "rss": 723,
+          "private": 2598
+        },
+        "free_ram_mb": 1674,
+        "gpu_fraction": 1.0
+      },
+      "after_runs": {
+        "vram_mb": 1709,
+        "ollama_ram_mb": {
+          "rss": 767,
+          "private": 2643
+        },
+        "free_ram_mb": 1663
+      },
+      "summary": {
+        "grounded_answer": {
+          "median_wall_ms": 478,
+          "median_tok_s": 56.2
+        },
+        "order_explain": {
+          "median_wall_ms": 627,
+          "median_tok_s": 55.5
+        }
+      },
+      "structured_intent": {
+        "valid": 3,
+        "invalid": 0,
+        "intents": [
+          "product_question",
+          "product_question",
+          "product_question"
+        ],
+        "wall_ms": [
+          569,
+          417,
+          414
+        ]
+      },
+      "samples": {
+        "grounded_answer": [
+          {
+            "wall_ms": 914,
+            "tok_s": 57.0,
+            "prompt_tokens": 137,
+            "completion_tokens": 25,
+            "text": "No, you cannot return a gift card you bought last week. Gift cards cannot be returned according to the return policy."
+          },
+          {
+            "wall_ms": 478,
+            "tok_s": 56.2,
+            "prompt_tokens": 137,
+            "completion_tokens": 25,
+            "text": "No, you cannot return a gift card you bought last week. Gift cards cannot be returned according to the return policy."
+          },
+          {
+            "wall_ms": 475,
+            "tok_s": 56.1,
+            "prompt_tokens": 137,
+            "completion_tokens": 25,
+            "text": "No, you cannot return a gift card you bought last week. Gift cards cannot be returned according to the return policy."
+          }
+        ],
+        "order_explain": [
+          {
+            "wall_ms": 808,
+            "tok_s": 56.1,
+            "prompt_tokens": 99,
+            "completion_tokens": 33,
+            "text": "Your order, ORD-10002, has been shipped by SwiftShip and was delivered one day ago. The information is cached and currently offline."
+          },
+          {
+            "wall_ms": 626,
+            "tok_s": 55.5,
+            "prompt_tokens": 99,
+            "completion_tokens": 33,
+            "text": "Your order, ORD-10002, has been shipped by SwiftShip and was delivered one day ago. The information is cached and currently offline."
+          },
+          {
+            "wall_ms": 627,
+            "tok_s": 55.1,
+            "prompt_tokens": 99,
+            "completion_tokens": 33,
+            "text": "Your order, ORD-10002, has been shipped by SwiftShip and was delivered one day ago. The information is cached and currently offline."
+          }
+        ]
+      }
+    },
+    {
+      "mode": "cpu",
+      "cold_load": {
+        "wall_ms": 3030,
+        "ollama_load_ms": 2578
+      },
+      "baseline": {
+        "vram_mb": 28,
+        "ollama_ram_mb": {
+          "rss": 36,
+          "private": 80
+        },
+        "free_ram_mb": 2311
+      },
+      "after_load": {
+        "vram_mb": 0,
+        "ollama_ram_mb": {
+          "rss": 1834,
+          "private": 1987
+        },
+        "free_ram_mb": 813,
+        "gpu_fraction": 0.0
+      },
+      "after_runs": {
+        "vram_mb": 0,
+        "ollama_ram_mb": {
+          "rss": 1256,
+          "private": 2025
+        },
+        "free_ram_mb": 1527
+      },
+      "summary": {
+        "grounded_answer": {
+          "median_wall_ms": 2176,
+          "median_tok_s": 12.0
+        },
+        "order_explain": {
+          "median_wall_ms": 2691,
+          "median_tok_s": 16.4
+        }
+      },
+      "structured_intent": {
+        "valid": 3,
+        "invalid": 0,
+        "intents": [
+          "product_question",
+          "product_question",
+          "product_question"
+        ],
+        "wall_ms": [
+          1484,
+          1219,
+          1219
+        ]
+      },
+      "samples": {
+        "grounded_answer": [
+          {
+            "wall_ms": 3209,
+            "tok_s": 11.7,
+            "prompt_tokens": 137,
+            "completion_tokens": 25,
+            "text": "No, you cannot return a gift card you bought last week. Gift cards cannot be returned according to the return policy."
+          },
+          {
+            "wall_ms": 2176,
+            "tok_s": 12.0,
+            "prompt_tokens": 137,
+            "completion_tokens": 25,
+            "text": "No, you cannot return a gift card you bought last week. Gift cards cannot be returned according to the return policy."
+          },
+          {
+            "wall_ms": 1729,
+            "tok_s": 15.2,
+            "prompt_tokens": 137,
+            "completion_tokens": 25,
+            "text": "No, you cannot return a gift card you bought last week. Gift cards cannot be returned according to the return policy."
+          }
+        ],
+        "order_explain": [
+          {
+            "wall_ms": 2567,
+            "tok_s": 16.7,
+            "prompt_tokens": 99,
+            "completion_tokens": 36,
+            "text": "Your order, ORD-10002, has been shipped by SwiftShip and was processed 1 day ago. The information is cached and not currently available online."
+          },
+          {
+            "wall_ms": 2741,
+            "tok_s": 16.1,
+            "prompt_tokens": 99,
+            "completion_tokens": 43,
+            "text": "Your order, ORD-10002, has been shipped by SwiftShip and was processed 1 day ago. The information is cached and offline, so it may not reflect the most recent updates."
+          },
+          {
+            "wall_ms": 2691,
+            "tok_s": 16.4,
+            "prompt_tokens": 99,
+            "completion_tokens": 43,
+            "text": "Your order, ORD-10002, has been shipped by SwiftShip and was processed 1 day ago. The information is cached and offline, so it may not reflect the most recent updates."
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -2,8 +2,35 @@
 
 **Project:** Offline-First Agentic AI Customer Support System
 **Location:** `C:\Users\roshi\customer-support-agent` (confirmed)
-**Current phase:** Phase 2 — Database & authentication — **COMPLETE, awaiting approval to start Phase 3**
+**Current phase:** Phase 3 — Local LLM integration — **COMPLETE, awaiting approval to start Phase 4**
 **Last updated:** 2026-12-04
+**GitHub:** https://github.com/nsroshini/customer-agent (branch `main`; repo-local git user.name = `nsroshini`)
+
+## Phase 3 results
+- ✅ Ollama 0.40.20 installed (winget). Model `qwen3:1.7b` pulled (1.4 GB).
+- ✅ User env vars `OLLAMA_MAX_LOADED_MODELS=1`, `OLLAMA_NUM_PARALLEL=1`.
+- ✅ **GPU inference verified:** 100% offload on the GTX 1650, ~1.7 GB VRAM, ~56 tok/s, ~0.5–0.6 s answers. CPU-only also verified: ~12–16 tok/s, ~2–2.7 s. Full numbers in `docs/MODEL_EVALUATION.md`.
+- ✅ Model abstraction layer `backend/app/llm/`: `ModelProvider` interface (chat, structured, health), typed errors (`LLMUnavailableError`, `LLMTimeoutError`, `LLMResponseError`), `OllamaProvider` (plain httpx, `think=false`, JSON-schema `format`, one retry on invalid structured output, 3 s connect timeout, optional CPU-only mode), `get_llm()` factory driven by `.env`.
+- ✅ `GET /api/health/llm` (staff only): runtime up, model installed/loaded, GPU fraction.
+- ✅ `scripts/benchmark_llm.py` (GPU vs CPU) and `scripts/start_ollama.ps1` (starts `ollama serve` with low-memory settings; idempotent).
+
+### Tests actually run (Phase 3)
+| Check | Result |
+|---|---|
+| `pytest`: 11 new provider tests (mock transport: request options, metrics parsing, CPU mode, schema validation, retry, give-up, timeout/unreachable/404/500 mapping, health) + endpoint RBAC | **42 passed total** |
+| `ruff` | clean |
+| Live benchmark GPU vs CPU (2 runs of the script) | see MODEL_EVALUATION.md |
+| Live: `/api/health/llm` as admin + real chat via `get_llm()` | OK ("pong", 242 ms) |
+| Live: Ollama killed → health `available=false`; chat → `LLMUnavailableError` in ~2 s | OK |
+
+### Phase 3 findings & open issues
+- **The Ollama tray app failed to start its server after a restart** (log: "ollama server not ready after retries"). Running `ollama serve` directly works, so use `scripts\start_ollama.ps1`. The tray app is still in the Windows Startup folder and may or may not work at next login. Not investigated further.
+- First-ever GPU load took ~230 s (one-time). Later loads take ~6 s.
+- **qwen3:1.7b misclassified an obvious order-status message (6/6).** This confirms the plan: deterministic routing first, LLM only as a fallback (Phase 6).
+- `llm_keep_alive=10m`: the model is freed from RAM/VRAM 10 minutes after the last request.
+- `httpx` and `psutil` moved into runtime requirements (pinned httpx 0.29.0, psutil 7.2.2).
+
+---
 
 ## Phase 2 results
 - ✅ 12 SQLAlchemy models (`backend/app/models/`) per ARCHITECTURE §5. `UTCDateTime` type (stores UTC, returns tz-aware), enums stored as VARCHAR + CHECK, money in integer cents, CHECK constraints on amounts and quantities, 16 indexes.
@@ -103,8 +130,8 @@ Frontend: react 19.3.1, vite 8.4.1, typescript 7.0.2, tailwindcss 4.3.5, @tailwi
 |---|---|---|
 | 0 | Planning & feasibility | ✅ |
 | 1 | Repo structure, venv, FastAPI + health check, Vite/React/TS/Tailwind, .env, SQLite/SQLAlchemy, git | ✅ |
-| 2 | DB models + Alembic, seed data, register/login, RBAC, data isolation, tests | ✅ awaiting approval |
-| 3 | Install Ollama, test qwen3:1.7b (GPU vs CPU, latency, RAM/VRAM), ModelProvider layer | 📝 |
+| 2 | DB models + Alembic, seed data, register/login, RBAC, data isolation, tests | ✅ |
+| 3 | Install Ollama, test qwen3:1.7b (GPU vs CPU, latency, RAM/VRAM), ModelProvider layer | ✅ awaiting approval |
 | 4 | KB docs, ingestion, chunking, ONNX embeddings, ChromaDB, retrieval, grounded answers, citations | 📝 |
 | 5 | Tools: product, order, status, return/refund eligibility, tickets (validated and authorized) | 📝 |
 | 6 | LangGraph agent: intent, risk, routing, confidence, escalation | 📝 |
@@ -115,9 +142,9 @@ Frontend: react 19.3.1, vite 8.4.1, typescript 7.0.2, tailwindcss 4.3.5, @tailwi
 | 11 | README, docs, screenshots, demo, GitHub | 📝 |
 
 ## Unresolved issues
-- GPU inference via Ollama on the GTX 1650 is unverified (Phase 3).
-- Free RAM at idle is low. The app needs ~2 GB free to run comfortably.
+- Free RAM at idle is low. The app plus model on GPU needs ~1 GB free; ~2 GB is comfortable.
+- The Ollama tray app may not start its server; use `scripts\start_ollama.ps1`.
 - Windows long paths are disabled. This is low risk with the short project path; to be watched during `npm install`.
 
 ## Next step
-Wait for explicit user approval, then start Phase 3 (install Ollama, test qwen3:1.7b on GPU vs CPU, measure RAM/VRAM/latency, build the ModelProvider layer). Phase 3 downloads ~1.4 GB (model) plus the Ollama installer.
+Wait for explicit user approval, then start Phase 4 (RAG: sample KB documents, ingestion, chunking, ONNX MiniLM embeddings, ChromaDB, retrieval, grounded answers with citations). Phase 4 installs `chromadb` (large dependency tree) and downloads the ~80 MB ONNX MiniLM model once.

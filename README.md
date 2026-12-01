@@ -3,7 +3,7 @@
 A local customer support assistant for an online store, built for a mid-range laptop:
 FastAPI + SQLite backend, React frontend, and (in later phases) a local Qwen3 model via Ollama, RAG over ChromaDB, and a LangGraph agent.
 
-> **Project status:** Phase 2 of 11 complete: database, authentication and role-based access (API only; no chat or AI features yet).
+> **Project status:** Phase 3 of 11 complete: database, authentication, role-based access, and a local LLM layer (Qwen3 1.7B on Ollama, GPU-verified). No chat features yet.
 > See [PROJECT_STATUS.md](PROJECT_STATUS.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Requirements
@@ -25,6 +25,15 @@ cd ..
 # Frontend
 cd frontend
 npm install
+```
+
+## Local model (one-time)
+```powershell
+winget install --id Ollama.Ollama --exact
+powershell -ExecutionPolicy Bypass -File scripts\start_ollama.ps1
+ollama pull qwen3:1.7b
+# optional benchmark (GPU vs CPU):
+backend\.venv\Scripts\python scripts\benchmark_llm.py
 ```
 
 ## Run (two terminals)
