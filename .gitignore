@@ -16,6 +16,7 @@ htmlcov/
 data/*.db
 data/*.db-*
 data/chroma/
+data/models/
 
 # Node / frontend
 node_modules/

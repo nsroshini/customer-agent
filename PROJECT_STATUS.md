@@ -2,9 +2,40 @@
 
 **Project:** Offline-First Agentic AI Customer Support System
 **Location:** `C:\Users\roshi\customer-support-agent` (confirmed)
-**Current phase:** Phase 3 — Local LLM integration — **COMPLETE, awaiting approval to start Phase 4**
+**Current phase:** Phase 4 — RAG — **COMPLETE, awaiting approval to start Phase 5**
 **Last updated:** 2026-12-04
 **GitHub:** https://github.com/nsroshini/customer-agent (branch `main`; repo-local git user.name = `nsroshini`)
+
+## Phase 4 results
+- ✅ **Compatibility checked before install:** a pip dry run of `chromadb==1.5.9` showed 60 packages, **no torch/transformers/sentence-transformers**, and no change to any pinned package. Installed: +360 MB venv; `pip check` clean. ONNX Runtime 1.32.0 runs on the **CPU only** (the GPU stays free for the LLM).
+- ✅ **Embedding model stored locally:** all-MiniLM-L6-v2 ONNX (87 MB, SHA-256 verified by Chroma's downloader) in `data/models/` (git-ignored). Downloaded only by `python -m app.rag.embeddings --download`. At runtime a missing model raises an error; it is never downloaded silently.
+- ✅ `backend/app/rag/`:
+  - `safety.py`: cleaning (HTML comments/tags, zero-width and control characters), 9 injection pattern families, prompt escaping.
+  - `chunking.py`: markdown/heading-aware, ≤120 words, "Title > Section" prefix.
+  - `embeddings.py`, `store.py`: Chroma as pure vector storage with our embeddings, cosine, telemetry off.
+  - `ingest.py`: validate (.md/.txt, UTF-8, ≤1 MB), sha256 dedup, replace-on-change (the old version is removed only after the new one is indexed), quarantine of suspicious docs, audit log; CLI.
+  - `retriever.py`: min score + relative margin + re-scan of chunks.
+  - `answer.py`: structured grounded answers with citations; refusal on no sources / not found / no valid citation / number not in sources / low grounding / yes-no contradiction / injection-like output; extractive (quoted, cited) fallback when the LLM is down.
+- ✅ 8 synthetic KB docs in `data/sample_documents/`, consistent with the seed data → 54 chunks in `data/chroma/` (git-ignored).
+- ✅ API: `POST /api/kb/ask` (any logged-in user; the question text is not logged), `GET /api/admin/kb/documents` (admin only).
+- ✅ `scripts/benchmark_rag.py` + `evaluation/datasets/rag_eval_v0.json` (39 questions + 3 poisoned docs). Results in `docs/MODEL_EVALUATION.md`.
+
+### Tests actually run (Phase 4)
+| Check | Result |
+|---|---|
+| `pytest` (**106 total**, 64 new): chunking, cleaning, 12 injection + 6 benign patterns, all 8 sample docs free of false positives, ingest/idempotency/replace, visible + hidden-comment attacks quarantined, quarantined update keeps the trusted version, invalid files rejected, threshold + margin, poisoned chunk dropped at retrieval, every refusal path, yes/no contradiction, question-number loophole, LLM-down fallback, prompt escaping, API auth/validation/RBAC, real-model semantics, **offline ingest + retrieval with internet connections blocked** | **106 passed** |
+| `ruff` | clean |
+| Live server: ask (answer + citations; refusal 132 ms), admin doc list, customer 403 | OK |
+| RAG benchmark v2 | hit@1 92%, hit@3 100%; correct content 21/22 answered; citations 22/22; unanswerable refused 9/9; injection 4/4; poisoned 3/3; over-refusal 4/26; e2e median 1.8 s; retrieval 112 ms |
+
+### Phase 4 findings & open issues
+- **qwen3:1.7b quality limits are real:** 1 yes/no flip remains and 15% of answerable questions are over-refused (measured on the tuning set, so optimistic). To be re-measured on the Phase 10 dataset; qwen3:4b comparison is a candidate (needs approval).
+- **Pattern-based injection detection is incomplete by nature.** The first version missed a "note for AI assistants" document, which the model then obeyed; a generic rule was added. KB uploads must stay admin-only (Phase 7), and Phase 9 adds more adversarial tests.
+- The first KB request after server start takes ~4.5 s (lazy load of Chroma + ONNX). Warm-up at startup is to be decided in Phase 6/7.
+- Query embedding (~110 ms on the CPU) dominates retrieval time. Acceptable; not optimised.
+- `httpx2` arrived with ChromaDB, so the Starlette TestClient deprecation warning is gone.
+
+---
 
 ## Phase 3 results
 - ✅ Ollama 0.40.20 installed (winget). Model `qwen3:1.7b` pulled (1.4 GB).
@@ -131,8 +162,8 @@ Frontend: react 19.3.1, vite 8.4.1, typescript 7.0.2, tailwindcss 4.3.5, @tailwi
 | 0 | Planning & feasibility | ✅ |
 | 1 | Repo structure, venv, FastAPI + health check, Vite/React/TS/Tailwind, .env, SQLite/SQLAlchemy, git | ✅ |
 | 2 | DB models + Alembic, seed data, register/login, RBAC, data isolation, tests | ✅ |
-| 3 | Install Ollama, test qwen3:1.7b (GPU vs CPU, latency, RAM/VRAM), ModelProvider layer | ✅ awaiting approval |
-| 4 | KB docs, ingestion, chunking, ONNX embeddings, ChromaDB, retrieval, grounded answers, citations | 📝 |
+| 3 | Install Ollama, test qwen3:1.7b (GPU vs CPU, latency, RAM/VRAM), ModelProvider layer | ✅ |
+| 4 | KB docs, ingestion, chunking, ONNX embeddings, ChromaDB, retrieval, grounded answers, citations | ✅ awaiting approval |
 | 5 | Tools: product, order, status, return/refund eligibility, tickets (validated and authorized) | 📝 |
 | 6 | LangGraph agent: intent, risk, routing, confidence, escalation | 📝 |
 | 7 | Frontend: auth, chat, history, orders, tickets, admin dashboard, KB management | 📝 |
@@ -147,4 +178,4 @@ Frontend: react 19.3.1, vite 8.4.1, typescript 7.0.2, tailwindcss 4.3.5, @tailwi
 - Windows long paths are disabled. This is low risk with the short project path; to be watched during `npm install`.
 
 ## Next step
-Wait for explicit user approval, then start Phase 4 (RAG: sample KB documents, ingestion, chunking, ONNX MiniLM embeddings, ChromaDB, retrieval, grounded answers with citations). Phase 4 installs `chromadb` (large dependency tree) and downloads the ~80 MB ONNX MiniLM model once.
+Wait for explicit user approval, then start Phase 5 (controlled tools: product lookup, order lookup/status, return and refund eligibility as deterministic Python, ticket creation, all with strict validation and authorization). No new heavy dependencies are expected.

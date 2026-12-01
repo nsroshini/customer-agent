@@ -7,7 +7,7 @@ Run from the backend/ folder:
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import admin, auth, health, orders
+from app.api import admin, auth, health, kb, orders
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 
@@ -29,7 +29,7 @@ def create_app() -> FastAPI:
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
         allow_headers=["Authorization", "Content-Type"],
     )
-    for module in (health, auth, orders, admin):
+    for module in (health, auth, orders, admin, kb):
         app.include_router(module.router)
     return app
 

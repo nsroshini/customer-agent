@@ -51,6 +51,21 @@ class Settings(BaseSettings):
     # Force CPU-only inference (num_gpu=0), e.g. if GPU offload misbehaves.
     llm_force_cpu: bool = False
 
+    # --- Retrieval-augmented generation (knowledge base) ---
+    kb_docs_dir: Path = REPO_ROOT / "data" / "sample_documents"
+    chroma_dir: Path = REPO_ROOT / "data" / "chroma"
+    embedding_model_dir: Path = REPO_ROOT / "data" / "models" / "all-MiniLM-L6-v2"
+    kb_collection: str = "knowledge_base"
+    rag_top_k: int = Field(default=4, ge=1, le=10)
+    # Minimum cosine similarity for a chunk to count as evidence (tuned in Phase 4 benchmark).
+    rag_min_score: float = Field(default=0.35, ge=0.0, le=1.0)
+    # Keep only chunks scoring within this distance of the best chunk (reduces topic blending).
+    rag_score_margin: float = Field(default=0.15, ge=0.0, le=1.0)
+    rag_chunk_max_words: int = Field(default=120, ge=30, le=180)
+    # Share of an answer's content words that must appear in its cited sources.
+    rag_min_grounding: float = Field(default=0.5, ge=0.0, le=1.0)
+    kb_max_file_bytes: int = Field(default=1_000_000, ge=1_000)
+
 
 @lru_cache
 def get_settings() -> Settings:
