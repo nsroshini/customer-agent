@@ -2,9 +2,52 @@
 
 **Project:** Offline-First Agentic AI Customer Support System
 **Location:** `C:\Users\roshi\customer-support-agent` (confirmed)
-**Current phase:** Phase 4 — RAG — **COMPLETE, awaiting approval to start Phase 5**
+**Current phase:** Phase 5 — Controlled tools — **COMPLETE, awaiting approval to start Phase 6**
 **Last updated:** 2026-12-04
 **GitHub:** https://github.com/nsroshini/customer-agent (branch `main`; repo-local git user.name = `nsroshini`)
+
+## Phase 5 results
+- ✅ **Sample data fix:** `data/sample_products/products.json` prices were 1/100 of realistic values (earbuds ₹59.99), which clashed with the KB policies (₹150 return fee, ₹999 free-shipping threshold). All 12 `price_cents` values were scaled ×100 (earbuds ₹5,999). The DB was reseeded with `python -m app.db.seed --reset` (12 products, 5 users, 9 orders).
+- ✅ `backend/app/services/eligibility.py` holds the deterministic return and refund rules, with constants mirroring the KB policy docs:
+  - 30-day window from delivery; final-sale items and gift cards excluded per item.
+  - ₹150 return fee, waived for defective, damaged or wrong items.
+  - Not yet shipped: the refund route is cancellation, for the full amount.
+  - Outside the window: points to a warranty claim if a warranty is still active.
+  - A fixed set of reason codes. `requires_human_approval` is **always True**; nothing issues a refund.
+- ✅ `backend/app/services/delivery.py` explains each status, estimates delivery in business days (1–2 to dispatch, 3–8 to deliver) and flags a parcel as delayed 3 business days after the latest estimate. Every answer is marked `data_source=local_record` with `as_of`; live tracking comes in Phase 8.
+- ✅ `backend/app/services/tickets.py` creates tickets:
+  - Fixed categories, with priority set by rules (fraud and account security → urgent; refund and order issue → high; return, warranty and human request → medium; general → low).
+  - An idempotency key prevents duplicates: the same user gets the original ticket back; another user's key gives a conflict.
+  - Tickets are stored `LOCAL_ONLY` and audited.
+- ✅ `backend/app/tools/` is the tool layer:
+  - `registry.py` provides `ToolContext(db, user, now)`, `ToolResult` and `execute_tool`.
+  - It enforces an explicit allowlist and a per-tool role check.
+  - Arguments are validated by Pydantic models with `extra="forbid"`, so identity, priority and approval can never be arguments.
+  - Errors return fixed safe messages; exception text and rejected input are never echoed back.
+  - Every call is audited as `tool.<name>`.
+- ✅ Six tools in `support_tools.py`:
+  - `product_lookup`: ORM search, LIKE wildcards escaped, active products only, max 5 results.
+  - `list_my_orders`
+  - `order_status`
+  - `check_return_eligibility`
+  - `check_refund_eligibility`
+  - `create_support_ticket`: customers only.
+
+  Every order access goes through `order_access.get_order`. Another customer's order gives the same `order_not_found` as a missing one. There is no SQL tool. No HTTP endpoints were added (the Phase 6 agent will call `app.tools.run_tool`). No new packages.
+
+### Tests actually run (Phase 5)
+| Check | Result |
+|---|---|
+| `pytest` (**164 total**, 58 new). `test_eligibility.py`: window edges, final sale, mixed orders, every status, missing date, fees, our-fault reasons, cancellation route, warranty routing, fee ≥ refund, business days, delay. `test_tools.py`: allowlist, unknown tool, extra/invalid/SQL-like args, internal error hidden, product search and wildcards, own orders only, cross-customer order is indistinguishable from a missing one, staff access, eligibility success/failure/unauthorised, override args rejected, ticket priority rules, idempotency and conflict, ticket on another customer's order refused, summary cleaning, staff blocked from ticket creation, audit rows | **164 passed** |
+| `ruff check` | clean |
+| Smoke test on the seeded DB (alice): kettle lookup; ORD-10002 shipped; ORD-10001 returnable; ORD-10003 defect after 45 days → warranty route; ORD-10004 (bob's) → not found. Bob, ORD-10005 change of mind → ₹2,349 (mugs ₹2,499 − ₹150; hoodie excluded) | as expected |
+
+### Phase 5 findings & open issues
+- **Policy constants are duplicated in code and docs on purpose**, so business rules cannot be changed by editing or poisoning a KB document. If the docs change, the constants must be updated by hand.
+- The delivery estimate uses the full 3–8 day range because the city tier (metro or not) is not stored. Public holidays are ignored.
+- The smoke test wrote a few `order.read` / `tool.*` audit rows to the dev DB (`data/app.db`). Harmless.
+- Tool results contain internal fields (`code`, `route`, cents values). Phase 6 decides what the agent shows the customer.
+- No rate limit on ticket creation yet (Phase 9).
 
 ## Phase 4 results
 - ✅ **Compatibility checked before install:** a pip dry run of `chromadb==1.5.9` showed 60 packages, **no torch/transformers/sentence-transformers**, and no change to any pinned package. Installed: +360 MB venv; `pip check` clean. ONNX Runtime 1.32.0 runs on the **CPU only** (the GPU stays free for the LLM).
@@ -163,8 +206,8 @@ Frontend: react 19.3.1, vite 8.4.1, typescript 7.0.2, tailwindcss 4.3.5, @tailwi
 | 1 | Repo structure, venv, FastAPI + health check, Vite/React/TS/Tailwind, .env, SQLite/SQLAlchemy, git | ✅ |
 | 2 | DB models + Alembic, seed data, register/login, RBAC, data isolation, tests | ✅ |
 | 3 | Install Ollama, test qwen3:1.7b (GPU vs CPU, latency, RAM/VRAM), ModelProvider layer | ✅ |
-| 4 | KB docs, ingestion, chunking, ONNX embeddings, ChromaDB, retrieval, grounded answers, citations | ✅ awaiting approval |
-| 5 | Tools: product, order, status, return/refund eligibility, tickets (validated and authorized) | 📝 |
+| 4 | KB docs, ingestion, chunking, ONNX embeddings, ChromaDB, retrieval, grounded answers, citations | ✅ |
+| 5 | Tools: product, order, status, return/refund eligibility, tickets (validated and authorized) | ✅ awaiting approval |
 | 6 | LangGraph agent: intent, risk, routing, confidence, escalation | 📝 |
 | 7 | Frontend: auth, chat, history, orders, tickets, admin dashboard, KB management | 📝 |
 | 8 | Offline: connectivity monitor, mock remote service, outbox sync, failure tests | 📝 |
@@ -178,4 +221,4 @@ Frontend: react 19.3.1, vite 8.4.1, typescript 7.0.2, tailwindcss 4.3.5, @tailwi
 - Windows long paths are disabled. This is low risk with the short project path; to be watched during `npm install`.
 
 ## Next step
-Wait for explicit user approval, then start Phase 5 (controlled tools: product lookup, order lookup/status, return and refund eligibility as deterministic Python, ticket creation, all with strict validation and authorization). No new heavy dependencies are expected.
+Wait for explicit user approval, then start Phase 6 (LangGraph agent: deterministic intent routing first and the LLM as a fallback, risk checks, tool calls only through `app.tools.run_tool`, confidence and escalation). Installing `langgraph` needs a compatibility check first.
