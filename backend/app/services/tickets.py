@@ -14,8 +14,10 @@ from app.security import audit
 
 
 class TicketCategory(enum.StrEnum):
+    SAFETY_CONCERN = "safety_concern"  # self-harm or threats of violence (Phase 6)
     FRAUD_REPORT = "fraud_report"
     ACCOUNT_SECURITY = "account_security"
+    LEGAL_COMPLAINT = "legal_complaint"  # legal threats (Phase 6)
     REFUND_REQUEST = "refund_request"
     ORDER_ISSUE = "order_issue"  # delayed/lost parcel, wrong item, ...
     RETURN_REQUEST = "return_request"
@@ -26,8 +28,10 @@ class TicketCategory(enum.StrEnum):
 
 # Matches customer_service_guidelines.md: fraud and account security are handled first.
 PRIORITY_BY_CATEGORY = {
+    TicketCategory.SAFETY_CONCERN: TicketPriority.URGENT,
     TicketCategory.FRAUD_REPORT: TicketPriority.URGENT,
     TicketCategory.ACCOUNT_SECURITY: TicketPriority.URGENT,
+    TicketCategory.LEGAL_COMPLAINT: TicketPriority.HIGH,
     TicketCategory.REFUND_REQUEST: TicketPriority.HIGH,
     TicketCategory.ORDER_ISSUE: TicketPriority.HIGH,
     TicketCategory.RETURN_REQUEST: TicketPriority.MEDIUM,

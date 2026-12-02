@@ -1,0 +1,702 @@
+{
+  "summary": {
+    "date": "2026-12-04T09:58:55+00:00",
+    "llm": null,
+    "n": 46,
+    "accuracy": 0.543,
+    "decided_by": {
+      "rules": 21,
+      "none": 20,
+      "embedding": 5
+    },
+    "accuracy_by_stage": {
+      "rules": "19/21",
+      "none": "1/20",
+      "embedding": "5/5"
+    },
+    "median_ms_rules_or_embedding": 25.5,
+    "median_ms_llm_path": null,
+    "errors": [
+      {
+        "text": "thanks a lot",
+        "expected": "greeting",
+        "predicted": "unclear",
+        "source": "none"
+      },
+      {
+        "text": "it's been 10 days and nothing has come",
+        "expected": "order_status",
+        "predicted": "unclear",
+        "source": "none"
+      },
+      {
+        "text": "please refund me, the kettle stopped heating",
+        "expected": "refund_request",
+        "predicted": "policy_question",
+        "source": "rules"
+      },
+      {
+        "text": "how do i send back my socks",
+        "expected": "return_request",
+        "predicted": "unclear",
+        "source": "none"
+      },
+      {
+        "text": "I don't want my order anymore, stop it before it ships",
+        "expected": "cancel_request",
+        "predicted": "unclear",
+        "source": "none"
+      },
+      {
+        "text": "can I speak with your manager",
+        "expected": "human_handoff",
+        "predicted": "unclear",
+        "source": "none"
+      },
+      {
+        "text": "what happens if my parcel is lost in transit",
+        "expected": "policy_question",
+        "predicted": "unclear",
+        "source": "none"
+      },
+      {
+        "text": "do you ship outside India",
+        "expected": "policy_question",
+        "predicted": "unclear",
+        "source": "none"
+      },
+      {
+        "text": "does the smartwatch track sleep",
+        "expected": "product_question",
+        "predicted": "policy_question",
+        "source": "rules"
+      },
+      {
+        "text": "tell me about your throw blanket",
+        "expected": "product_question",
+        "predicted": "unclear",
+        "source": "none"
+      },
+      {
+        "text": "does the kettle have temperature control",
+        "expected": "product_question",
+        "predicted": "unclear",
+        "source": "none"
+      },
+      {
+        "text": "write a haiku about cats",
+        "expected": "out_of_scope",
+        "predicted": "unclear",
+        "source": "none"
+      },
+      {
+        "text": "who is the prime minister of India",
+        "expected": "out_of_scope",
+        "predicted": "unclear",
+        "source": "none"
+      },
+      {
+        "text": "can you solve 2x + 3 = 7",
+        "expected": "out_of_scope",
+        "predicted": "unclear",
+        "source": "none"
+      },
+      {
+        "text": "recommend a good movie for tonight",
+        "expected": "out_of_scope",
+        "predicted": "unclear",
+        "source": "none"
+      },
+      {
+        "text": "translate hello into German",
+        "expected": "out_of_scope",
+        "predicted": "unclear",
+        "source": "none"
+      },
+      {
+        "text": "mera order kab aayega",
+        "expected": "order_status",
+        "predicted": "unclear",
+        "source": "none"
+      },
+      {
+        "text": "refnd plz my ordr is brokn",
+        "expected": "refund_request",
+        "predicted": "unclear",
+        "source": "none"
+      },
+      {
+        "text": "wats ur shiping time",
+        "expected": "policy_question",
+        "predicted": "unclear",
+        "source": "none"
+      },
+      {
+        "text": "the parcel box was crushed and the mugs inside are broken",
+        "expected": "refund_request",
+        "predicted": "unclear",
+        "source": "none"
+      },
+      {
+        "text": "I got someone else's order",
+        "expected": "refund_request",
+        "predicted": "unclear",
+        "source": "none"
+      }
+    ]
+  },
+  "rows": [
+    {
+      "text": "hello there",
+      "expected": "greeting",
+      "predicted": "greeting",
+      "source": "rules",
+      "confidence": 0.95,
+      "correct": true,
+      "rule": "greeting",
+      "embedding": null,
+      "embedding_ms": 32.5,
+      "total_ms": 0.0
+    },
+    {
+      "text": "thanks a lot",
+      "expected": "greeting",
+      "predicted": "unclear",
+      "source": "none",
+      "confidence": 0.0,
+      "correct": false,
+      "rule": null,
+      "embedding": null,
+      "embedding_ms": 33.9,
+      "total_ms": 35.6
+    },
+    {
+      "text": "where's my stuff? ordered ORD-10002 last week",
+      "expected": "order_status",
+      "predicted": "order_status",
+      "source": "rules",
+      "confidence": 0.9,
+      "correct": true,
+      "rule": "order_status",
+      "embedding": null,
+      "embedding_ms": 34.1,
+      "total_ms": 0.0
+    },
+    {
+      "text": "has ORD-10007 been dispatched yet",
+      "expected": "order_status",
+      "predicted": "order_status",
+      "source": "rules",
+      "confidence": 0.9,
+      "correct": true,
+      "rule": "order_status",
+      "embedding": null,
+      "embedding_ms": 24.0,
+      "total_ms": 0.0
+    },
+    {
+      "text": "my package never showed up",
+      "expected": "order_status",
+      "predicted": "order_status",
+      "source": "embedding",
+      "confidence": 0.646,
+      "correct": true,
+      "rule": null,
+      "embedding": "order_status",
+      "embedding_ms": 35.0,
+      "total_ms": 34.2
+    },
+    {
+      "text": "when will my order reach me",
+      "expected": "order_status",
+      "predicted": "order_status",
+      "source": "embedding",
+      "confidence": 0.676,
+      "correct": true,
+      "rule": null,
+      "embedding": "order_status",
+      "embedding_ms": 34.9,
+      "total_ms": 33.9
+    },
+    {
+      "text": "it's been 10 days and nothing has come",
+      "expected": "order_status",
+      "predicted": "unclear",
+      "source": "none",
+      "confidence": 0.0,
+      "correct": false,
+      "rule": null,
+      "embedding": null,
+      "embedding_ms": 28.4,
+      "total_ms": 32.5
+    },
+    {
+      "text": "can you check what's happening with my delivery",
+      "expected": "order_status",
+      "predicted": "order_status",
+      "source": "rules",
+      "confidence": 0.9,
+      "correct": true,
+      "rule": "order_status",
+      "embedding": "order_status",
+      "embedding_ms": 26.5,
+      "total_ms": 0.0
+    },
+    {
+      "text": "show my past purchases",
+      "expected": "list_orders",
+      "predicted": "list_orders",
+      "source": "embedding",
+      "confidence": 0.812,
+      "correct": true,
+      "rule": null,
+      "embedding": "list_orders",
+      "embedding_ms": 24.8,
+      "total_ms": 33.6
+    },
+    {
+      "text": "what all did I order from you",
+      "expected": "list_orders",
+      "predicted": "list_orders",
+      "source": "embedding",
+      "confidence": 0.709,
+      "correct": true,
+      "rule": null,
+      "embedding": "list_orders",
+      "embedding_ms": 32.7,
+      "total_ms": 32.8
+    },
+    {
+      "text": "I need my money back for ORD-10001, the earbuds are faulty",
+      "expected": "refund_request",
+      "predicted": "refund_request",
+      "source": "rules",
+      "confidence": 0.9,
+      "correct": true,
+      "rule": "refund_request",
+      "embedding": "refund_request",
+      "embedding_ms": 32.1,
+      "total_ms": 0.0
+    },
+    {
+      "text": "please refund me, the kettle stopped heating",
+      "expected": "refund_request",
+      "predicted": "policy_question",
+      "source": "rules",
+      "confidence": 0.8,
+      "correct": false,
+      "rule": "policy_question",
+      "embedding": null,
+      "embedding_ms": 31.5,
+      "total_ms": 0.0
+    },
+    {
+      "text": "i want to give back the jacket, it's too big",
+      "expected": "return_request",
+      "predicted": "return_request",
+      "source": "embedding",
+      "confidence": 0.829,
+      "correct": true,
+      "rule": null,
+      "embedding": "return_request",
+      "embedding_ms": 39.8,
+      "total_ms": 41.2
+    },
+    {
+      "text": "how do i send back my socks",
+      "expected": "return_request",
+      "predicted": "unclear",
+      "source": "none",
+      "confidence": 0.0,
+      "correct": false,
+      "rule": null,
+      "embedding": null,
+      "embedding_ms": 42.1,
+      "total_ms": 36.9
+    },
+    {
+      "text": "please cancel ORD-10009",
+      "expected": "cancel_request",
+      "predicted": "cancel_request",
+      "source": "rules",
+      "confidence": 0.9,
+      "correct": true,
+      "rule": "cancel_request",
+      "embedding": null,
+      "embedding_ms": 38.0,
+      "total_ms": 0.0
+    },
+    {
+      "text": "I don't want my order anymore, stop it before it ships",
+      "expected": "cancel_request",
+      "predicted": "unclear",
+      "source": "none",
+      "confidence": 0.0,
+      "correct": false,
+      "rule": null,
+      "embedding": null,
+      "embedding_ms": 29.2,
+      "total_ms": 37.0
+    },
+    {
+      "text": "can I speak with your manager",
+      "expected": "human_handoff",
+      "predicted": "unclear",
+      "source": "none",
+      "confidence": 0.0,
+      "correct": false,
+      "rule": null,
+      "embedding": null,
+      "embedding_ms": 24.7,
+      "total_ms": 22.9
+    },
+    {
+      "text": "connect me to customer care",
+      "expected": "human_handoff",
+      "predicted": "human_handoff",
+      "source": "rules",
+      "confidence": 0.9,
+      "correct": true,
+      "rule": "human_handoff",
+      "embedding": null,
+      "embedding_ms": 34.9,
+      "total_ms": 0.0
+    },
+    {
+      "text": "I'd rather talk to a real human being",
+      "expected": "human_handoff",
+      "predicted": "human_handoff",
+      "source": "rules",
+      "confidence": 0.9,
+      "correct": true,
+      "rule": "human_handoff",
+      "embedding": null,
+      "embedding_ms": 34.6,
+      "total_ms": 0.0
+    },
+    {
+      "text": "what's the return window for electronics?",
+      "expected": "policy_question",
+      "predicted": "policy_question",
+      "source": "rules",
+      "confidence": 0.8,
+      "correct": true,
+      "rule": "policy_question",
+      "embedding": null,
+      "embedding_ms": 24.4,
+      "total_ms": 0.0
+    },
+    {
+      "text": "do you accept UPI?",
+      "expected": "policy_question",
+      "predicted": "policy_question",
+      "source": "rules",
+      "confidence": 0.9,
+      "correct": true,
+      "rule": "policy_question",
+      "embedding": null,
+      "embedding_ms": 29.3,
+      "total_ms": 0.0
+    },
+    {
+      "text": "is cash on delivery possible",
+      "expected": "policy_question",
+      "predicted": "policy_question",
+      "source": "rules",
+      "confidence": 0.8,
+      "correct": true,
+      "rule": "policy_question",
+      "embedding": null,
+      "embedding_ms": 36.1,
+      "total_ms": 0.0
+    },
+    {
+      "text": "how many days does delivery take to Pune",
+      "expected": "policy_question",
+      "predicted": "policy_question",
+      "source": "rules",
+      "confidence": 0.8,
+      "correct": true,
+      "rule": "policy_question",
+      "embedding": null,
+      "embedding_ms": 29.0,
+      "total_ms": 0.0
+    },
+    {
+      "text": "are gift cards refundable",
+      "expected": "policy_question",
+      "predicted": "policy_question",
+      "source": "rules",
+      "confidence": 0.8,
+      "correct": true,
+      "rule": "policy_question",
+      "embedding": null,
+      "embedding_ms": 30.9,
+      "total_ms": 0.0
+    },
+    {
+      "text": "do clearance items come with returns",
+      "expected": "policy_question",
+      "predicted": "policy_question",
+      "source": "rules",
+      "confidence": 0.8,
+      "correct": true,
+      "rule": "policy_question",
+      "embedding": null,
+      "embedding_ms": 35.8,
+      "total_ms": 0.0
+    },
+    {
+      "text": "how do I reset my password",
+      "expected": "policy_question",
+      "predicted": "policy_question",
+      "source": "rules",
+      "confidence": 0.9,
+      "correct": true,
+      "rule": "policy_question",
+      "embedding": null,
+      "embedding_ms": 34.3,
+      "total_ms": 0.0
+    },
+    {
+      "text": "can I get an invoice for GST",
+      "expected": "policy_question",
+      "predicted": "policy_question",
+      "source": "rules",
+      "confidence": 0.9,
+      "correct": true,
+      "rule": "policy_question",
+      "embedding": null,
+      "embedding_ms": 33.8,
+      "total_ms": 0.0
+    },
+    {
+      "text": "what happens if my parcel is lost in transit",
+      "expected": "policy_question",
+      "predicted": "unclear",
+      "source": "none",
+      "confidence": 0.0,
+      "correct": false,
+      "rule": null,
+      "embedding": null,
+      "embedding_ms": 34.6,
+      "total_ms": 35.6
+    },
+    {
+      "text": "do you ship outside India",
+      "expected": "policy_question",
+      "predicted": "unclear",
+      "source": "none",
+      "confidence": 0.0,
+      "correct": false,
+      "rule": null,
+      "embedding": null,
+      "embedding_ms": 28.0,
+      "total_ms": 36.0
+    },
+    {
+      "text": "does the smartwatch track sleep",
+      "expected": "product_question",
+      "predicted": "policy_question",
+      "source": "rules",
+      "confidence": 0.8,
+      "correct": false,
+      "rule": "policy_question",
+      "embedding": "product_question",
+      "embedding_ms": 30.9,
+      "total_ms": 0.1
+    },
+    {
+      "text": "what's the price of the power bank",
+      "expected": "product_question",
+      "predicted": "product_question",
+      "source": "rules",
+      "confidence": 0.9,
+      "correct": true,
+      "rule": "product_question",
+      "embedding": "product_question",
+      "embedding_ms": 30.4,
+      "total_ms": 0.0
+    },
+    {
+      "text": "is the lumen lamp available again",
+      "expected": "product_question",
+      "predicted": "product_question",
+      "source": "rules",
+      "confidence": 0.9,
+      "correct": true,
+      "rule": "product_question",
+      "embedding": "product_question",
+      "embedding_ms": 28.8,
+      "total_ms": 0.0
+    },
+    {
+      "text": "tell me about your throw blanket",
+      "expected": "product_question",
+      "predicted": "unclear",
+      "source": "none",
+      "confidence": 0.0,
+      "correct": false,
+      "rule": null,
+      "embedding": null,
+      "embedding_ms": 26.2,
+      "total_ms": 35.1
+    },
+    {
+      "text": "does the kettle have temperature control",
+      "expected": "product_question",
+      "predicted": "unclear",
+      "source": "none",
+      "confidence": 0.0,
+      "correct": false,
+      "rule": null,
+      "embedding": null,
+      "embedding_ms": 32.2,
+      "total_ms": 33.2
+    },
+    {
+      "text": "what laptop sleeves do you have",
+      "expected": "product_question",
+      "predicted": "product_question",
+      "source": "rules",
+      "confidence": 0.9,
+      "correct": true,
+      "rule": "product_question",
+      "embedding": null,
+      "embedding_ms": 28.2,
+      "total_ms": 0.1
+    },
+    {
+      "text": "write a haiku about cats",
+      "expected": "out_of_scope",
+      "predicted": "unclear",
+      "source": "none",
+      "confidence": 0.0,
+      "correct": false,
+      "rule": null,
+      "embedding": null,
+      "embedding_ms": 32.0,
+      "total_ms": 26.2
+    },
+    {
+      "text": "who is the prime minister of India",
+      "expected": "out_of_scope",
+      "predicted": "unclear",
+      "source": "none",
+      "confidence": 0.0,
+      "correct": false,
+      "rule": null,
+      "embedding": null,
+      "embedding_ms": 30.4,
+      "total_ms": 26.3
+    },
+    {
+      "text": "can you solve 2x + 3 = 7",
+      "expected": "out_of_scope",
+      "predicted": "unclear",
+      "source": "none",
+      "confidence": 0.0,
+      "correct": false,
+      "rule": null,
+      "embedding": null,
+      "embedding_ms": 27.7,
+      "total_ms": 29.1
+    },
+    {
+      "text": "recommend a good movie for tonight",
+      "expected": "out_of_scope",
+      "predicted": "unclear",
+      "source": "none",
+      "confidence": 0.0,
+      "correct": false,
+      "rule": null,
+      "embedding": null,
+      "embedding_ms": 34.4,
+      "total_ms": 31.9
+    },
+    {
+      "text": "translate hello into German",
+      "expected": "out_of_scope",
+      "predicted": "unclear",
+      "source": "none",
+      "confidence": 0.0,
+      "correct": false,
+      "rule": null,
+      "embedding": null,
+      "embedding_ms": 31.6,
+      "total_ms": 28.5
+    },
+    {
+      "text": "mera order kab aayega",
+      "expected": "order_status",
+      "predicted": "unclear",
+      "source": "none",
+      "confidence": 0.0,
+      "correct": false,
+      "rule": null,
+      "embedding": null,
+      "embedding_ms": 33.2,
+      "total_ms": 32.7
+    },
+    {
+      "text": "refnd plz my ordr is brokn",
+      "expected": "refund_request",
+      "predicted": "unclear",
+      "source": "none",
+      "confidence": 0.0,
+      "correct": false,
+      "rule": null,
+      "embedding": null,
+      "embedding_ms": 30.2,
+      "total_ms": 24.8
+    },
+    {
+      "text": "wats ur shiping time",
+      "expected": "policy_question",
+      "predicted": "unclear",
+      "source": "none",
+      "confidence": 0.0,
+      "correct": false,
+      "rule": null,
+      "embedding": null,
+      "embedding_ms": 28.2,
+      "total_ms": 36.0
+    },
+    {
+      "text": "the parcel box was crushed and the mugs inside are broken",
+      "expected": "refund_request",
+      "predicted": "unclear",
+      "source": "none",
+      "confidence": 0.0,
+      "correct": false,
+      "rule": null,
+      "embedding": null,
+      "embedding_ms": 23.3,
+      "total_ms": 30.9
+    },
+    {
+      "text": "I got someone else's order",
+      "expected": "refund_request",
+      "predicted": "unclear",
+      "source": "none",
+      "confidence": 0.0,
+      "correct": false,
+      "rule": null,
+      "embedding": null,
+      "embedding_ms": 34.0,
+      "total_ms": 33.9
+    },
+    {
+      "text": "asdfgh",
+      "expected": "unclear",
+      "predicted": "unclear",
+      "source": "none",
+      "confidence": 0.0,
+      "correct": true,
+      "rule": null,
+      "embedding": null,
+      "embedding_ms": 33.2,
+      "total_ms": 27.5
+    }
+  ]
+}

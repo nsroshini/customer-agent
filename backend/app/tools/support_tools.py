@@ -202,6 +202,7 @@ def create_support_ticket(ctx: ToolContext, args: TicketArgs) -> dict[str, Any]:
             category=args.category,
             summary=args.summary,
             order=order,
+            conversation_id=ctx.conversation_id,
             idempotency_key=args.idempotency_key,
         )
     except tickets.TicketConflictError:

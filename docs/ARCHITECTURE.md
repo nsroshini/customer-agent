@@ -124,7 +124,8 @@ Exact versions are pinned in `requirements.txt` / `package-lock.json` at install
 **Start with `qwen3:1.7b` (Q4_K_M) on Ollama, GPU offload, `num_ctx=4096`, thinking off.**
 
 - It should fit fully in 4 GB of VRAM with room to spare, which keeps system RAM free.
-- Its job is narrow: rephrase tool and RAG results into friendly, grounded text, and act as a fallback intent classifier. It makes no decisions.
+- Its job is narrow: phrase grounded knowledge-base answers and act as a fallback intent classifier. It makes no decisions.
+  - *Phase 6 change:* tool results (status, eligibility, refund estimates, tickets) are turned into text by deterministic templates, not by the LLM. A 1.7B model rephrasing them could change an amount or a date, and templates take ~20 ms instead of ~1 s.
 - **Caveats, to verify in Phase 3:**
   - Ollama detecting the GTX 1650 is not proof of GPU use. We will check `ollama ps` (the "100% GPU" column), VRAM before and after, and tokens/sec.
   - Small models can drift from instructions and produce invalid JSON. We mitigate this with Ollama's `format` (JSON schema), validation, retry, and a deterministic fallback.
@@ -174,6 +175,16 @@ load_context (user from JWT — never from LLM)
   → output_guard (no secrets/other users' data; policy answers must cite a source,
                   otherwise "I don't have that information" + offer escalation)
   → persist message + audit log
+
+As built in Phase 6 (`backend/app/agent/`):
+- **Explicit escalation vs. ticket offers:**
+  - Explicit human requests and high-risk messages create a ticket immediately.
+  - Delayed parcels, eligible returns or refunds, cancellations, warranty cases and unanswerable questions *offer* a ticket instead. It is created only after the customer says yes.
+  - The idempotency key is per conversation + category + order, so repeating "yes" never duplicates a ticket.
+- **Multi-turn state** (waiting for an order number or a refund reason, or a ticket offer that is still open) is saved as a `{"pending": …}` entry in the assistant message's `tools_json`. No schema change was needed, and conversations survive restarts.
+- **Injection:** a message flagged as an injection attempt is classified by rules and embeddings only. It never reaches the LLM, and the attempt is audited.
+- **Self-harm and threats of violence** create an urgent `safety_concern` ticket, and the reply includes a helpline (India: Tele-MANAS 14416, emergency 112).
+- The chat API is customer-only for now. Staff views come in Phase 7.
 ```
 
 This changes the brief's 11-step sequence in one way: authentication happens in the API layer *before* the graph, and confidence/grounding checks sit at the end of each branch rather than in one generic node. Each branch can then use a check suited to it.

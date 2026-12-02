@@ -32,6 +32,7 @@ class ToolContext:
     db: Session
     user: User  # authenticated caller; the role is re-read from the DB on every request
     now: datetime = field(default_factory=utcnow)
+    conversation_id: int | None = None  # set by the chat service, never by the model
 
 
 @dataclass

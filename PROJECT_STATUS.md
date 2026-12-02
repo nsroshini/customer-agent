@@ -2,9 +2,67 @@
 
 **Project:** Offline-First Agentic AI Customer Support System
 **Location:** `C:\Users\roshi\customer-support-agent` (confirmed)
-**Current phase:** Phase 5 — Controlled tools — **COMPLETE, awaiting approval to start Phase 6**
+**Current phase:** Phase 6 — LangGraph agent — **COMPLETE, awaiting approval to start Phase 7**
 **Last updated:** 2026-12-04
 **GitHub:** https://github.com/nsroshini/customer-agent (branch `main`; repo-local git user.name = `nsroshini`)
+
+## Phase 6 results
+- ✅ **langgraph 1.2.25** installed after a dry-run check:
+  - 16 small packages (langchain-core 1.9.0, langsmith, ormsgpack, xxhash, …);
+  - no torch, no LLM SDKs, no change to any pinned package; `pip check` clean;
+  - importing it costs ~80 MB of RAM;
+  - LangSmith tracing stays off unless `LANGSMITH_TRACING` is set;
+  - pinned in `requirements.txt`.
+- ✅ The agent package `backend/app/agent/` contains:
+  - `intents.py`: rules → MiniLM nearest-example match → qwen3 fallback (JSON-schema enum). "Personal" markers separate "refund my order" from "how long do refunds take?".
+  - `risk.py`: deterministic escalation:
+    - self-harm and threats of violence → critical (`safety_concern`, urgent);
+    - fraud and account takeover → urgent;
+    - chargeback and legal threats → high;
+    - amounts ≥ ₹50,000 on money requests;
+    - the 3rd unclear turn in a row.
+
+    Abusive language is noted but not escalated.
+  - `entities.py`: order numbers, refund reasons, product search terms.
+  - `guards.py`:
+    - input: cleaning, 1000-character cap, masking of card numbers and of text after CVV/OTP/PIN/password, injection flag;
+    - output: blocks order numbers that aren't the customer's own, secret-like strings and card numbers.
+  - `replies.py`: deterministic templates for tool results. The LLM never rephrases amounts or dates.
+  - `graph.py`: LangGraph `input_guard → classify_intent → assess_risk → route → 11 branches → output_guard`. Identity comes from `AgentContext`; every action goes through `app.tools.run_tool`.
+- ✅ `services/chat.py`:
+  - checks conversation ownership;
+  - saves follow-up state (`{"pending": …}` in `tools_json`; no schema change);
+  - counts failed turns;
+  - catches agent crashes and returns a safe reply;
+  - audits each turn without its text.
+- ✅ API (customers only):
+  - `POST /api/chat`
+  - `GET /api/conversations`
+  - `GET /api/conversations/{id}/messages`: another user's conversation → 404; internal tool records are not exposed.
+- ✅ Small additions to earlier phases:
+  - `ToolContext.conversation_id`, so tickets link to the chat (set by code, never by the model);
+  - ticket categories `safety_concern` (urgent) and `legal_complaint` (high).
+- ✅ Evaluation:
+  - `evaluation/datasets/agent_intents_v0.json` (46 messages) and `scripts/eval_agent_intents.py`;
+  - results in `docs/MODEL_EVALUATION.md`;
+  - architecture notes updated (`docs/ARCHITECTURE.md` §4, §6).
+
+### Tests actually run (Phase 6)
+| Check | Result |
+|---|---|
+| `pytest` (**240 total**, 76 new). `test_agent_rules.py`: 17 rule cases, embedding and LLM stages, LLM down or invalid label, rules never calling the LLM, 5 risk escalations, large amount, repeated failures, abuse, entities, masking, injection flag, truncation, output guard. `test_agent_flows.py`: greeting, status, follow-up order number, delayed parcel → offer → ticket, other customer's order hidden, refund reason → estimate → ticket, decline, no duplicate tickets, return, cancel, grounded RAG, unanswerable → human ticket, KB unavailable, product, fraud (deduplicated), self-harm helpline, human handoff, 3 unclear turns → escalation, LLM out-of-scope, injection never reaches the LLM, card masking before storage, LLM down, agent crash, conversation ownership, no message text in the audit log. `test_chat_api.py`: 401, staff 403, validation (extra `user_id` rejected), history, cross-user 404 | **240 passed** |
+| `ruff check` + `ruff format --check` | clean |
+| Intent routing, real ONNX + qwen3:1.7b, 46 messages | **80% untuned** → 87% after 3 generic rule fixes (optimistic: same set) |
+| Live chat: uvicorn + seeded DB + real models, 13-turn script | all flows as expected; Bob's order and Alice's conversation not exposed; tool turns 11–33 ms, KB answers 1.4–2.8 s; backend RSS 157 → 611 MB |
+
+### Phase 6 findings & open issues
+- **Backend memory is 611 MB once warm** (ONNX + Chroma + LangGraph), not the ~90 MB from Phase 2. With the LLM on the GPU this still fits, but free RAM is tight on this machine; measure again in Phase 7 with the frontend running.
+- **A KB answer added an unsupported hedge sentence** ("timing may vary slightly…") that passed the answer-level grounding check. Per-sentence grounding is a candidate for Phase 9/10.
+- **The LLM fallback is right only 13 of 19 times.** Mostly refund/return mix-ups, which do little harm because both run the same eligibility rules. Gibberish is labelled out_of_scope rather than unclear, so it doesn't count toward the repeated-failure escalation.
+- **Rules are English-centric.** Hinglish and typos rely on the LLM fallback. Only 3 such messages were measured.
+- Escalation summaries include the customer's (masked) message so agents have context. The full chat is linked through `conversation_id`.
+- There's no "close conversation" or staff chat view yet (Phase 7), and no per-user chat rate limit (Phase 9).
+- The live test created ticket TKT-BAB11944 and audit rows in the dev DB. Re-seeding with `--reset` does not delete tickets or conversations; add that to the seed reset in Phase 7.
 
 ## Phase 5 results
 - ✅ **Sample data fix:** `data/sample_products/products.json` prices were 1/100 of realistic values (earbuds ₹59.99), which clashed with the KB policies (₹150 return fee, ₹999 free-shipping threshold). All 12 `price_cents` values were scaled ×100 (earbuds ₹5,999). The DB was reseeded with `python -m app.db.seed --reset` (12 products, 5 users, 9 orders).
@@ -207,8 +265,8 @@ Frontend: react 19.3.1, vite 8.4.1, typescript 7.0.2, tailwindcss 4.3.5, @tailwi
 | 2 | DB models + Alembic, seed data, register/login, RBAC, data isolation, tests | ✅ |
 | 3 | Install Ollama, test qwen3:1.7b (GPU vs CPU, latency, RAM/VRAM), ModelProvider layer | ✅ |
 | 4 | KB docs, ingestion, chunking, ONNX embeddings, ChromaDB, retrieval, grounded answers, citations | ✅ |
-| 5 | Tools: product, order, status, return/refund eligibility, tickets (validated and authorized) | ✅ awaiting approval |
-| 6 | LangGraph agent: intent, risk, routing, confidence, escalation | 📝 |
+| 5 | Tools: product, order, status, return/refund eligibility, tickets (validated and authorized) | ✅ |
+| 6 | LangGraph agent: intent, risk, routing, confidence, escalation | ✅ awaiting approval |
 | 7 | Frontend: auth, chat, history, orders, tickets, admin dashboard, KB management | 📝 |
 | 8 | Offline: connectivity monitor, mock remote service, outbox sync, failure tests | 📝 |
 | 9 | Security hardening, injection tests, SECURITY.md, THREAT_MODEL.md | 📝 |
@@ -221,4 +279,4 @@ Frontend: react 19.3.1, vite 8.4.1, typescript 7.0.2, tailwindcss 4.3.5, @tailwi
 - Windows long paths are disabled. This is low risk with the short project path; to be watched during `npm install`.
 
 ## Next step
-Wait for explicit user approval, then start Phase 6 (LangGraph agent: deterministic intent routing first and the LLM as a fallback, risk checks, tool calls only through `app.tools.run_tool`, confidence and escalation). Installing `langgraph` needs a compatibility check first.
+Wait for explicit user approval, then start Phase 7 (frontend: auth, chat, history, orders, tickets, admin dashboard, KB management). Expected additions: React Router, `python-multipart` for KB uploads, staff ticket/escalation endpoints, and a seed reset that also clears conversations and tickets.

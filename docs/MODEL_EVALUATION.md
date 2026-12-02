@@ -88,3 +88,36 @@ v1 = first implementation; v2 = after the fixes below. **Both were measured on t
 
 ### qwen3:4b comparison
 Not run yet. It is optional (Phase 0 plan). With ~1.7 GB VRAM used by 1.7B, a 4B model (~2.5 GB file) would need ~3.2–3.8 GB of VRAM (estimate) and may not fully fit. It will be tried in Phase 10, with your approval, on the same evaluation set.
+
+## Phase 6 — Agent intent routing and live chat (2026-12-04)
+
+Dataset: `evaluation/datasets/agent_intents_v0.json`, 46 hand-written messages. They include typos, Hinglish, out-of-scope requests and one gibberish message, and none are copies of the classifier's example sentences. Script: `scripts/eval_agent_intents.py`. Raw results: `evaluation/results/agent_intents_v0_*`.
+
+The pipeline tries rules first (regex), then the MiniLM ONNX embedding nearest-example match (similarity ≥ 0.6, margin ≥ 0.03), then qwen3:1.7b with a JSON-schema enum.
+
+| Run | Accuracy | Decided by rules / embedding / LLM | Correct by stage | LLM-path median |
+|---|---|---|---|---|
+| No LLM, before fixes | 25/46 (54%) | 21 / 5 / – (20 undecided) | 19/21 · 5/5 | – |
+| With LLM, before fixes | **37/46 (80%)** | 21 / 5 / 20 | 19/21 · 5/5 · 13/20 | 285 ms |
+| With LLM, after 3 rule fixes | 40/46 (87%) | 21 / 6 / 19 | 21/21 · 6/6 · 13/19 | 286 ms |
+
+- **The 87% figure is optimistic.** The three fixes came from errors in this same set:
+  - "refund me" was not treated as a request about the customer's own order;
+  - "track" matched "track sleep";
+  - "thanks a lot" was not recognised as a greeting.
+
+  Each fix is generic and has a regression test, but an independent measurement waits for Phase 10.
+- **The embedding threshold was not tuned.** Wrong matches occur at 0.45–0.59, so lowering the threshold would add errors.
+- **Remaining LLM errors:** refund vs return (3), cancel → return, "parcel lost?" policy → order_status, gibberish → out_of_scope, "I got someone else's order" → out_of_scope. Refund/return confusion is low-harm, because both flows run the eligibility rules and offer a ticket. Gibberish → out_of_scope means it doesn't count toward the "3 unclear turns → human" rule.
+
+### Live end-to-end chat (uvicorn + seeded DB + ONNX + qwen3:1.7b on the GPU)
+| Turn type | Measured latency |
+|---|---|
+| Rules + tool (status, product, eligibility, ticket) | 11–33 ms |
+| First request after server start | 533 ms |
+| First embedding use (lazy ONNX load) | ~1.5 s |
+| Knowledge-base answer (retrieval + generation + checks) | 1.4–2.8 s |
+| LLM intent fallback ("write a poem…") | 347 ms |
+
+- **Backend memory:** 157 MB at start, **611 MB** after all components loaded (ONNX Runtime + Chroma + LangGraph + SQLAlchemy). The Ollama model is separate (Phase 3: ~1.7 GB VRAM).
+- **Grounding gap seen live:** one KB answer ended with "The exact timing may vary slightly based on the store's policies…". That sentence is not in the source. It passed because the overlap check is answer-level, not sentence-level. This is a candidate for Phase 9/10 (per-sentence grounding, or extractive answers for timing questions).
