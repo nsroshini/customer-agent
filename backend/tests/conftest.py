@@ -11,6 +11,8 @@ _test_db = Path(tempfile.gettempdir()) / "csa_test.db"
 os.environ["DATABASE_URL"] = f"sqlite:///{_test_db.as_posix()}"
 os.environ["ENVIRONMENT"] = "test"
 os.environ["JWT_SECRET_KEY"] = "test-only-secret-key-that-is-at-least-32-chars"
+os.environ["SYNC_WORKER_ENABLED"] = "false"  # tests drive the outbox directly
+os.environ["REMOTE_BASE_URL"] = "http://127.0.0.1:9"  # discard port: never a real service
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -19,10 +21,12 @@ from sqlalchemy.orm import Session  # noqa: E402
 import app.models  # noqa: E402, F401
 from app.db.base import Base  # noqa: E402
 from app.db.session import SessionLocal, engine  # noqa: E402
+from app.integrations.remote import RemoteServices, get_remote_services  # noqa: E402
 from app.main import app as fastapi_app  # noqa: E402
 from app.models import Order, OrderItem, Product, Role, User  # noqa: E402
 from app.models.types import OrderStatus, RoleName  # noqa: E402
 from app.security.passwords import hash_password  # noqa: E402
+from tests.fakes import offline_remote  # noqa: E402
 
 PASSWORD = "correct-horse-battery"
 _PASSWORD_HASH = hash_password(PASSWORD)  # hash once: Argon2 is deliberately slow
@@ -42,6 +46,16 @@ def fresh_schema() -> Iterator[None]:
 def db() -> Iterator[Session]:
     with SessionLocal() as session:
         yield session
+
+
+@pytest.fixture(autouse=True)
+def remote_override() -> Iterator[dict[str, RemoteServices | None]]:
+    """API requests use an offline remote by default (no network, no slow connect attempts).
+    Tests that need the mock service set holder["remote"]."""
+    holder: dict[str, RemoteServices | None] = {"remote": offline_remote()}
+    fastapi_app.dependency_overrides[get_remote_services] = lambda: holder["remote"]
+    yield holder
+    fastapi_app.dependency_overrides.pop(get_remote_services, None)
 
 
 @pytest.fixture

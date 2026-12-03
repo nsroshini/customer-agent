@@ -91,10 +91,12 @@ def order_status(data: dict[str, Any]) -> tuple[str, bool]:
     if d["next_step"]:
         parts.append(d["next_step"])
     as_of = _date(d["as_of"])
-    if d["data_source"] == "local_record":
+    if d["data_source"] == "live":
+        parts.append("(Checked with the carrier just now.)")
+    else:
         parts.append(
             f"(Based on our stored order record{f' from {as_of}' if as_of else ''}; "
-            "live carrier tracking is not connected yet.)"
+            "live carrier tracking is unavailable right now, so this may be out of date.)"
         )
     offer = bool(d["is_delayed"])
     text = " ".join(parts)

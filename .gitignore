@@ -18,6 +18,7 @@ data/*.db-*
 data/chroma/
 data/models/
 data/kb_uploads/
+data/mock_remote/
 
 # Node / frontend
 node_modules/

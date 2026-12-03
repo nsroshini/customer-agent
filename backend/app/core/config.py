@@ -67,6 +67,20 @@ class Settings(BaseSettings):
     rag_min_grounding: float = Field(default=0.5, ge=0.0, le=1.0)
     kb_max_file_bytes: int = Field(default=1_000_000, ge=1_000)
 
+    # --- Remote services and offline sync (Phase 8) ---
+    # The mock shipping + helpdesk service (scripts/run_mock_remote.ps1) listens here.
+    remote_base_url: str = "http://127.0.0.1:8100"
+    remote_timeout_seconds: float = Field(default=3.0, gt=0, le=30)
+    # How long a connectivity result is trusted before probing again.
+    connectivity_ttl_seconds: float = Field(default=15.0, ge=1, le=600)
+    # Background outbox worker (disabled in tests; they call the sync functions directly).
+    sync_worker_enabled: bool = True
+    sync_interval_seconds: float = Field(default=30.0, ge=5, le=3600)
+    sync_max_attempts: int = Field(default=8, ge=1, le=50)
+    # An item stuck "in progress" longer than this (e.g. crash mid-send) is retried.
+    sync_lease_seconds: int = Field(default=300, ge=30, le=86400)
+    mock_remote_data_dir: Path = REPO_ROOT / "data" / "mock_remote"
+
 
 @lru_cache
 def get_settings() -> Settings:

@@ -23,7 +23,7 @@ from sqlalchemy import or_, select
 from app.models import Order, Product
 from app.models.types import RoleName
 from app.rag.safety import clean_text
-from app.services import eligibility, order_access, tickets
+from app.services import eligibility, order_access, tickets, tracking
 from app.services.delivery import describe_status
 from app.tools.registry import Tool, ToolContext, ToolError
 
@@ -150,7 +150,9 @@ class OrderArgs(_Args):
 
 def order_status(ctx: ToolContext, args: OrderArgs) -> dict[str, Any]:
     order = _authorised_order(ctx, args.order_number)
-    info = describe_status(order, ctx.now)
+    # Try the carrier first; on any failure the stored record is used and labelled as such.
+    live = tracking.refresh_status(ctx.db, order, ctx.remote, ctx.now)
+    info = describe_status(order, ctx.now, live=live.live)
     return {
         **_order_summary(order),
         "items": [
@@ -158,6 +160,7 @@ def order_status(ctx: ToolContext, args: OrderArgs) -> dict[str, Any]:
             for i in order.items
         ],
         "delivery": _jsonable(info),
+        "tracking": {"live": live.live, "reason": live.reason},
     }
 
 

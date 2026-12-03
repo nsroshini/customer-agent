@@ -11,6 +11,7 @@ from sqlalchemy import select
 
 from app.agent.graph import SupportAgent
 from app.agent.intents import IntentClassifier
+from app.integrations.remote import RemoteServices, get_remote_services
 from app.llm import get_llm
 from app.models import Conversation, Message, User
 from app.models.types import MessageSender, RoleName
@@ -71,9 +72,10 @@ def send_message(
     user: Customer,
     db: DbSession,
     agent: Annotated[SupportAgent, Depends(get_agent)],
+    remote: Annotated[RemoteServices | None, Depends(get_remote_services)],
 ) -> ChatResponse:
     try:
-        out = chat.handle_message(db, user, agent, body.message, body.conversation_id)
+        out = chat.handle_message(db, user, agent, body.message, body.conversation_id, remote)
     except chat.ConversationNotFoundError:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Conversation not found") from None
     ticket = TicketOut.model_validate(out.ticket) if out.ticket else None

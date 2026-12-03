@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from app.agent.graph import AgentContext, SupportAgent
 from app.agent.guards import check_input
 from app.agent.replies import SAFE_FALLBACK_ERROR
+from app.integrations.remote import RemoteServices
 from app.models import Conversation, Message, User
 from app.models.types import MessageSender, utcnow
 from app.security import audit
@@ -76,6 +77,7 @@ def handle_message(
     agent: SupportAgent,
     message: str,
     conversation_id: int | None = None,
+    remote: RemoteServices | None = None,
 ) -> ChatOutcome:
     started = time.perf_counter()
     if conversation_id is not None:
@@ -88,7 +90,12 @@ def handle_message(
 
     pending, failed_turns = _follow_up_state(db, conv.id)
     context = AgentContext(
-        db=db, user=user, conversation_id=conv.id, pending=pending, failed_turns=failed_turns
+        db=db,
+        user=user,
+        conversation_id=conv.id,
+        pending=pending,
+        failed_turns=failed_turns,
+        remote=remote,
     )
     try:
         state = agent.run(message, context)

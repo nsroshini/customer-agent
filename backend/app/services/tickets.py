@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.models import Order, SupportTicket, User
 from app.models.types import SyncState, TicketPriority, TicketStatus
 from app.security import audit
+from app.sync import outbox
 
 
 class TicketCategory(enum.StrEnum):
@@ -96,7 +97,7 @@ def create_ticket(
         summary=summary,
         escalation_reason=escalation_reason,
         idempotency_key=key,
-        sync_state=SyncState.LOCAL_ONLY,  # Phase 8 queues it for the remote helpdesk
+        sync_state=SyncState.LOCAL_ONLY,  # set to PENDING by enqueue_ticket below
     )
     db.add(ticket)
     try:
@@ -108,6 +109,8 @@ def create_ticket(
             raise TicketConflictError from None
         return existing, False
 
+    # Same transaction as the ticket: it cannot exist locally without its sync item.
+    outbox.enqueue_ticket(db, ticket)
     audit.record(
         db,
         "ticket.create",

@@ -24,6 +24,7 @@ from app.agent.entities import extract_order_numbers, extract_reason, product_te
 from app.agent.guards import check_input, check_output
 from app.agent.intents import ORDER_INTENTS, Intent, IntentClassifier
 from app.agent.risk import assess
+from app.integrations.remote import RemoteServices
 from app.llm import ModelProvider
 from app.models import User
 from app.models.types import utcnow
@@ -50,6 +51,7 @@ class AgentContext:
     pending: dict[str, Any] | None = None  # follow-up state saved with the previous reply
     failed_turns: int = 0  # consecutive "unclear" turns before this one
     now: datetime = field(default_factory=utcnow)
+    remote: RemoteServices | None = None  # live carrier lookups (Phase 8); None = stored only
 
 
 class AgentState(TypedDict, total=False):
@@ -76,7 +78,13 @@ Runtime_ = Runtime[AgentContext]
 
 def _tool(runtime: Runtime_, name: str, args: dict[str, Any]) -> tuple[ToolResult, dict[str, Any]]:
     ctx = runtime.context
-    tc = ToolContext(db=ctx.db, user=ctx.user, now=ctx.now, conversation_id=ctx.conversation_id)
+    tc = ToolContext(
+        db=ctx.db,
+        user=ctx.user,
+        now=ctx.now,
+        conversation_id=ctx.conversation_id,
+        remote=ctx.remote,
+    )
     result = run_tool(name, args, tc)
     return result, {"tool": name, "ok": result.ok, "error_code": result.error_code}
 

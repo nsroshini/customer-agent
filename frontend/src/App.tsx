@@ -4,7 +4,7 @@ import { AuthProvider, useAuth } from './auth/AuthContext'
 import { Layout } from './components/Layout'
 import { homeFor } from './lib/format'
 import { Loading } from './components/ui'
-import { AuditPage, DashboardPage, KnowledgeBasePage } from './pages/AdminPages'
+import { AuditPage, DashboardPage, KnowledgeBasePage, SyncPage } from './pages/AdminPages'
 import { LoginPage, RegisterPage } from './pages/AuthPages'
 import { ChatPage } from './pages/ChatPage'
 import { MyTicketsPage, OrdersPage } from './pages/CustomerPages'
@@ -49,6 +49,7 @@ export default function App() {
             <Route path="/staff/tickets/:ticketNumber" element={<RequireRole roles={STAFF}><TicketDetailPage /></RequireRole>} />
             <Route path="/admin" element={<RequireRole roles={['admin']}><DashboardPage /></RequireRole>} />
             <Route path="/admin/kb" element={<RequireRole roles={['admin']}><KnowledgeBasePage /></RequireRole>} />
+            <Route path="/admin/sync" element={<RequireRole roles={['admin']}><SyncPage /></RequireRole>} />
             <Route path="/admin/audit" element={<RequireRole roles={['admin']}><AuditPage /></RequireRole>} />
           </Route>
           <Route path="*" element={<Home />} />

@@ -1,0 +1,11 @@
+{
+  "description": "What the MOCK carrier reports (Phase 8). Synthetic. Two shipments are deliberately ahead of the local seed record, so a live check visibly differs from the stored status: ORD-10002 stored 'shipped' -> carrier 'out_for_delivery'; ORD-10007 stored 'out_for_delivery' -> carrier 'delivered'. Times are relative to the mock's start.",
+  "shipments": {
+    "ORD-10001": {"carrier": "SwiftShip", "status": "delivered", "shipped_days_ago": 10, "delivered_days_ago": 7},
+    "ORD-10002": {"carrier": "SwiftShip", "status": "out_for_delivery", "shipped_days_ago": 1},
+    "ORD-10003": {"carrier": "PostNow", "status": "delivered", "shipped_days_ago": 48, "delivered_days_ago": 45},
+    "ORD-10005": {"carrier": "PostNow", "status": "delivered", "shipped_days_ago": 28, "delivered_days_ago": 26},
+    "ORD-10007": {"carrier": "SwiftShip", "status": "delivered", "shipped_days_ago": 2, "delivered_days_ago": 0},
+    "ORD-10008": {"carrier": "SwiftShip", "status": "delivered", "shipped_days_ago": 7, "delivered_days_ago": 5}
+  }
+}

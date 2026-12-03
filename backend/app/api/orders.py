@@ -1,11 +1,15 @@
-from typing import Annotated
+import dataclasses
+from typing import Annotated, Any
 
-from fastapi import APIRouter, HTTPException, Path, status
+from fastapi import APIRouter, Depends, HTTPException, Path, status
 
+from app.integrations.remote import RemoteServices, get_remote_services
 from app.models import Order
+from app.models.types import utcnow
 from app.schemas.order import OrderItemOut, OrderOut
 from app.security.deps import CurrentUser, DbSession
-from app.services import order_access
+from app.services import order_access, tracking
+from app.services.delivery import describe_status
 
 router = APIRouter(prefix="/api/orders", tags=["orders"])
 
@@ -42,3 +46,26 @@ def get_order(
     if order is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Order not found")
     return to_order_out(order)
+
+
+@router.get("/{order_number}/tracking")
+def check_tracking(
+    order_number: Annotated[str, Path(pattern=ORDER_NUMBER_PATTERN)],
+    user: CurrentUser,
+    db: DbSession,
+    remote: Annotated[RemoteServices | None, Depends(get_remote_services)],
+) -> dict[str, Any]:
+    """Ask the carrier now. `live` is true only if that call succeeded during this request;
+    otherwise the stored record is returned with the reason and the time it was saved."""
+    order = order_access.get_order(db, user, order_number)
+    if order is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Order not found")
+    now = utcnow()
+    result = tracking.refresh_status(db, order, remote, now)
+    return {
+        "live": result.live,
+        "reason": result.reason,
+        "changed": result.changed,
+        "delivery": dataclasses.asdict(describe_status(order, now, live=result.live)),
+        "order": to_order_out(order),
+    }

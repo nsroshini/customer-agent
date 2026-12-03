@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Badge, Card, ErrorBox, Loading, PageTitle } from '../components/ui'
-import { inr, label, when } from '../lib/format'
+import { inr, label, secondaryButtonClass, when } from '../lib/format'
 import { useLoad } from '../lib/useLoad'
-import { api } from '../services/api'
+import { api, type Order, type TrackingResult } from '../services/api'
 
 export function OrdersPage() {
   const { data, error } = useLoad(() => api.orders())
@@ -54,15 +54,70 @@ export function OrdersPage() {
                   <dd>
                     {o.ship_city}, {o.ship_country}
                   </dd>
-                  <dt>Status data</dt>
-                  <dd>{o.status_source === 'remote' ? `live (${when(o.status_synced_at)})` : 'stored record'}</dd>
                 </dl>
+                <LiveStatus order={o} />
               </div>
             )}
           </Card>
         ))}
       </div>
     </>
+  )
+}
+
+const NOT_LIVE_REASONS: Record<string, string> = {
+  offline: 'the carrier service is offline',
+  unavailable: 'the carrier did not respond',
+  carrier_unknown: 'the carrier has no record of this parcel yet',
+  carrier_behind_record: 'the carrier data is older than our record',
+  not_with_carrier: 'this order has not been handed to the carrier yet',
+  tracking_disabled: 'live tracking is turned off',
+}
+
+/** Stored status is always labelled as stored; "live" appears only right after a successful carrier check. */
+function LiveStatus({ order }: { order: Order }) {
+  const [result, setResult] = useState<TrackingResult | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const check = async () => {
+    setBusy(true)
+    setError(null)
+    try {
+      setResult(await api.tracking(order.order_number))
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const saved = order.status_synced_at ? ` (last saved ${when(order.status_synced_at)})` : ''
+  return (
+    <div className="mt-3 rounded-lg bg-slate-50 p-3">
+      {!result && (
+        <p className="text-slate-600">
+          Status above: <strong>stored record</strong>
+          {saved}. It may be out of date.
+        </p>
+      )}
+      {result?.live && (
+        <p className="text-emerald-800">
+          <span className="font-medium">Live from the carrier</span>, checked {when(result.delivery.as_of)}:{' '}
+          <Badge value={result.delivery.status} /> {result.delivery.explanation}
+        </p>
+      )}
+      {result && !result.live && (
+        <p className="text-amber-900">
+          Live status unavailable: {NOT_LIVE_REASONS[result.reason ?? ''] ?? 'unknown reason'}. Showing our stored record
+          {result.delivery.as_of ? ` from ${when(result.delivery.as_of)}` : ''}: <Badge value={result.delivery.status} />
+        </p>
+      )}
+      <ErrorBox message={error} />
+      <button type="button" className={`${secondaryButtonClass} mt-2`} disabled={busy} onClick={check}>
+        {busy ? 'Checking…' : 'Check live status'}
+      </button>
+    </div>
   )
 }
 

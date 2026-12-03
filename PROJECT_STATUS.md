@@ -2,9 +2,69 @@
 
 **Project:** Offline-First Agentic AI Customer Support System
 **Location:** `C:\Users\roshi\customer-support-agent` (confirmed)
-**Current phase:** Phase 7 — Frontend — **COMPLETE, awaiting approval to start Phase 8**
+**Current phase:** Phase 8 — Offline-first — **COMPLETE, awaiting approval to start Phase 9**
 **Last updated:** 2026-12-04
 **GitHub:** https://github.com/nsroshini/customer-agent (branch `main`; repo-local git user.name = `nsroshini`)
+
+## Phase 8 results
+- ✅ **No new dependencies.** It uses httpx, FastAPI and SQLAlchemy, which were already installed.
+- ✅ **Connectivity monitor** (`app/integrations/remote.py`):
+  - one shared httpx client with short timeouts (3 s, connect 1 s);
+  - `/health` is probed at most once per `CONNECTIVITY_TTL_SECONDS` (15 s);
+  - a failed real call marks the service offline at once, so later calls fail fast without network I/O.
+- ✅ **Remote clients** for carrier tracking and the helpdesk. Errors are classified for the queue:
+  - unavailable (network, timeout, 5xx, malformed data) → retry;
+  - 409 → conflict;
+  - other 4xx → rejected.
+- ✅ **Mock remote service** (`backend/mock_remote/`, `scripts/run_mock_remote.ps1`, port 8100):
+  - carrier tracking from `data/sample_orders/remote_shipments.json`. ORD-10002 and ORD-10007 are deliberately ahead of the stored record, so a live check visibly differs.
+  - The helpdesk honours `Idempotency-Key`: same key and data → same ticket (200); same key with different data → 409. Keys are persisted to `data/mock_remote/` (git-ignored), so this survives a mock restart.
+  - Fault switch: `POST /_control` with ok / down / error / slow. Stopping the process simulates "no network".
+  - Clearly labelled MOCK; not part of the product.
+- ✅ **Persistent sync queue** (`app/sync/outbox.py`, existing `sync_outbox` table, no migration):
+  - **Durable.** A ticket and its sync item are written in one transaction. The payload holds an opaque `customer_ref`, never email or name.
+  - **Idempotent.** Every attempt sends the stable key `ticket:<TKT-…>`. An item is claimed with a conditional UPDATE (PENDING → IN_PROGRESS), so two workers cannot send it twice.
+  - **Retries.** Exponential backoff: 30 s, 1 m, 2 m … capped at 1 h. No attempts are used while offline. The run stops as soon as the service drops mid-batch.
+  - **Failure handling.** After `SYNC_MAX_ATTEMPTS` (8) the item becomes FAILED; a 4xx fails it at once; a 409 becomes CONFLICT. Items are **never deleted**. The ticket's `sync_state` mirrors the item's state. Every outcome is audited (`sync.item`), and an admin can retry (`sync.retry`).
+  - **Crash-safe.** An item IN_PROGRESS for longer than `SYNC_LEASE_SECONDS` is put back to PENDING. Resending is safe because of the idempotency key.
+- ✅ **Background worker** (`app/sync/worker.py`): one daemon thread started in the FastAPI lifespan. It sleeps on an Event (no busy loop) and uses one DB session per run. `SYNC_WORKER_ENABLED=false` turns it off (tests do this).
+- ✅ **Live vs stored order status:**
+  - `describe_status(..., live=False)` no longer infers "live" from the stored `status_source`. Only a successful carrier call during the current request is live (`as_of` = now). Anything read from the DB is `local_record`, with the time it was saved.
+  - `services/tracking.refresh_status` makes forward-only updates. It skips orders that have not shipped and never moves a status backwards.
+  - The `order_status` tool tries the carrier first. Chat replies say "(Checked with the carrier just now.)" or "(Based on our stored order record from …; live carrier tracking is unavailable right now, so this may be out of date.)"
+- ✅ **API:**
+  - `GET /api/connectivity` (any signed-in user): online flag plus queued count;
+  - `GET /api/orders/{n}/tracking`: live or stored, with the reason, ownership-checked;
+  - `GET /api/admin/sync`, `POST /api/admin/sync/run`, `POST /api/admin/sync/{id}/retry` (admin only; retry only for failed or conflict items, otherwise 409).
+- ✅ **Frontend:**
+  - an offline banner, polled every 30 s, that says stored data is shown and queued tickets will be sent; a separate banner appears if our own server is unreachable;
+  - Orders page: the status is labelled "stored record (last saved …)", and a **Check live status** button shows either "Live from the carrier, checked …" or "Live status unavailable: <reason>. Showing our stored record …";
+  - an admin **Sync queue** page with counts, items, Sync now and Retry.
+- ✅ `.env.example` documents the new settings.
+
+### Tests actually run (Phase 8)
+| Check | Result |
+|---|---|
+| `pytest` (**298 total**, 33 new in `test_offline_sync.py`). The mock runs in-process through TestClient (no sockets); timeouts and connection errors are injected. | **298 passed** |
+| — offline | run while offline uses no attempts; tracking returns stored + reason `offline`; connectivity endpoint; monitor TTL caching and re-probe |
+| — online | ticket synced, `remote_id` stored, `sync_state` synced; tracking live and the record updated; tool and endpoint label `live` |
+| — retry | timeout → retry with 30 s backoff, not resent before it is due, sent after; backoff cap; service drop mid-batch stops the run |
+| — restart | queue survives a new DB session; stale IN_PROGRESS lease recovered; fresh lease not taken over; worker thread drains the queue |
+| — duplicate | crash after the remote accepted → resent with the same key → still exactly 1 helpdesk ticket; same idempotency key → 1 queue item; re-run sends nothing; mock idempotency survives a mock restart |
+| — failure | 5xx until max attempts → FAILED, kept, not auto-retried, admin retry succeeds; 422 → FAILED at once; 409 → CONFLICT + audit; carrier 500, unknown parcel, carrier behind our record, not shipped → record unchanged |
+| — API | tracking endpoint offline → live; another user's order 404; connectivity 401 when logged out; admin sync list/run/retry, customer 403 |
+| `ruff check` / `ruff format` | clean |
+| `npm run build` / `npm run lint` | OK (JS 300 kB, 91.9 kB gzip) / 0 warnings |
+| **Live check** (real uvicorn backend + real mock process, scratch DB, worker every 5 s, TTL 2 s) | 14/14 passed: online tracking live (ORD-10002 shipped → out_for_delivery, 16 ms); mock stopped → offline detected; tracking stored with reason `offline` (11 ms, no hang); orders still served; ticket created via chat while offline; chat reply labelled stored; worker used 0 attempts while offline; **backend restarted while offline → item still pending**; mock restarted → worker synced it within one interval; exactly 1 helpdesk ticket; `sync_state` synced; re-run sent 0; chat reply "Checked with the carrier just now" |
+| Memory (live check, working set) | backend 168 MB (embedder loaded; LLM not used by these turns), mock 49 MB (dev only). The worker adds one sleeping thread. **Not directly comparable** to Phase 7's 489 MB *private* figure, which was taken after LLM and RAG traffic |
+
+### Phase 8 findings & open issues
+- **Only ticket creation is queued.** Ticket status changes made by staff are not pushed to the helpdesk, and nothing is pulled back from it (no two-way sync or conflict merge). The 409 CONFLICT state is surfaced for a human instead.
+- **Live tracking costs one carrier call per status request** while online. A failure is bounded by the 1 s connect / 3 s read timeouts, and once offline the cached state is used, so there are no repeated waits.
+- `GET /api/orders/{n}/tracking` writes the refreshed status to the DB (a cache update on a GET). This is acceptable for a local single-user app; noted for the Phase 9 review.
+- The orders list itself still shows the stored record. Only an explicit check, or the chat tool, contacts the carrier, which keeps the list fast and works offline.
+- The mock's `slow` mode is only demonstrable against the real process. In unit tests, timeouts are injected instead, because TestClient has no timeouts.
+- The frontend Sync page and banner were verified by build, lint and the API tests. No scripted browser walkthrough was run this phase.
 
 ## Phase 7 results
 - ✅ **New dependencies (both in the Phase 0 plan):**
@@ -320,7 +380,7 @@ Frontend: react 19.3.1, vite 8.4.1, typescript 7.0.2, tailwindcss 4.3.5, @tailwi
 | 5 | Tools: product, order, status, return/refund eligibility, tickets (validated and authorized) | ✅ |
 | 6 | LangGraph agent: intent, risk, routing, confidence, escalation | ✅ |
 | 7 | Frontend: auth, chat, history, orders, tickets, admin dashboard, KB management | ✅ awaiting approval |
-| 8 | Offline: connectivity monitor, mock remote service, outbox sync, failure tests | 📝 |
+| 8 | Offline: connectivity monitor, mock remote service, outbox sync, failure tests | ✅ |
 | 9 | Security hardening, injection tests, SECURITY.md, THREAT_MODEL.md | 📝 |
 | 10 | 100-question evaluation, RAG/agent/performance metrics | 📝 |
 | 11 | README, docs, screenshots, demo, GitHub | 📝 |
@@ -331,4 +391,4 @@ Frontend: react 19.3.1, vite 8.4.1, typescript 7.0.2, tailwindcss 4.3.5, @tailwi
 - Windows long paths are disabled. This is low risk with the short project path; to be watched during `npm install`.
 
 ## Next step
-Wait for explicit user approval, then start Phase 8 (offline-first: connectivity monitor, mock remote shipping and helpdesk services, outbox sync for tickets with retries and idempotency, live vs stored order status, failure tests). No new dependencies are expected (httpx and FastAPI are already installed).
+Wait for explicit user approval, then start Phase 9 (security hardening, injection tests, SECURITY.md, THREAT_MODEL.md). Items carried into it: the sessionStorage token, cache-updating GET on tracking, and review of the mock-only `/_control` endpoint (never deployed with the product).

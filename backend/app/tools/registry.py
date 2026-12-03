@@ -15,7 +15,7 @@ import logging
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, ValidationError
 from sqlalchemy.orm import Session
@@ -23,6 +23,9 @@ from sqlalchemy.orm import Session
 from app.models import User
 from app.models.types import RoleName, utcnow
 from app.security import audit
+
+if TYPE_CHECKING:
+    from app.integrations.remote import RemoteServices
 
 logger = logging.getLogger(__name__)
 
@@ -33,6 +36,7 @@ class ToolContext:
     user: User  # authenticated caller; the role is re-read from the DB on every request
     now: datetime = field(default_factory=utcnow)
     conversation_id: int | None = None  # set by the chat service, never by the model
+    remote: "RemoteServices | None" = None  # live carrier lookups; None = stored data only
 
 
 @dataclass

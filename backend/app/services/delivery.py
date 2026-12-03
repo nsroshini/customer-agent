@@ -1,14 +1,15 @@
 """Deterministic interpretation of order status for customers (mirrors shipping_and_delivery.md).
 
-Local data only. Live carrier tracking arrives in Phase 8; until then every answer says that it
-is based on our last known record, and when that record was last synced.
+"live" is reported only when the caller fetched the status from the carrier during this request
+(`live=True`). Anything read from our database, even a value that originally came from the carrier,
+is a stored record and is labelled "local_record" with the time it was saved.
 """
 
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from app.models import Order
-from app.models.types import DataSource, OrderStatus
+from app.models.types import OrderStatus
 
 DISPATCH_BUSINESS_DAYS = (1, 2)  # processing time
 DELIVERY_BUSINESS_DAYS = (3, 8)  # 3-5 metro, 5-8 elsewhere: we do not store city tiers, so 3-8
@@ -40,7 +41,7 @@ class DeliveryInfo:
     estimated_delivery_to: datetime | None
     is_delayed: bool
     next_step: str | None
-    data_source: str  # "local_record" now; "live" once Phase 8 adds online tracking
+    data_source: str  # "live" (fetched from the carrier just now) or "local_record" (stored)
     as_of: datetime | None
 
 
@@ -54,7 +55,7 @@ def add_business_days(start: datetime, days: int) -> datetime:
     return current
 
 
-def describe_status(order: Order, now: datetime) -> DeliveryInfo:
+def describe_status(order: Order, now: datetime, *, live: bool = False) -> DeliveryInfo:
     label, explanation = _LABELS[order.status]
     est_from = est_to = None
     delayed = False
@@ -83,7 +84,8 @@ def describe_status(order: Order, now: datetime) -> DeliveryInfo:
     if order.tracking_number and order.carrier:
         explanation += f" Carrier: {order.carrier}, tracking number {order.tracking_number}."
 
-    source = "live" if order.status_source is DataSource.REMOTE else "local_record"
+    # Never infer "live" from the stored status_source: a saved carrier value is still stored.
+    source = "live" if live else "local_record"
     return DeliveryInfo(
         order.status,
         label,
@@ -93,5 +95,5 @@ def describe_status(order: Order, now: datetime) -> DeliveryInfo:
         delayed,
         next_step,
         source,
-        order.status_synced_at,
+        now if live else order.status_synced_at,
     )

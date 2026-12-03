@@ -1,6 +1,7 @@
 import { NavLink, Outlet, useNavigate } from 'react-router'
 import { useAuth } from '../auth/AuthContext'
 import type { Role } from '../services/api'
+import { ConnectivityBanner } from './ConnectivityBanner'
 
 const LINKS: Record<Role, { to: string; text: string }[]> = {
   customer: [
@@ -13,6 +14,7 @@ const LINKS: Record<Role, { to: string; text: string }[]> = {
     { to: '/admin', text: 'Dashboard' },
     { to: '/staff/tickets', text: 'Ticket queue' },
     { to: '/admin/kb', text: 'Knowledge base' },
+    { to: '/admin/sync', text: 'Sync queue' },
     { to: '/admin/audit', text: 'Audit log' },
   ],
 }
@@ -56,6 +58,7 @@ export function Layout() {
           </button>
         </div>
       </header>
+      <ConnectivityBanner />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
         <Outlet />
       </main>

@@ -241,6 +241,61 @@ export interface AuditLog {
   details_json: Record<string, unknown> | null
 }
 
+export interface Connectivity {
+  online: boolean
+  last_change: string | null
+  pending_sync: number
+}
+
+export interface DeliveryInfo {
+  status: string
+  label: string
+  explanation: string
+  estimated_delivery_from: string | null
+  estimated_delivery_to: string | null
+  is_delayed: boolean
+  next_step: string | null
+  data_source: 'live' | 'local_record'
+  as_of: string | null
+}
+
+/** `live` is true only if the carrier answered during this request. */
+export interface TrackingResult {
+  live: boolean
+  reason: string | null
+  changed: boolean
+  delivery: DeliveryInfo
+  order: Order
+}
+
+export type SyncStatus = 'pending' | 'in_progress' | 'done' | 'failed' | 'conflict'
+
+export interface SyncItem {
+  id: number
+  operation: string
+  idempotency_key: string
+  status: SyncStatus
+  attempts: number
+  next_attempt_at: string
+  last_error: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface SyncOverview {
+  counts: Record<SyncStatus, number>
+  items: SyncItem[]
+}
+
+export interface SyncRunReport {
+  online: boolean
+  recovered: number
+  sent: number
+  retry_later: number
+  failed: number
+  conflicts: number
+}
+
 // ---------- endpoints ----------
 
 export const api = {
@@ -298,4 +353,11 @@ export const api = {
   deleteKb: (id: number) => request<void>(`/api/admin/kb/documents/${id}`, { method: 'DELETE' }),
   auditLogs: (action?: string) =>
     request<AuditLog[]>(`/api/admin/audit-logs?limit=100${action ? `&action=${encodeURIComponent(action)}` : ''}`),
+
+  connectivity: () => request<Connectivity>('/api/connectivity'),
+  tracking: (orderNumber: string) =>
+    request<TrackingResult>(`/api/orders/${encodeURIComponent(orderNumber)}/tracking`),
+  syncOverview: () => request<SyncOverview>('/api/admin/sync'),
+  syncRun: () => request<SyncRunReport>('/api/admin/sync/run', { method: 'POST' }),
+  syncRetry: (id: number) => request<SyncItem>(`/api/admin/sync/${id}/retry`, { method: 'POST' }),
 }
