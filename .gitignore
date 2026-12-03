@@ -17,6 +17,7 @@ data/*.db
 data/*.db-*
 data/chroma/
 data/models/
+data/kb_uploads/
 
 # Node / frontend
 node_modules/

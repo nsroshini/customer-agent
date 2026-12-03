@@ -53,6 +53,7 @@ class Settings(BaseSettings):
 
     # --- Retrieval-augmented generation (knowledge base) ---
     kb_docs_dir: Path = REPO_ROOT / "data" / "sample_documents"
+    kb_upload_dir: Path = REPO_ROOT / "data" / "kb_uploads"  # admin uploads (git-ignored)
     chroma_dir: Path = REPO_ROOT / "data" / "chroma"
     embedding_model_dir: Path = REPO_ROOT / "data" / "models" / "all-MiniLM-L6-v2"
     kb_collection: str = "knowledge_base"

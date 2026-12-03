@@ -41,6 +41,9 @@ PRIORITY_BY_CATEGORY = {
 }
 
 
+OPEN_STATUSES = (TicketStatus.OPEN, TicketStatus.IN_PROGRESS, TicketStatus.WAITING_ON_CUSTOMER)
+
+
 class TicketConflictError(Exception):
     """The idempotency key is already used by another user's ticket."""
 
@@ -68,6 +71,19 @@ def create_ticket(
         if existing.user_id != user.id:
             raise TicketConflictError
         return existing, False
+    if order is not None:
+        # One open ticket per customer, order and category, even across conversations
+        # (Phase 7 finding: three chats about the same return made three tickets).
+        duplicate = db.scalar(
+            select(SupportTicket).where(
+                SupportTicket.user_id == user.id,
+                SupportTicket.order_id == order.id,
+                SupportTicket.category == category.value,
+                SupportTicket.status.in_(OPEN_STATUSES),
+            )
+        )
+        if duplicate is not None:
+            return duplicate, False
 
     ticket = SupportTicket(
         ticket_number=f"TKT-{secrets.token_hex(4).upper()}",

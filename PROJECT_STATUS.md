@@ -2,9 +2,61 @@
 
 **Project:** Offline-First Agentic AI Customer Support System
 **Location:** `C:\Users\roshi\customer-support-agent` (confirmed)
-**Current phase:** Phase 6 — LangGraph agent — **COMPLETE, awaiting approval to start Phase 7**
+**Current phase:** Phase 7 — Frontend — **COMPLETE, awaiting approval to start Phase 8**
 **Last updated:** 2026-12-04
 **GitHub:** https://github.com/nsroshini/customer-agent (branch `main`; repo-local git user.name = `nsroshini`)
+
+## Phase 7 results
+- ✅ **New dependencies (both in the Phase 0 plan):**
+  - `python-multipart` 0.0.34 (dry-run checked, `pip check` clean);
+  - `react-router` 8.5.3 (`npm audit` 0 vulnerabilities).
+- ✅ **Backend additions:**
+  - `GET /api/tickets`: the customer's own tickets.
+  - `GET /api/staff/tickets`: support agent and admin. Filters for status, priority and open-only; sorted by priority, then oldest first; customer email masked.
+  - `GET /api/staff/tickets/{TKT-…}`: includes the chat transcript with intent, tool calls, sources and latency per turn. Each read is audited (`ticket.read`).
+  - `PATCH /api/staff/tickets/{TKT-…}`: status and "assign to me" only (`extra=forbid`); closed tickets → 409; audited.
+  - `GET /api/admin/stats`: aggregates only, no message text. Intents and how they were decided, latency median/p90, tickets, escalations, security events, KB status.
+  - `POST /api/admin/kb/documents`:
+    - accepts plain names only (no paths or dot-files), `.md`/`.txt`, ≤ 1 MB;
+    - the file is staged and goes through the Phase 4 ingestion: injection scan → quarantine, or index;
+    - a copy is kept in `data/kb_uploads/` (git-ignored).
+  - `DELETE /api/admin/kb/documents/{id}`: removes the vectors, the database row and the uploaded copy; audited.
+  - `seed --reset` now also clears conversations, messages, tickets and the outbox.
+- ✅ **Duplicate-ticket fix (found during the UI walkthrough):** the same return confirmed in 3 separate chats made 3 tickets. `create_ticket` now reuses an *open* ticket with the same customer, order and category. A resolved or closed ticket is not reused.
+- ✅ **Frontend** (React 19 + React Router 8 + Tailwind, no other libraries):
+  - **Sign-in and register.** The session is restored on reload from `/api/auth/me`, so the role always comes from the server. Logout revokes the token. Route guards follow the role, but only for navigation; the backend enforces everything.
+  - **Customer:**
+    - chat with a conversation sidebar, suggestion chips, cited sources and ticket notices;
+    - orders, with expandable details and whether status data is the stored record or live;
+    - my tickets.
+  - **Support agent:** ticket queue with filters, and ticket detail with an annotated transcript, "assign to me" and status changes.
+  - **Admin:**
+    - dashboard (stats, bar charts, system health: database plus the local LLM and its GPU share);
+    - knowledge-base upload, status list and remove;
+    - audit log with an action filter.
+  - **Security choices:**
+    - the token is kept in `sessionStorage` (cleared when the tab closes);
+    - every API response is rendered as text (no `dangerouslySetInnerHTML`);
+    - the API client shows safe error messages and logs out on 401.
+
+### Tests actually run (Phase 7)
+| Check | Result |
+|---|---|
+| `pytest` (**265 total**, 25 new). `test_staff_admin_api.py`: own tickets only, customer 403 on 4 staff/admin endpoints, queue order and masking, filters and bad filter 422, transcript without internal state, ticket-number validation, update + audit, unknown field 422, closed 409, customer can't update, dashboard numbers, dashboard admin-only, upload → indexed + unchanged on re-upload, malicious upload quarantined, 6 invalid uploads (type, `../`, `..\`, dot-file, non-UTF-8, >1 MB 413), agent 403 on upload/delete, delete + 404 after. `test_tools.py`: open-ticket reuse | **265 passed** |
+| `ruff check` / `ruff format` | clean |
+| `npm run build` (tsc + vite) | OK; JS 294 kB (90.7 kB gzip), CSS 19 kB |
+| `npm run lint` (oxlint) | 0 warnings (after moving helpers out of component files) |
+| `npm audit --omit=dev` | 0 vulnerabilities |
+| **Live UI walkthrough** (headless Edge via DevTools protocol, real backend + Vite + qwen3; run 3× in total) | Logged-out redirect; customer login → chat (status, policy with citation, return, "yes" → ticket); `<img onerror>` probe not executed; orders; my tickets; customer redirected away from /admin; agent queue → assign + status update; agent redirected away from /admin/kb; admin dashboard, KB, audit; **0 browser console errors**; no chat text in the audit log; after the fix, 2 runs → 1 ticket |
+| Memory with everything running | backend 489 MB private, Vite dev 194 MB private, qwen3 1.7 GB on the GPU (100%), ~1.2 GB system RAM free |
+
+### Phase 7 findings & open issues
+- **A cold policy answer took 11.9 s.** The first KB question after idle reloads qwen3 into VRAM and loads ONNX. Warm answers take 1.4–2.8 s (Phase 6). Startup warm-up is still open; a "typing…" indicator is shown meanwhile.
+- **The LLM said "Yes, gift cards are non-refundable…"** to a non-yes/no question. The answer is correct but phrased awkwardly; this is a known small-model quirk.
+- **The token in `sessionStorage` is readable by scripts on the page.** An httpOnly cookie would need CSRF protection and a backend change; to be revisited in the Phase 9 threat model.
+- The Vite dev server uses ~194 MB. In production the frontend is a static build that FastAPI or any static server can serve (Phase 11).
+- Not done: frontend unit tests. The UI is verified by the scripted walkthrough above; a lightweight test runner would be a new dev dependency.
+- Not done: pagination (lists are capped at 50–500 rows) and a staff reply-to-customer feature. Staff currently resolve tickets outside the app.
 
 ## Phase 6 results
 - ✅ **langgraph 1.2.25** installed after a dry-run check:
@@ -266,8 +318,8 @@ Frontend: react 19.3.1, vite 8.4.1, typescript 7.0.2, tailwindcss 4.3.5, @tailwi
 | 3 | Install Ollama, test qwen3:1.7b (GPU vs CPU, latency, RAM/VRAM), ModelProvider layer | ✅ |
 | 4 | KB docs, ingestion, chunking, ONNX embeddings, ChromaDB, retrieval, grounded answers, citations | ✅ |
 | 5 | Tools: product, order, status, return/refund eligibility, tickets (validated and authorized) | ✅ |
-| 6 | LangGraph agent: intent, risk, routing, confidence, escalation | ✅ awaiting approval |
-| 7 | Frontend: auth, chat, history, orders, tickets, admin dashboard, KB management | 📝 |
+| 6 | LangGraph agent: intent, risk, routing, confidence, escalation | ✅ |
+| 7 | Frontend: auth, chat, history, orders, tickets, admin dashboard, KB management | ✅ awaiting approval |
 | 8 | Offline: connectivity monitor, mock remote service, outbox sync, failure tests | 📝 |
 | 9 | Security hardening, injection tests, SECURITY.md, THREAT_MODEL.md | 📝 |
 | 10 | 100-question evaluation, RAG/agent/performance metrics | 📝 |
@@ -279,4 +331,4 @@ Frontend: react 19.3.1, vite 8.4.1, typescript 7.0.2, tailwindcss 4.3.5, @tailwi
 - Windows long paths are disabled. This is low risk with the short project path; to be watched during `npm install`.
 
 ## Next step
-Wait for explicit user approval, then start Phase 7 (frontend: auth, chat, history, orders, tickets, admin dashboard, KB management). Expected additions: React Router, `python-multipart` for KB uploads, staff ticket/escalation endpoints, and a seed reset that also clears conversations and tickets.
+Wait for explicit user approval, then start Phase 8 (offline-first: connectivity monitor, mock remote shipping and helpdesk services, outbox sync for tickets with retries and idempotency, live vs stored order status, failure tests). No new dependencies are expected (httpx and FastAPI are already installed).

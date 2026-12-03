@@ -18,7 +18,18 @@ from sqlalchemy.orm import Session
 
 from app.core.config import REPO_ROOT, get_settings
 from app.db.session import SessionLocal
-from app.models import AuditLog, Order, OrderItem, Product, RevokedToken, User
+from app.models import (
+    AuditLog,
+    Conversation,
+    Message,
+    Order,
+    OrderItem,
+    Product,
+    RevokedToken,
+    SupportTicket,
+    SyncOutbox,
+    User,
+)
 from app.models.types import OrderStatus, RoleName
 from app.security.passwords import hash_password
 from app.services.auth_service import get_role
@@ -35,7 +46,19 @@ def _days_ago(now: datetime, days: int | None) -> datetime | None:
 
 
 def reset(db: Session) -> None:
-    for model in (OrderItem, Order, Product, AuditLog, RevokedToken, User):
+    # Children first (foreign keys). Chat data and tickets reference users and orders.
+    for model in (
+        Message,
+        SupportTicket,
+        Conversation,
+        SyncOutbox,
+        OrderItem,
+        Order,
+        Product,
+        AuditLog,
+        RevokedToken,
+        User,
+    ):
         db.execute(delete(model))
     db.commit()
 

@@ -6,7 +6,7 @@ import pytest
 from sqlalchemy import select
 
 from app.models import AuditLog, Order, OrderItem, Product, SupportTicket
-from app.models.types import OrderStatus, RoleName, TicketPriority
+from app.models.types import OrderStatus, RoleName, TicketPriority, TicketStatus
 from app.tools import TOOLS, ToolContext, run_tool
 
 NOW = datetime.now(UTC)
@@ -371,3 +371,22 @@ def test_injection_text_in_summary_is_stored_as_data_only(db, users):
         ctx(db, users["alice"]),
     )
     assert r.ok and r.data["priority"] == "high" and r.data["status"] == "open"
+
+
+def test_open_ticket_for_same_order_and_category_is_reused(db, users, orders):
+    c = ctx(db, users["alice"])
+    base = {
+        "category": "return_request",
+        "summary": "Please arrange a return.",
+        "order_number": "ORD-10001",
+    }
+    first = run_tool("create_support_ticket", {**base, "idempotency_key": "key-aaaaaaaa"}, c)
+    second = run_tool("create_support_ticket", {**base, "idempotency_key": "key-bbbbbbbb"}, c)
+    assert first.data["created"] and not second.data["created"]
+    assert first.data["ticket_number"] == second.data["ticket_number"]
+    other = run_tool("create_support_ticket", {**base, "category": "warranty_claim"}, c)
+    assert other.data["created"]  # a different category is a different case
+    db.scalar(select(SupportTicket)).status = TicketStatus.RESOLVED
+    db.commit()
+    again = run_tool("create_support_ticket", {**base, "idempotency_key": "key-cccccccc"}, c)
+    assert again.data["created"]  # resolved tickets are not reused
