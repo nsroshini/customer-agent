@@ -1,6 +1,6 @@
 """FastAPI application entry point.
 
-Run from the backend/ folder:
+Run from the backend/ folder (add SERVE_FRONTEND=true to also serve the built web app):
     .venv\\Scripts\\python -m uvicorn app.main:app --reload --port 8000
 """
 
@@ -16,6 +16,7 @@ from app.core.logging import configure_logging
 from app.integrations.remote import get_remote_services
 from app.security.http import BodySizeLimitMiddleware, SecurityHeadersMiddleware
 from app.sync.worker import SyncWorker
+from app.web import mount_frontend
 
 
 @asynccontextmanager
@@ -60,6 +61,8 @@ def create_app() -> FastAPI:
     app.add_middleware(SecurityHeadersMiddleware)
     for module in (health, auth, orders, admin, dashboard, kb, chat, tickets, sync):
         app.include_router(module.router)
+    if settings.serve_frontend:
+        mount_frontend(app, settings.frontend_dist_dir)
     return app
 
 

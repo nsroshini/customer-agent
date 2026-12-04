@@ -24,7 +24,12 @@ _REASONS: list[tuple[RefundReason, re.Pattern[str]]] = [
         RefundReason.DEFECTIVE,
         re.compile(
             r"\b(defect\w*|faulty|not working|doesn'?t work|stopped working|"
-            r"won'?t (turn|switch) on|broken|dead)"
+            r"won'?t (turn|switch) on|broken|dead|"
+            # follow-up to the remediation pass: common fault descriptions
+            r"leak\w*|overheat\w*|malfunction\w*|short[- ]circuit\w*|sparks?|sparking|"
+            r"(keeps?|kept) (disconnecting|switching off|turning off|restarting|crashing)|"
+            r"(won'?t|doesn'?t|does not|will not|stopped) (charge|charging|pair|pairing|heat|"
+            r"heating|connect|connecting|power on))"
         ),
     ),
     (

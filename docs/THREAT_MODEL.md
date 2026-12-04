@@ -94,7 +94,7 @@ regression test in `backend/tests/test_security_hardening.py` (or `test_offline_
 - **Token theft via XSS (accepted risk).** The access token is in `sessionStorage`. If an XSS bug were ever introduced and a script managed to run despite the CSP, it could read the token and act as the user until the token expires (≤30 min) or the user logs out (revocation). Mitigations: React escaping, no HTML sinks, strict CSP (`script-src 'self'`, `connect-src 'self'`, so a stolen token cannot be sent to another origin by `fetch` or image requests). Not mitigated: an attacker-controlled script could still use the token against this same origin, or leak it by navigating the page to another site (CSP does not restrict navigation). Moving to httpOnly cookies plus CSRF tokens was considered and deferred by decision.
 - **Rate limiting is per process and in memory.**
   - It resets on restart.
-  - Behind a reverse proxy, all clients share one IP, so the proxy must forward a trusted client address or rate-limit itself (Phase 11).
+  - Behind a reverse proxy, all clients share one IP, so the proxy must forward a trusted client address or rate-limit itself ([DEPLOYMENT.md](DEPLOYMENT.md), "Client addresses").
   - **Lockout (mitigated).** An attacker can no longer lock the owner out from their own address. Remaining: during protected mode (after 20 failures from many addresses), the owner cannot sign in from a **new** address for 15 minutes. There is no self-service unlock (e.g. an email link) yet.
 - **Registration reveals whether an email exists** (409). This is a documented trade-off; a real store would verify by email.
 - **Prompt-injection detection is pattern-based.** It cannot catch paraphrases, other languages or new encodings. The design does not rely on it: tools enforce permissions in code, money decisions are deterministic, and the output guard blocks foreign order numbers and secrets. A successful injection can change wording only.
@@ -103,7 +103,7 @@ regression test in `backend/tests/test_security_hardening.py` (or `test_offline_
 - **Validation errors (422) echo submitted values to the same client**, for example a too-short password at registration. Nothing goes to other users or to logs.
 - **The mock's production guard reads the process environment**, not `.env`.
 - **Dependencies:** see §7. chromadb carries four advisories that do not apply to how it is used here (no fix version yet). setuptools was upgraded to 84.2.1 by approval, which cleared its advisories; nothing else was upgraded.
-- **HTTPS, HSTS and `frame-ancestors`** must come from the hosting server (Phase 11). The dev servers use HTTP on localhost.
+- **HTTPS and HSTS** must come from the reverse proxy; [DEPLOYMENT.md](DEPLOYMENT.md) gives Caddy and nginx examples. The dev servers use HTTP on localhost. `frame-ancestors 'none'` is now sent by the app itself on page responses when it serves the frontend (`SERVE_FRONTEND=true`, `app/web.py`), in addition to `X-Frame-Options: DENY` on every response. In the two-server development setup, the Vite dev server sends neither header.
 
 ## 7. Dependency audit (2026-12-04)
 

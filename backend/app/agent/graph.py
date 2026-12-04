@@ -256,6 +256,11 @@ class SupportAgent:
         ]
         if result.mode == "refused":
             return {"reply": result.answer, "sources": [], "pending": _offer_human()}
+        if result.mode == "extractive":
+            # A quoted passage is the closest document text, not a written answer. Quotes made
+            # while the model is down are not checked for relevance, so always offer a person.
+            reply = f"{result.answer}\n\n{replies.EXTRACT_FOLLOW_UP}"
+            return {"reply": reply, "sources": sources, "pending": _offer_human()}
         return {"reply": result.answer, "sources": sources, "pending": None}
 
     def product(self, state: AgentState, runtime: Runtime_) -> dict:

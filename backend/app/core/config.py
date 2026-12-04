@@ -28,6 +28,9 @@ class Settings(BaseSettings):
 
     # Origins allowed to call the API from a browser (the Vite dev server by default).
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
+    # Phase 11: serve the built web app (frontend/dist) from FastAPI on the same port.
+    serve_frontend: bool = False
+    frontend_dist_dir: Path = REPO_ROOT / "frontend" / "dist"
 
     # --- Authentication ---
     # Required, no default: the app refuses to start without a real secret.

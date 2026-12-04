@@ -1,0 +1,77 @@
+# Runs the same checks as a local development machine. Windows, because that is the platform
+# the project is developed and tested on. No secrets are used: the JWT key below is a dummy
+# that exists only inside the CI job. The local LLM (Ollama) is not available here; every test
+# that needs a model uses a fake, and the evaluation suite's model-free mode needs none.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      JWT_SECRET_KEY: ci-only-dummy-key-not-a-secret-0123456789
+      ENVIRONMENT: test
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+
+      - name: Install dependencies
+        run: python -m pip install -r backend/requirements-dev.txt
+
+      # The embedding model (87 MB, git-ignored) is needed by the intent and RAG tests.
+      # Downloaded with the project's own command (Chroma's SHA-256-verified downloader).
+      - name: Cache embedding model
+        uses: actions/cache@v4
+        with:
+          path: data/models
+          key: embedding-all-MiniLM-L6-v2-onnx-v1
+
+      - name: Download embedding model (if not cached)
+        working-directory: backend
+        run: python -m app.rag.embeddings --download
+
+      - name: Lint
+        working-directory: backend
+        run: |
+          ruff check app tests ../evaluation ../scripts
+          ruff format --check app tests ../evaluation ../scripts
+
+      - name: Tests
+        working-directory: backend
+        run: python -m pytest -q
+
+  frontend:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build

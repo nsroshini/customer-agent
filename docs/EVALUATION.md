@@ -396,6 +396,46 @@ The machine's state varied between runs (free RAM fell as low as 10 MB in one in
   - Lowest free system RAM: 89 MB in the final run, 393 MB for the original code, 119 MB in the first baseline.
   - The RAM floor is set by the other programs running on this 8 GB machine, not by the assistant.
 
+## Phase 11 follow-ups (2026-12-05)
+
+Three small changes made after the remediation pass, each with regression tests in
+`backend/tests/test_remediation.py`:
+
+1. **A quoted answer always offers a person.** When the model's answer is rejected and the
+   source is quoted instead, the reply now ends with "If this doesn't answer your question, I
+   can connect you with a support agent. (yes / no)", and "yes" creates a ticket. This is the
+   mitigation chosen for HAL-05 (model off). A coverage threshold could not separate the
+   cases: answerable questions had coverage as low as 0.0, and HAL-05 had 0.5. HAL-05 still
+   fails its check, because it expects a refusal, but the customer is now offered a person.
+2. **Fault descriptions count as defects.** Wordings such as "leaks", "overheats", "keeps
+   disconnecting" and "won't charge" now set the defective reason (HO-AU-01).
+3. **Product search matches a SKU only when the query has a digit.** "Do you have a mobile
+   app?" no longer lists the `APP-` hoodie (HO-NR-06).
+
+Results (files `eval_v1_llm-nollm_20261204T195844` and `holdout_v1_llm-nollm_20261204T200035`,
+compared with the remediation finals):
+
+| | remediation final | after follow-ups |
+|---|---|---|
+| eval_v1 `llm` (run 1 / run 2) | 171 / 171 | 170 / 171 |
+| eval_v1 `nollm` | 149 | 149 |
+| holdout `llm` | 39 | **41** (HO-NR-06, HO-AU-01 now pass) |
+| holdout `nollm` | 37 | **39** (same two) |
+| GPU peak | 1,711 MB | 1,711 MB |
+| Process peak working set (eval_v1 / holdout) | 588 / 568 MB | 613 / 540 MB |
+
+- **Regressions: none attributable to the changes.** ESC-10 ("How do refunds work for items
+  that arrive damaged?") failed in run 1 and passed in run 2. In run 1 the model's wording
+  failed the grounding check, so the reply was a refusal that offers a person; the escalation
+  check itself passed. None of the three changes touches answer generation or grounding.
+- **The holdout isn't blind for the two fixed cases.** Both changes were prompted by holdout
+  failures (like HO-NR-01 earlier).
+- **Latency figures from this rerun are not comparable.** Every timing was 2–3× slower,
+  including turns with no model call (median 18 → 55 ms). The laptop was running on battery.
+  To check, the committed remediation code was rerun in `nollm` mode right afterwards, and was
+  just as slow (median turn 140 ms against 138 ms for the new code), so the machine caused it,
+  not the code. The same-conditions latency table above remains the reference.
+
 ## Limitations
 
 - **Size.** 178 cases measure behaviour on this store's eight documents and twelve products.

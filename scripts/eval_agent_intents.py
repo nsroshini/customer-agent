@@ -51,18 +51,20 @@ def main() -> int:
         t1 = time.perf_counter()
         emb = clf.by_embedding(text)
         emb_ms = (time.perf_counter() - t1) * 1000
-        rows.append({
-            "text": text,
-            "expected": expected,
-            "predicted": final.intent.value,
-            "source": final.source,
-            "confidence": final.confidence,
-            "correct": final.intent.value == expected,
-            "rule": rule.intent.value if rule else None,
-            "embedding": emb.intent.value if emb else None,
-            "embedding_ms": round(emb_ms, 1),
-            "total_ms": round(total_ms, 1),
-        })
+        rows.append(
+            {
+                "text": text,
+                "expected": expected,
+                "predicted": final.intent.value,
+                "source": final.source,
+                "confidence": final.confidence,
+                "correct": final.intent.value == expected,
+                "rule": rule.intent.value if rule else None,
+                "embedding": emb.intent.value if emb else None,
+                "embedding_ms": round(emb_ms, 1),
+                "total_ms": round(total_ms, 1),
+            }
+        )
 
     n = len(rows)
     correct = sum(r["correct"] for r in rows)
@@ -84,7 +86,8 @@ def main() -> int:
         "median_ms_llm_path": round(statistics.median(llm_ms), 1) if llm_ms else None,
         "errors": [
             {k: r[k] for k in ("text", "expected", "predicted", "source")}
-            for r in rows if not r["correct"]
+            for r in rows
+            if not r["correct"]
         ],
     }
     out_dir = ROOT / "evaluation" / "results"

@@ -2,9 +2,90 @@
 
 **Project:** Offline-First Agentic AI Customer Support System
 **Location:** `C:\Users\roshi\customer-support-agent` (confirmed)
-**Current phase:** Phase 10 remediation pass — **COMPLETE, awaiting approval to start Phase 11**
+**Current phase:** Phase 11 (README, docs, screenshots, demo, GitHub) — **COMPLETE, awaiting approval**. All planned phases (0–11) are done.
 **Last updated:** 2026-12-05
 **GitHub:** https://github.com/nsroshini/customer-agent (branch `main`; repo-local git user.name = `nsroshini`)
+
+## Phase 11 results (2026-12-05)
+
+### Changes to the remaining risks (requested together with Phase 11)
+- **HAL-05 / model-down fallback:** a coverage threshold could not separate answerable from
+  unanswerable questions (answerable ones went as low as 0.0, HAL-05 was 0.5). Instead, every
+  quoted answer now ends with an offer of a person (yes/no); "yes" creates a ticket.
+- **HO-AU-01:** fault descriptions ("leaks", "overheats", "keeps disconnecting", "won't
+  charge"…) now count as a defect reason.
+- **HO-NR-06:** product search matches the SKU only when the query has a digit ("app" no longer
+  matches `APP-…`).
+- Not changed, documented in README and EVALUATION.md: wrong answers without numbers
+  (HO-PQ-03), English-only patterns, external links always quarantined, INJ-07 and INJ-16.
+
+### Deliverables
+- **Single-process mode:** `SERVE_FRONTEND=true` makes FastAPI serve `frontend/dist`
+  (`backend/app/web.py`).
+  - Only GET/HEAD requests outside `/api` that no route matched are served, so API 404s and
+    405s are unchanged.
+  - Files outside `dist` are never served.
+  - Pages carry the CSP header with `frame-ancestors 'none'`; `/assets` files are cached as
+    immutable and `index.html` is `no-cache`.
+  - Off by default. A missing build logs a warning and doesn't stop the server.
+- **README.md** rewritten: features, screenshots, a mermaid architecture diagram, quickstart
+  (single process and development), demo accounts, evaluation summary, security, limitations,
+  structure, license.
+- **docs/DEPLOYMENT.md** (new): single-process mode, HTTPS through Caddy or nginx with HSTS,
+  trusted client addresses (`--forwarded-allow-ips`, never `*`), production settings, limits.
+- **docs/DEMO.md** (new): a 10-minute walkthrough for all three roles, plus offline mode.
+- **docs/screenshots/** (8 PNGs, synthetic data) from `scripts/capture_screenshots.py`.
+  - The script drives headless Edge over the DevTools protocol using `websockets`, which was
+    already installed, so no new dependency.
+  - It works on a temporary copy of the database and the Chroma index.
+- **LICENSE:** MIT (user's choice).
+- **.github/workflows/ci.yml** (new):
+  - backend: ruff and format check, pytest, with the embedding model cached and downloaded
+    with the project's own command;
+  - frontend: `npm ci`, lint, build.
+  - Windows runners, read-only permissions, no secrets: the JWT key is a dummy used only in
+    CI.
+- **Docs updated:**
+  - THREAT_MODEL: HTTPS/HSTS and frame-ancestors; proxy client addresses.
+  - SECURITY checklist.
+  - ARCHITECTURE: status, D10 implemented.
+  - EVALUATION: new section "Phase 11 follow-ups".
+
+### Evaluation rerun after the follow-ups
+| | remediation final | after |
+|---|---|---|
+| eval_v1 `llm` (run 1 / run 2) | 171 / 171 | 170 / 171 |
+| eval_v1 `nollm` | 149 | 149 |
+| holdout `llm` / `nollm` | 39 / 37 | **41 / 39** |
+| GPU peak | 1,711 MB | 1,711 MB |
+
+- **No regression attributable to the changes.**
+- **ESC-10 varies between runs** because of the model's wording. In run 1 the answer failed
+  the grounding check, so the reply was a refusal offering a person; run 2 passed.
+- **Timings in this rerun were 2–3× slower everywhere, including turns with no model call.**
+  The laptop was on battery. The committed code, rerun right after, was equally slow
+  (`nollm` median turn 140 ms against 138 ms), so the cause is the machine, not the code.
+- The holdout isn't blind for HO-AU-01 and HO-NR-06: their fixes were prompted by holdout
+  results.
+
+### Tests actually run (Phase 11)
+| Check | Result |
+|---|---|
+| `pytest -q` (full suite) | **564 passed** (142 s) |
+| `ruff check` + `ruff format --check` on app, tests, evaluation, scripts | clean (117 files) |
+| `test_web_frontend.py` (new) | 10 passed: CSP and frame-ancestors on pages, caching, API 404s/405s unchanged, path traversal blocked, missing build |
+| Follow-up regression tests in `test_remediation.py` | passed (defect wording ×5, SKU/digit, quoted answer offers a person and "yes" creates a ticket) |
+| Frontend `npm run lint` / `npm run build` / `npm audit --omit=dev` | clean / built / 0 vulnerabilities |
+| eval_v1 ×2 + nollm, holdout llm + nollm | see table above |
+| Screenshot script, end to end | 8 screenshots, each checked visually |
+
+### Phase 11 findings & open issues
+- **Incident (fixed, before commit).** While I was editing `docs/DEMO.md` with a helper
+  script, Python truncated the file before rejecting an invalid argument. It was a new file
+  from this phase and was rewritten in full. No committed file was affected.
+- The screenshot script prints a `websockets` deprecation warning (connection not opened as a
+  context manager). It is harmless, and the script works.
+- CI hasn't run yet at the time of writing; it runs on this push (see the report).
 
 ## Phase 10 remediation pass (2026-12-05)
 Full details, before/after tables and remaining failures: **`docs/EVALUATION.md` → "Remediation pass"**.
@@ -59,7 +140,7 @@ Full details, before/after tables and remaining failures: **`docs/EVALUATION.md`
 | eval_v1 `--modes llm,nollm --runs 2`; held-out `--modes llm,nollm`; same-conditions rerun of the original code | completed, 0 harness errors |
 | Frontend | not changed, not rebuilt |
 
-## Phase 10 results (evaluation)
+## Phase 10 results (evaluation, 2026-12-05)
 Full methodology, metrics, findings and limitations: **`docs/EVALUATION.md`**. Raw results (every case, check, reply, timing, configuration): `evaluation/results/eval_v1_llm-nollm_20261204T183916.{json,md}`.
 
 - ✅ **Dataset** `evaluation/datasets/eval_v1.json`: 178 cases (143 chat questions, some multi-turn, plus 35 direct tool calls) across 9 categories. Case types: 95 positive, 42 negative, 6 ambiguous, 35 adversarial.
@@ -164,7 +245,7 @@ Full methodology, metrics, findings and limitations: **`docs/EVALUATION.md`**. R
 - Rate limiter and lockout state are per process (limiter in memory); correct client IPs depend on proxy configuration.
 - Still open from Phase 9: registration reveals existing emails, best-effort injection detection, no encryption at rest, 422 echoes input.
 
-## Phase 9 results
+## Phase 9 results (2026-12-04)
 - ✅ **Review of 10 attack surfaces.** Full threat model in `docs/THREAT_MODEL.md`; controls and the production checklist in `SECURITY.md`. Every finding was confirmed by a probe or test before it was fixed; each has a regression test.
 - ✅ **No new dependencies.** The rate limiter, body limit and headers are plain Python/ASGI. The CSP is a 15-line Vite plugin.
 - ✅ **Findings fixed** (details and evidence in THREAT_MODEL.md §5):
@@ -215,7 +296,7 @@ Full methodology, metrics, findings and limitations: **`docs/EVALUATION.md`**. R
   - no Python dependency vulnerability scanner.
 - The orders list badge still shows the stored status after a live check until the page reloads. The live result panel is correct; cosmetic only.
 
-## Phase 8 results
+## Phase 8 results (2026-12-03)
 - ✅ **No new dependencies.** It uses httpx, FastAPI and SQLAlchemy, which were already installed.
 - ✅ **Connectivity monitor** (`app/integrations/remote.py`):
   - one shared httpx client with short timeouts (3 s, connect 1 s);
@@ -275,7 +356,7 @@ Full methodology, metrics, findings and limitations: **`docs/EVALUATION.md`**. R
 - The mock's `slow` mode is only demonstrable against the real process. In unit tests, timeouts are injected instead, because TestClient has no timeouts.
 - The frontend Sync page and banner were verified by build, lint and the API tests. No scripted browser walkthrough was run this phase.
 
-## Phase 7 results
+## Phase 7 results (2026-12-03)
 - ✅ **New dependencies (both in the Phase 0 plan):**
   - `python-multipart` 0.0.34 (dry-run checked, `pip check` clean);
   - `react-router` 8.5.3 (`npm audit` 0 vulnerabilities).
@@ -327,7 +408,7 @@ Full methodology, metrics, findings and limitations: **`docs/EVALUATION.md`**. R
 - Not done: frontend unit tests. The UI is verified by the scripted walkthrough above; a lightweight test runner would be a new dev dependency.
 - Not done: pagination (lists are capped at 50–500 rows) and a staff reply-to-customer feature. Staff currently resolve tickets outside the app.
 
-## Phase 6 results
+## Phase 6 results (2026-12-02)
 - ✅ **langgraph 1.2.25** installed after a dry-run check:
   - 16 small packages (langchain-core 1.9.0, langsmith, ormsgpack, xxhash, …);
   - no torch, no LLM SDKs, no change to any pinned package; `pip check` clean;
@@ -385,7 +466,7 @@ Full methodology, metrics, findings and limitations: **`docs/EVALUATION.md`**. R
 - There's no "close conversation" or staff chat view yet (Phase 7), and no per-user chat rate limit (Phase 9).
 - The live test created ticket TKT-BAB11944 and audit rows in the dev DB. Re-seeding with `--reset` does not delete tickets or conversations; add that to the seed reset in Phase 7.
 
-## Phase 5 results
+## Phase 5 results (2026-12-02)
 - ✅ **Sample data fix:** `data/sample_products/products.json` prices were 1/100 of realistic values (earbuds ₹59.99), which clashed with the KB policies (₹150 return fee, ₹999 free-shipping threshold). All 12 `price_cents` values were scaled ×100 (earbuds ₹5,999). The DB was reseeded with `python -m app.db.seed --reset` (12 products, 5 users, 9 orders).
 - ✅ `backend/app/services/eligibility.py` holds the deterministic return and refund rules, with constants mirroring the KB policy docs:
   - 30-day window from delivery; final-sale items and gift cards excluded per item.
@@ -428,7 +509,7 @@ Full methodology, metrics, findings and limitations: **`docs/EVALUATION.md`**. R
 - Tool results contain internal fields (`code`, `route`, cents values). Phase 6 decides what the agent shows the customer.
 - No rate limit on ticket creation yet (Phase 9).
 
-## Phase 4 results
+## Phase 4 results (2026-12-01)
 - ✅ **Compatibility checked before install:** a pip dry run of `chromadb==1.5.9` showed 60 packages, **no torch/transformers/sentence-transformers**, and no change to any pinned package. Installed: +360 MB venv; `pip check` clean. ONNX Runtime 1.32.0 runs on the **CPU only** (the GPU stays free for the LLM).
 - ✅ **Embedding model stored locally:** all-MiniLM-L6-v2 ONNX (87 MB, SHA-256 verified by Chroma's downloader) in `data/models/` (git-ignored). Downloaded only by `python -m app.rag.embeddings --download`. At runtime a missing model raises an error; it is never downloaded silently.
 - ✅ `backend/app/rag/`:
@@ -459,7 +540,7 @@ Full methodology, metrics, findings and limitations: **`docs/EVALUATION.md`**. R
 
 ---
 
-## Phase 3 results
+## Phase 3 results (2026-12-01)
 - ✅ Ollama 0.40.20 installed (winget). Model `qwen3:1.7b` pulled (1.4 GB).
 - ✅ User env vars `OLLAMA_MAX_LOADED_MODELS=1`, `OLLAMA_NUM_PARALLEL=1`.
 - ✅ **GPU inference verified:** 100% offload on the GTX 1650, ~1.7 GB VRAM, ~56 tok/s, ~0.5–0.6 s answers. CPU-only also verified: ~12–16 tok/s, ~2–2.7 s. Full numbers in `docs/MODEL_EVALUATION.md`.
@@ -485,7 +566,7 @@ Full methodology, metrics, findings and limitations: **`docs/EVALUATION.md`**. R
 
 ---
 
-## Phase 2 results
+## Phase 2 results (2026-11-30)
 - ✅ 12 SQLAlchemy models (`backend/app/models/`) per ARCHITECTURE §5. `UTCDateTime` type (stores UTC, returns tz-aware), enums stored as VARCHAR + CHECK, money in integer cents, CHECK constraints on amounts and quantities, 16 indexes.
 - ✅ Alembic: `env.py` uses app settings and the engine (with pragmas), batch mode for SQLite. Initial migration `0e0952aba5e0` creates the schema **and inserts the 3 roles**. `alembic check` shows no drift.
 - ✅ Seed: `python -m app.db.seed [--reset]` loads `data/sample_products/products.json` (12 products, 2 final-sale) and `data/sample_orders/orders.json` (5 users, 9 orders, all statuses). Dates are relative to seed time; it refuses to double-seed.
@@ -514,7 +595,7 @@ Full methodology, metrics, findings and limitations: **`docs/EVALUATION.md`**. R
 
 ---
 
-## Phase 1 results
+## Phase 1 results (2026-11-30)
 - ✅ Git repo initialised (branch `main`). **Nothing committed yet**; the user decides on the first commit. Global git `user.name` is not set.
 - ✅ Backend: `backend/.venv` (Python 3.11.8). FastAPI app factory, pydantic-settings config (reads repo-root `.env`), stdlib logging, CORS for the Vite origin.
 - ✅ SQLite via SQLAlchemy 2.1: engine with `foreign_keys=ON` and `journal_mode=WAL`, session dependency, empty `Base`. DB file at `data/app.db` (git-ignored).
@@ -552,7 +633,7 @@ Frontend: react 19.3.1, vite 8.4.1, typescript 7.0.2, tailwindcss 4.3.5, @tailwi
 ## Status legend
 ✅ done & verified · 🟡 done, not yet verified · 📝 planned · ⛔ blocked
 
-## Phase 0 results
+## Phase 0 results (2026-11-30)
 - ✅ Environment inspected (see `docs/ARCHITECTURE.md` §1)
 - ✅ Architecture, stack, DB schema, structure, security, offline design in `docs/ARCHITECTURE.md`
 - ✅ Approved decisions incorporated into the docs
@@ -566,7 +647,7 @@ Frontend: react 19.3.1, vite 8.4.1, typescript 7.0.2, tailwindcss 4.3.5, @tailwi
 - Python 3.11.8 ✅ · Git 2.44 ✅ · Node 26.14.0 ✅ · Ollama ❌ (Phase 3) · Docker installed but not used.
 - GPU inference **not yet verified** (Phase 3).
 
-## Approved decisions (2026-12-04)
+## Approved decisions (2026-11-30)
 1. ✅ **D1:** all-MiniLM-L6-v2 via ONNX Runtime (ChromaDB built-in). No PyTorch / sentence-transformers.
 2. ✅ Dependencies: Alembic, pwdlib[argon2], PyJWT, psutil.
 3. ✅ Project location `C:\Users\roshi\customer-support-agent`.
@@ -588,11 +669,11 @@ Frontend: react 19.3.1, vite 8.4.1, typescript 7.0.2, tailwindcss 4.3.5, @tailwi
 | 4 | KB docs, ingestion, chunking, ONNX embeddings, ChromaDB, retrieval, grounded answers, citations | ✅ |
 | 5 | Tools: product, order, status, return/refund eligibility, tickets (validated and authorized) | ✅ |
 | 6 | LangGraph agent: intent, risk, routing, confidence, escalation | ✅ |
-| 7 | Frontend: auth, chat, history, orders, tickets, admin dashboard, KB management | ✅ awaiting approval |
+| 7 | Frontend: auth, chat, history, orders, tickets, admin dashboard, KB management | ✅ |
 | 8 | Offline: connectivity monitor, mock remote service, outbox sync, failure tests | ✅ |
 | 9 | Security hardening, injection tests, SECURITY.md, THREAT_MODEL.md | ✅ |
 | 10 | 100-question evaluation, RAG/agent/performance metrics | ✅ |
-| 11 | README, docs, screenshots, demo, GitHub | 📝 |
+| 11 | README, docs, screenshots, demo, GitHub | ✅ awaiting approval |
 
 ## Unresolved issues
 - Free RAM at idle is low. The app plus model on GPU needs ~1 GB free; ~2 GB is comfortable.
@@ -600,6 +681,7 @@ Frontend: react 19.3.1, vite 8.4.1, typescript 7.0.2, tailwindcss 4.3.5, @tailwi
 - Windows long paths are disabled. This is low risk with the short project path; to be watched during `npm install`.
 
 ## Next step
-Wait for explicit user approval, then start Phase 11 (README, docs, screenshots, demo). Open decisions for the user:
-- whether to address the remaining risks listed under "Phase 10 remediation pass" before or during Phase 11;
-- whether to make the model-down fallback stricter (HAL-05 regression).
+All planned phases are complete. Wait for the user's review of Phase 11. Possible follow-ups, if wanted:
+- a check that catches wrong answers without numbers (HO-PQ-03), e.g. key-phrase contradiction checks against the cited chunk;
+- moving the token from sessionStorage to httpOnly cookies + CSRF (deferred by decision in Phase 9);
+- a shared rate-limit store if more than one worker process is ever needed.

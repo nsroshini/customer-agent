@@ -31,7 +31,7 @@ Include steps to reproduce. No real customer data is ever used, so please don't 
 - [ ] A fresh random `JWT_SECRET_KEY` (`python -c "import secrets; print(secrets.token_urlsafe(48))"`).
 - [ ] Leave `SEED_DEMO_PASSWORD` unset. Never seed a production database.
 - [ ] `CORS_ORIGINS` lists only the real frontend origin.
-- [ ] Serve the frontend over HTTPS. Set HSTS and `frame-ancestors 'none'` on the web server.
+- [ ] Serve the app over HTTPS behind a reverse proxy that sets HSTS ([docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)). Serve the frontend from the app (`SERVE_FRONTEND=true`): its pages then carry the CSP header with `frame-ancestors 'none'`.
 - [ ] Behind a reverse proxy, follow **Reverse proxy** below exactly.
 - [ ] **Set a separate `AUDIT_HMAC_KEY`** (32+ random characters, never the same value as `JWT_SECRET_KEY`). In production the app **refuses to start** without it (no JWT-secret fallback). Store it separately from database backups (a backup thief should not also get the key). See **Audit HMAC key** below.
 - [ ] Verify the audit chain regularly. Store each reported head (`seq:hash`) outside the server (ticket, email, password manager).

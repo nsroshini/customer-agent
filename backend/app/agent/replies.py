@@ -23,6 +23,9 @@ OUT_OF_SCOPE = (
     f"For example: {HELP_TOPICS}."
 )
 DECLINED_OFFER = "No problem. Is there anything else I can help you with?"
+EXTRACT_FOLLOW_UP = (
+    "If this doesn't answer your question, I can connect you with a support agent. (yes / no)"
+)
 NO_ORDERS = "I couldn't find any orders on your account."
 TICKET_FAILED = (
     "I'm sorry, I couldn't create a support ticket right now. Please try again in a moment."

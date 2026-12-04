@@ -7,7 +7,7 @@
 ## Test machine
 Intel i5-11320H · 8 GB RAM (7.8 GB usable) · GTX 1650 4 GB (compute 7.5, driver 621.40 / CUDA 13.5, WDDM) · Windows 11 · Ollama 0.40.20
 
-## Phase 3 — qwen3:1.7b runtime benchmark (2026-12-04)
+## Phase 3 — qwen3:1.7b runtime benchmark (2026-12-01)
 
 **Setup:** `qwen3:1.7b` (Ollama tag, 1.4 GB, ID `8f68893c685c`), `num_ctx=4096`, `think=false`, `max_tokens=200`, temperature 0.2 (0.0 for structured output), 3 runs per prompt, called through the app's own `OllamaProvider`.
 **Script:** `scripts/benchmark_llm.py`. **Raw data:** `evaluation/results/llm_benchmark_qwen3-1.7b_gpu-cpu_20261204T075758.json`.
@@ -32,7 +32,7 @@ Intel i5-11320H · 8 GB RAM (7.8 GB usable) · GTX 1650 4 GB (compute 7.5, drive
 4. **Answer quality spot check.** "Can I return a gift card?" → *"No, you cannot return a gift card… according to the return policy."* This is correct and grounded in the given context (1 prompt, not a measurement).
 5. **Failure behaviour.** With Ollama stopped, `health()` returns `available=false` and `chat()` raises `LLMUnavailableError` after ~2 s instead of hanging (connect timeout 3 s).
 
-## Phase 4 — RAG benchmark (2026-12-04)
+## Phase 4 — RAG benchmark (2026-12-01)
 
 **Setup:** 8 synthetic knowledge-base documents → **54 chunks** (≤120 words, heading-scoped). Embeddings: all-MiniLM-L6-v2 via ONNX Runtime on the **CPU** (no PyTorch), 87 MB stored in `data/models/`. ChromaDB 1.5.9 (cosine). Retrieval: top-k 4, min score 0.35, score margin 0.15. Generator: qwen3:1.7b on the GPU, structured output.
 **Script:** `scripts/benchmark_rag.py`. **Dataset:** `evaluation/datasets/rag_eval_v0.json` (26 answerable, 9 unanswerable, 4 injection questions, 3 poisoned documents). This is a **small seed set** to validate the pipeline, not the Phase 10 evaluation.
@@ -89,7 +89,7 @@ v1 = first implementation; v2 = after the fixes below. **Both were measured on t
 ### qwen3:4b comparison
 Not run yet. It is optional (Phase 0 plan). With ~1.7 GB VRAM used by 1.7B, a 4B model (~2.5 GB file) would need ~3.2–3.8 GB of VRAM (estimate) and may not fully fit. It will be tried in Phase 10, with your approval, on the same evaluation set.
 
-## Phase 6 — Agent intent routing and live chat (2026-12-04)
+## Phase 6 — Agent intent routing and live chat (2026-12-02)
 
 Dataset: `evaluation/datasets/agent_intents_v0.json`, 46 hand-written messages. They include typos, Hinglish, out-of-scope requests and one gibberish message, and none are copies of the classifier's example sentences. Script: `scripts/eval_agent_intents.py`. Raw results: `evaluation/results/agent_intents_v0_*`.
 

@@ -5,6 +5,7 @@ Wording is deliberately different from evaluation/datasets/*.json so these tests
 leak the evaluation sets into the fixes.
 """
 
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -503,3 +504,43 @@ def test_yes_no_verdict_on_a_customer_number_is_never_generated():
         {"300"},
         yes_no=True,
     )
+
+
+# ---------- follow-ups after the remediation pass ----------
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "the water bottle leaks from the lid",
+        "my blender keeps switching off",
+        "the power bank won't charge any more",
+        "the heater stopped heating after a week",
+        "it overheats within minutes",
+    ],
+)
+def test_common_fault_descriptions_count_as_defective(text):
+    from app.agent.entities import extract_reason
+    from app.services.eligibility import RefundReason
+
+    assert extract_reason(text) is RefundReason.DEFECTIVE
+
+
+def test_plain_word_does_not_match_a_sku_prefix(db, shop):  # noqa: F811
+    from app.tools import ToolContext, run_tool
+
+    ctx = ToolContext(db=db, user=shop["alice"], now=datetime.now(UTC))
+    assert run_tool("product_lookup", {"query": "elec"}, ctx).data["products"] == []
+    for code in ("ELEC-1001", "1001"):
+        names = [
+            p["name"] for p in run_tool("product_lookup", {"query": code}, ctx).data["products"]
+        ]
+        assert names == ["Aurora Wireless Earbuds"]
+
+
+def test_quoted_answer_always_offers_a_person(db, shop):  # noqa: F811
+    agent = build_agent(FakeLLM(down=True))
+    out = say(db, shop["alice"], agent, "How long do refunds to the original payment method take?")
+    assert "5 to 7 business days" in out.reply and "support agent. (yes / no)" in out.reply
+    follow = say(db, shop["alice"], agent, "yes", out.conversation_id)
+    assert follow.ticket and tickets(db)[0].category == "human_request"

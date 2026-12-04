@@ -1,13 +1,13 @@
 # Architecture — Offline-First Agentic AI Customer Support System
 
-> **Status: Phase 0 — approved decisions incorporated (2026-12-04).** Nothing in this document is implemented yet.
-> Every resource number below is an *estimate* until it is measured in Phase 3.
+> **Status: implemented (Phases 1–11, 2026-12-05).** This is the Phase 0 design with the approved decisions. Notes in each section say where the build differs.
+> Measured resource numbers are in §1 ("Measured"), [MODEL_EVALUATION.md](MODEL_EVALUATION.md) and [EVALUATION.md](EVALUATION.md). The Phase 0 estimates are kept for comparison.
 
 ---
 
 ## 1. Hardware & Environment Feasibility Report
 
-Inspected on 2026-12-04.
+Inspected on 2026-11-30.
 
 | Item | Found | Assessment |
 |---|---|---|
@@ -84,7 +84,7 @@ Inspected on 2026-12-04.
 
 | # | Decision | Why |
 |---|---|---|
-| D1 | **Run all-MiniLM-L6-v2 through ONNX Runtime (ChromaDB's built-in embedding function) instead of sentence-transformers + PyTorch.** ✅ *Approved 2026-12-04.* | Same model and the same 384-dim vectors, without PyTorch. Saves ~2 GB of disk and ~0.5–0.8 GB of RAM, which matters on 8 GB. sentence-transformers stays as a fallback if retrieval quality differs. |
+| D1 | **Run all-MiniLM-L6-v2 through ONNX Runtime (ChromaDB's built-in embedding function) instead of sentence-transformers + PyTorch.** ✅ *Approved 2026-11-30.* | Same model and the same 384-dim vectors, without PyTorch. Saves ~2 GB of disk and ~0.5–0.8 GB of RAM, which matters on 8 GB. sentence-transformers stays as a fallback if retrieval quality differs. |
 | D2 | **Deterministic routing first; the LLM is a fallback classifier.** Intent comes from regex/keyword rules plus nearest-example matching on MiniLM embeddings. Only low-confidence messages go to the LLM, using JSON-schema output. | More reliable, faster, testable and cheaper than calling the LLM for every step. A 1.7B model is weak at classification. |
 | D3 | **The LLM never chooses identities or arguments for sensitive tools.** `user_id` always comes from the JWT. Order numbers are extracted by regex and then ownership-checked. | Prompt injection cannot then lead to cross-customer data access. |
 | D4 | **The system never issues a refund.** It only computes eligibility (Python) and creates a refund-request ticket for a human. | Keeps every financial action with a human. |
@@ -93,7 +93,7 @@ Inspected on 2026-12-04.
 | D7 | **Alembic for migrations.** | Standard, small, and makes schema changes safe. |
 | D8 | **A mock remote service runs as a separate small process** (shipping status and central helpdesk). | Stopping it gives a *real* network failure for offline testing, not a simulated flag. |
 | D9 | **pwdlib with Argon2** for password hashing, **PyJWT** for tokens. | passlib is unmaintained and breaks with newer bcrypt. pwdlib is what current FastAPI docs use. |
-| D10 | In the final build, FastAPI serves the built React files, so the app is one process plus Ollama. | Saves RAM; there is no dev server in demo mode. |
+| D10 | In the final build, FastAPI serves the built React files, so the app is one process plus Ollama. ✅ *Implemented in Phase 11* (`SERVE_FRONTEND=true`, `app/web.py`; see [DEPLOYMENT.md](DEPLOYMENT.md)). | Saves RAM; there is no dev server in demo mode. |
 
 ---
 

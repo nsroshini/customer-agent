@@ -109,10 +109,12 @@ def _escape_like(text: str) -> str:
 
 def product_lookup(ctx: ToolContext, args: ProductLookupArgs) -> dict[str, Any]:
     pattern = f"%{_escape_like(args.query)}%"
-    stmt = select(Product).where(
-        Product.is_active.is_(True),
-        or_(Product.sku.ilike(pattern, escape="\\"), Product.name.ilike(pattern, escape="\\")),
-    )
+    match = Product.name.ilike(pattern, escape="\\")
+    if any(ch.isdigit() for ch in args.query):
+        # SKUs only for code-like queries ("ELEC-1001", "3003"); a plain word such as "app"
+        # must not match the SKU prefix "APP-" (Phase 10 remediation follow-up).
+        match = or_(match, Product.sku.ilike(pattern, escape="\\"))
+    stmt = select(Product).where(Product.is_active.is_(True), match)
     if args.category:
         stmt = stmt.where(Product.category == args.category)
     products = ctx.db.scalars(stmt.order_by(Product.name).limit(5)).all()
