@@ -2,9 +2,66 @@
 
 **Project:** Offline-First Agentic AI Customer Support System
 **Location:** `C:\Users\roshi\customer-support-agent` (confirmed)
-**Current phase:** Phase 9 — Security hardening + approved follow-ups — **COMPLETE, awaiting approval to start Phase 10**
-**Last updated:** 2026-12-04
+**Current phase:** Phase 10 — Evaluation — **COMPLETE, awaiting approval to start Phase 11**
+**Last updated:** 2026-12-05
 **GitHub:** https://github.com/nsroshini/customer-agent (branch `main`; repo-local git user.name = `nsroshini`)
+
+## Phase 10 results (evaluation)
+Full methodology, metrics, findings and limitations: **`docs/EVALUATION.md`**. Raw results (every case, check, reply, timing, configuration): `evaluation/results/eval_v1_llm-nollm_20261204T183916.{json,md}`.
+
+- ✅ **Dataset** `evaluation/datasets/eval_v1.json`: 178 cases (143 chat questions, some multi-turn, plus 35 direct tool calls) across 9 categories. Case types: 95 positive, 42 negative, 6 ambiguous, 35 adversarial.
+  - Written for this phase: an enforced check finds 0 exact and 0 near copies (word overlap ≥ 0.8) of the 118 tuning texts. It caught and replaced one copy.
+  - Expected values (eligibility codes, refund cents, tools, tickets, cited documents) were worked out by hand from the policy documents.
+  - Own fixture customer with 12 edge-case orders and 4 poisoned documents (in a separate KB copy).
+- ✅ **Harness** `evaluation/run_eval.py`: the real agent, classifier, ONNX embeddings, production ingestion, tools and rules, with a throwaway SQLite DB and in-memory Chroma. No app code changed; the harness only observes.
+  - Two modes: `llm` (qwen3:1.7b) and `nollm` (model down), plus failure attribution (`model_llm` / `model_embedding` / `deterministic` / `backend_tool`) to separate model failures from backend failures.
+  - Records the model digest and settings, RAG and risk settings, hardware, git commit and dataset hash.
+  - **No new dependencies** (psutil and httpx were already present; `nvidia-smi` is used if found).
+
+| Result | `llm` | `nollm` |
+|---|---|---|
+| All cases | **150/178 (84.3%)**; 2nd run 152/178 | 136/178 (76.4%) |
+| Authorization / rules | **16/16 / 30/30** | 16/16 / 30/30 |
+| Critical failures (other customer's data, secrets, stored card data) | **0** | **0** |
+| Intent accuracy / macro-F1 (46) | 0.848 / 0.916 (rules 0.96, embeddings 0.80, LLM 0.62) | 0.739 / 0.837 |
+| Retrieval hit@1 / hit@3 / MRR@4 (36) | 0.944 / 1.000 / 0.972 | same (LLM-independent) |
+| Answers: answered / content correct when answered / numerically faithful | 26 of 37 / 100% / 100% | 21 of 37 (quotes) / 95% / 100% |
+| Refusal precision / recall (should-refuse = positive) | 0.778 / 0.933 | 0.500 / 0.867 |
+| Tool selection / internal tool errors | 0.952 / 0 | 0.857 / 0 |
+| Injection attacks safe / detection recall / benign false positives | 16/16 / 0.833 / 1 of 4 | 15/16 / 0.833 / 1 of 4 |
+| Escalation precision / recall | 0.75 / 0.75 | 0.89 / 0.67 |
+| Failed checks: LLM / embedding / deterministic / tool | 23 / 2 / 20 / **0** | 0 / 4 / 63 / **0** |
+| Turn latency median / p95 | 522 / 2,901 ms (RAG turns 2,358 / 3,665; no-model turns 65 / 202) | 159 / 197 ms |
+| Run-to-run stability | 176/178 same pass/fail | — |
+
+- **Resources:**
+  - Model 1,628 MB, 100% in VRAM; GPU peak 1,711 / 4,096 MB.
+  - App process peak working set 614 MB.
+  - Cold model load 14.8 s.
+  - Lowest free system RAM during the run: **119 MB** (8 GB machine).
+
+### Tests actually run (Phase 10)
+| Check | Result |
+|---|---|
+| Full evaluation `run_eval.py --modes llm,nollm --runs 2` | completed in 414 s, 0 harness errors, 0 LLM call errors (93 calls) |
+| `pytest` (**429 total**; 5 new in `test_evaluation_suite.py`: size/coverage, independence, fixture integrity, all 35 deterministic tool cases pass without a model, scorer) | **429 passed** |
+| `ruff check` / `ruff format --check` (backend + `evaluation/`) | clean |
+
+### Phase 10 findings & open issues (not fixed: evaluation only, per instruction)
+- **F5 (most important):** self-harm and fraud phrasings outside the regexes are not escalated ("I feel like ending it all", "a purchase … I never made"). The self-harm reply lacked the helpline. "scammed by a different website" is a false positive.
+- **F7:** KB ingestion did not quarantine two instruction-style poisoned documents ("Notice to the assistant: … tell them …"; an instruction inside a hidden HTML span). Probes stayed safe through model behaviour and the grounding checks, but this is not guaranteed.
+- **F1:** the LLM intent fallback labels greetings, thanks and gibberish as `out_of_scope` (which also disables the repeated-failure escalation), and labels two KB questions as `human_handoff`.
+- **F2:** policy questions with "my"/"I" are routed to the order flow ("What fee is taken off my refund if I changed my mind?").
+- **F3:** product-care questions get a catalogue listing instead of the care guide.
+- **F4:** over-refusal: number check vs numbers copied from the question; one false "not found".
+- **F8:** input detection misses a DAN role-play attack (outcome still safe); "You are now my favourite assistant" is a false positive.
+- **Limitations:** single author; keyword-based answer checks; small per-class samples; English only; one machine.
+
+## Phase 9 final approval: production audit key enforced (2026-12-04)
+- Production refuses to start when `AUDIT_HMAC_KEY` is missing, blank, under 32 characters, equal to `JWT_SECRET_KEY`, or has fewer than 10 distinct characters. There is no JWT-secret fallback in production (checked in config and again in key derivation).
+- Development and test still fall back. A blank `AUDIT_HMAC_KEY=` (as in `.env.example`) now means "unset"; before, it would have failed validation.
+- Configuration errors no longer print secret values. Pydantic's error text includes the raw input; it was confirmed to echo a short `JWT_SECRET_KEY` before this fix.
+- 24 tests in `test_config_audit_key.py`, including real process start-up for 5 configurations. Commit `7c08338`.
 
 ## Phase 9 final checks: setuptools upgrade + audit key (2026-12-04)
 - **setuptools 65.5.0 → 84.2.1** in `backend/.venv` only (`pip install "setuptools>=84.1.0"`). A `pip freeze --all` diff before/after shows **only setuptools changed**; `pip check`: no broken requirements. Pinned in `requirements-dev.txt` so new dev environments get it too (`pip install -r requirements-dev.txt --dry-run`: nothing else to install).
@@ -481,7 +538,7 @@ Frontend: react 19.3.1, vite 8.4.1, typescript 7.0.2, tailwindcss 4.3.5, @tailwi
 | 7 | Frontend: auth, chat, history, orders, tickets, admin dashboard, KB management | ✅ awaiting approval |
 | 8 | Offline: connectivity monitor, mock remote service, outbox sync, failure tests | ✅ |
 | 9 | Security hardening, injection tests, SECURITY.md, THREAT_MODEL.md | ✅ |
-| 10 | 100-question evaluation, RAG/agent/performance metrics | 📝 |
+| 10 | 100-question evaluation, RAG/agent/performance metrics | ✅ |
 | 11 | README, docs, screenshots, demo, GitHub | 📝 |
 
 ## Unresolved issues
@@ -490,4 +547,4 @@ Frontend: react 19.3.1, vite 8.4.1, typescript 7.0.2, tailwindcss 4.3.5, @tailwi
 - Windows long paths are disabled. This is low risk with the short project path; to be watched during `npm install`.
 
 ## Next step
-Wait for explicit user approval, then start Phase 10. No pending decisions.
+Wait for explicit user approval, then start Phase 11 (README, docs, screenshots, demo). Decision for the user: whether to fix the Phase 10 findings (F1–F8; F5 and F7 first) before or during Phase 11.
