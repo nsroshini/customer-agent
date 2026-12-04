@@ -2,9 +2,60 @@
 
 **Project:** Offline-First Agentic AI Customer Support System
 **Location:** `C:\Users\roshi\customer-support-agent` (confirmed)
-**Current phase:** Phase 8 — Offline-first — **COMPLETE, awaiting approval to start Phase 9**
+**Current phase:** Phase 9 — Security hardening — **COMPLETE, awaiting approval to start Phase 10**
 **Last updated:** 2026-12-04
 **GitHub:** https://github.com/nsroshini/customer-agent (branch `main`; repo-local git user.name = `nsroshini`)
+
+## Phase 9 results
+- ✅ **Review of 10 attack surfaces.** Full threat model in `docs/THREAT_MODEL.md`; controls and the production checklist in `SECURITY.md`. Every finding was confirmed by a probe or test before it was fixed; each has a regression test.
+- ✅ **No new dependencies.** The rate limiter, body limit and headers are plain Python/ASGI. The CSP is a 15-line Vite plugin.
+- ✅ **Findings fixed** (details and evidence in THREAT_MODEL.md §5):
+
+| ID | Sev. | Finding | Fix |
+|---|---|---|---|
+| F1 | Medium | Unbounded request bodies parsed before authentication (unauthenticated 20 MB JSON parsed) | `BodySizeLimitMiddleware` (64 KiB; KB upload 1 MB + 64 KiB; chunked bodies counted) → 413 |
+| F2 | Medium | No rate limiting (40 spraying logins all processed; chat/LLM, register, tracking unlimited) | In-memory sliding-window limiter, bounded memory: login 10/min/IP, register 5/h/IP, chat, KB ask, tracking and upload 20/min/user, sync run 10/min → 429 + `Retry-After` |
+| F3 | Medium | KB/chat injection scanner bypassed by look-alike letters, soft hyphen and spaced letters | Strip all Unicode format characters; also scan look-alike-folded and de-spaced variants |
+| F4 | Low | Remote tracking and helpdesk responses not validated (100 KB `<script>` carrier, naive future dates) | Carrier, timestamp and id validation; invalid data = outage, stored record kept |
+| F5 | Low | DB error text contained bound values (password hash) → could reach logs | `hide_parameters=True` |
+| F6 | Medium | Seed script (`--reset` wipes all data incl. audit; known demo password) ran in production | Refuses with `ENVIRONMENT=production` |
+| F7 | Low | `/openapi.json` published in production | Disabled in production |
+| F8 | Low | Mock service (unauthenticated `/_control`) could run in production | Mock refuses in production; isolation test (no mock routes or imports in the app) |
+| F9 | Low | No security/caching headers on API; CORS allowed unused credentials | `nosniff`, `DENY`, `no-store`, API CSP; `allow_credentials=False` |
+| F10 | Low | Admin "Sync now" trusted a cached "offline" state after a 500 (found in walkthrough) | Forced connectivity probe for that admin action |
+
+- ✅ **Hardening for the Phase 7 open item** (token in sessionStorage): the production build ships a strict CSP (`script-src 'self'`, `connect-src 'self'`, `object-src 'none'`, `base-uri 'none'`). `npm run preview` now serves the production build with the API proxy.
+- ✅ **Reviewed without findings:**
+  - JWT handling (algorithm allowlist, required claims, revocation, role from the DB);
+  - Argon2 and timing equalisation; lockout;
+  - customer isolation (orders, tickets, conversations);
+  - ORM-only SQL with an escaped LIKE pattern;
+  - no HTML sinks in the frontend; CSRF not applicable (bearer header, no cookies);
+  - upload name/type/encoding/size checks and quarantine;
+  - audit details sanitised;
+  - git contains no secrets, DBs or uploads.
+
+### Tests actually run (Phase 9)
+| Check | Result |
+|---|---|
+| `pytest` (**377 total**, 79 new: 77 in `test_security_hardening.py`, 2 in `test_offline_sync.py`). Includes the route sweeps: every non-public route → 401 without or with a bad token (both checked per route); every staff/admin route → 403 for customers; every admin route → 403 for agents | **377 passed** |
+| Existing 298 tests with the new controls on, unchanged | all passed (no control weakened) |
+| `ruff check` / `ruff format --check` | clean |
+| `npm run build` / `npm run lint` / `npm audit --omit=dev` | OK (CSP meta in `dist/index.html`) / 0 warnings / 0 vulnerabilities |
+| `git ls-files` + `git grep` secret scan | no `.env`, DBs, uploads, keys or tokens tracked |
+| **Browser walkthrough** (headless Edge, **production build** via `vite preview`, real backend on a scratch DB, real mock; `SYNC_MAX_ATTEMPTS=1` to force a failure) | All steps passed. CSP meta present, and an injected inline script is blocked. Online: no banner; Orders shows "stored record" until checked, then "Live from the carrier". Mock stopped: "Working offline" banner; live check says "Live status unavailable: the carrier service is offline. Showing our stored record…"; never "live". Ticket created via chat while offline; banner shows "1 ticket saved here will be sent…". Customer has no Sync link and `/admin/sync` redirects to `/chat`. Mock back in error mode → item **Failed, 1 attempt, HTTP 500, Retry** button. Mock fixed → Retry → Pending → Sync now → "Sent 1" → Done; Retry button gone; exactly 1 helpdesk ticket (HD-00001); `sync.item` and `sync.retry` in the audit log. Console: only the deliberately injected script's CSP violation; 0 failed requests. The first run exposed F10, fixed and re-run |
+
+### Phase 9 findings & open issues
+- Residual risks (THREAT_MODEL.md §6):
+  - the token stays script-readable if an XSS bug is ever introduced (CSP mitigates);
+  - the rate limiter is per process and in memory, and a reverse proxy needs a trusted client IP;
+  - lockout can be abused to lock a known account;
+  - registration reveals existing emails;
+  - pattern-based injection detection is best-effort (permissions are enforced in code);
+  - the audit log is not tamper-evident; no encryption at rest;
+  - 422 errors echo input back to the sender;
+  - no Python dependency vulnerability scanner.
+- The orders list badge still shows the stored status after a live check until the page reloads. The live result panel is correct; cosmetic only.
 
 ## Phase 8 results
 - ✅ **No new dependencies.** It uses httpx, FastAPI and SQLAlchemy, which were already installed.
@@ -381,7 +432,7 @@ Frontend: react 19.3.1, vite 8.4.1, typescript 7.0.2, tailwindcss 4.3.5, @tailwi
 | 6 | LangGraph agent: intent, risk, routing, confidence, escalation | ✅ |
 | 7 | Frontend: auth, chat, history, orders, tickets, admin dashboard, KB management | ✅ awaiting approval |
 | 8 | Offline: connectivity monitor, mock remote service, outbox sync, failure tests | ✅ |
-| 9 | Security hardening, injection tests, SECURITY.md, THREAT_MODEL.md | 📝 |
+| 9 | Security hardening, injection tests, SECURITY.md, THREAT_MODEL.md | ✅ |
 | 10 | 100-question evaluation, RAG/agent/performance metrics | 📝 |
 | 11 | README, docs, screenshots, demo, GitHub | 📝 |
 
@@ -391,4 +442,4 @@ Frontend: react 19.3.1, vite 8.4.1, typescript 7.0.2, tailwindcss 4.3.5, @tailwi
 - Windows long paths are disabled. This is low risk with the short project path; to be watched during `npm install`.
 
 ## Next step
-Wait for explicit user approval, then start Phase 9 (security hardening, injection tests, SECURITY.md, THREAT_MODEL.md). Items carried into it: the sessionStorage token, cache-updating GET on tracking, and review of the mock-only `/_control` endpoint (never deployed with the product).
+Wait for explicit user approval, then start Phase 10. Pending decisions from Phase 9: keep the sessionStorage token + CSP or move to httpOnly cookies + CSRF; add `pip-audit` as a dev dependency; audit-log tamper evidence (hash chain) now or later; confirm the rate-limit values.

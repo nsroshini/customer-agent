@@ -193,6 +193,8 @@ This changes the brief's 11-step sequence in one way: authentication happens in 
 
 ## 7. Security Architecture (overview — full threat model in Phase 9)
 
+> Phase 9: the full threat model, findings and fixes are in [THREAT_MODEL.md](THREAT_MODEL.md); controls and the production checklist are in [SECURITY.md](../SECURITY.md).
+
 - **AuthN:** Argon2 hashes, short-lived JWT access tokens (~30 min) with a `jti`, server-side revocation on logout, login rate limiting and lockout.
 - **AuthZ:** RBAC dependency on every route. Customer queries are always filtered by `user_id` from the token. Support agents and admins get separate routers.
 - **Tools:** explicit allowlist per role. Every tool has Pydantic input and output schemas, runs ORM queries only, and gets the caller's identity injected by the code, never by the model. No shell, filesystem or raw SQL tools.

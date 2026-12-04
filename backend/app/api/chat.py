@@ -18,6 +18,7 @@ from app.models.types import MessageSender, RoleName
 from app.rag.embeddings import EmbeddingModelMissingError
 from app.rag.store import get_store
 from app.security.deps import DbSession, require_roles
+from app.security.ratelimit import per_user
 from app.services import chat
 
 logger = logging.getLogger(__name__)
@@ -66,7 +67,7 @@ class ChatResponse(BaseModel):
     latency_ms: int
 
 
-@router.post("/api/chat", response_model=ChatResponse)
+@router.post("/api/chat", response_model=ChatResponse, dependencies=per_user("chat"))
 def send_message(
     body: ChatRequest,
     user: Customer,

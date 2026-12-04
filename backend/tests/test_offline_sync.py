@@ -123,6 +123,23 @@ def test_monitor_caches_then_reprobes_after_ttl(mock: MockRemote) -> None:
     assert mock.monitor.is_online() is True
 
 
+def test_forced_probe_ignores_cached_offline_state(mock: MockRemote) -> None:
+    mock.monitor.record_failure()  # e.g. the last call got a 500
+    assert mock.monitor.is_online() is False  # cached
+    assert mock.monitor.is_online(force=True) is True  # admin "Sync now": checks again
+
+
+def test_admin_sync_now_rechecks_connectivity(
+    client, login, make_user, customer, db, remote_override, mock
+) -> None:  # noqa: ANN001, E501
+    make_user("admin@example.com", RoleName.ADMIN)
+    _ticket(db, customer)
+    remote_override["remote"] = mock.remote
+    mock.monitor.record_failure()  # cached "offline" from an earlier failure; service is fine now
+    r = client.post("/api/admin/sync/run", headers=login("admin@example.com")).json()
+    assert r["online"] is True and r["sent"] == 1
+
+
 def test_failed_call_marks_offline_immediately(mock: MockRemote) -> None:
     mock.fail_next(1, httpx.ConnectError)
     with pytest.raises(Exception, match="ConnectError"):

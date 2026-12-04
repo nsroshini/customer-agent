@@ -112,12 +112,18 @@ def seed(db: Session, demo_password: str) -> dict[str, int]:
     return {"products": len(products), "users": len(users), "orders": len(orders_data["orders"])}
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Seed synthetic demo data.")
     parser.add_argument("--reset", action="store_true", help="delete existing demo data first")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
-    secret = get_settings().seed_demo_password
+    settings = get_settings()
+    if settings.environment == "production":
+        # --reset deletes every user, order, ticket and audit record, and the demo accounts
+        # share one known password: neither may ever touch a production database (Phase 9).
+        print("Refusing to seed: ENVIRONMENT=production. Demo data is for development only.")
+        return 2
+    secret = settings.seed_demo_password
     if secret is None or len(secret.get_secret_value()) < 12:
         print("SEED_DEMO_PASSWORD must be set in .env (at least 12 characters).")
         return 1

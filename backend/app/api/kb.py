@@ -19,6 +19,7 @@ from app.rag.ingest import ALLOWED_SUFFIXES, ingest_file
 from app.rag.store import KnowledgeStore, get_store
 from app.security import audit
 from app.security.deps import CurrentUser, DbSession, require_roles
+from app.security.ratelimit import per_user
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["knowledge-base"])
@@ -53,7 +54,7 @@ class AskResponse(BaseModel):
     refusal_reason: str | None
 
 
-@router.post("/api/kb/ask", response_model=AskResponse)
+@router.post("/api/kb/ask", response_model=AskResponse, dependencies=per_user("kb_ask"))
 def ask(
     body: AskRequest,
     _user: CurrentUser,
@@ -121,7 +122,12 @@ def _safe_filename(name: str | None) -> str:
     return base
 
 
-@router.post("/api/admin/kb/documents", response_model=UploadResult, status_code=201)
+@router.post(
+    "/api/admin/kb/documents",
+    response_model=UploadResult,
+    status_code=201,
+    dependencies=per_user("kb_upload"),
+)
 def upload_document(
     admin: AdminUser,
     db: DbSession,

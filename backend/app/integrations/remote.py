@@ -12,10 +12,11 @@ Error classes tell the sync queue what to do:
 """
 
 import logging
+import re
 import threading
 import time
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from functools import lru_cache
 from typing import Any
 
@@ -69,11 +70,12 @@ class ConnectivityMonitor:
     def record_failure(self) -> None:
         self._set(False)
 
-    def is_online(self) -> bool:
+    def is_online(self, *, force: bool = False) -> bool:
+        """Cached result within the TTL; `force=True` probes now (explicit admin actions)."""
         with self._lock:
             fresh = self._checked_at is not None and self._clock() - self._checked_at < self._ttl
             cached = self._online
-        if fresh and cached is not None:
+        if fresh and cached is not None and not force:
             return cached
         try:
             ok = self._http.get("/health", timeout=1.0).status_code == 200
@@ -108,8 +110,30 @@ CARRIER_STATUSES = {
 }
 
 
+# Remote responses are untrusted (Phase 9): bounded, plain values only. Anything else is
+# treated like an outage, so our stored record is kept.
+_CARRIER = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 .&'-]{0,49}$")
+_REMOTE_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+_CLOCK_SKEW = timedelta(hours=1)
+
+
 def _dt(value: Any) -> datetime | None:
-    return datetime.fromisoformat(value) if value else None
+    if not value:
+        return None
+    parsed = datetime.fromisoformat(value)  # TypeError/ValueError -> invalid response
+    if parsed.tzinfo is None:
+        raise ValueError("timestamp without timezone")
+    if parsed > datetime.now(UTC) + _CLOCK_SKEW:
+        raise ValueError("timestamp in the future")
+    return parsed
+
+
+def _carrier(value: Any) -> str | None:
+    if value is None:
+        return None
+    if not isinstance(value, str) or not _CARRIER.fullmatch(value):
+        raise ValueError("invalid carrier")
+    return value
 
 
 class RemoteServices:
@@ -147,7 +171,7 @@ class RemoteServices:
                 raise ValueError(status)
             return RemoteTracking(
                 status=status,
-                carrier=data.get("carrier"),
+                carrier=_carrier(data.get("carrier")),
                 shipped_at=_dt(data.get("shipped_at")),
                 delivered_at=_dt(data.get("delivered_at")),
                 updated_at=_dt(data["updated_at"]) or datetime.now().astimezone(),
@@ -162,8 +186,11 @@ class RemoteServices:
         )
         if response.status_code == 404:
             raise RemoteRejectedError("HTTP 404")
-        remote_id = (response.json() or {}).get("remote_id")
-        if not isinstance(remote_id, str) or not remote_id:
+        try:
+            remote_id = (response.json() or {}).get("remote_id")
+        except (ValueError, AttributeError):
+            remote_id = None
+        if not isinstance(remote_id, str) or not _REMOTE_ID.fullmatch(remote_id):
             raise RemoteUnavailableError("invalid helpdesk response")
         return remote_id
 

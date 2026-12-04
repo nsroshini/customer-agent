@@ -8,6 +8,7 @@ from app.models import Order
 from app.models.types import utcnow
 from app.schemas.order import OrderItemOut, OrderOut
 from app.security.deps import CurrentUser, DbSession
+from app.security.ratelimit import per_user
 from app.services import order_access, tracking
 from app.services.delivery import describe_status
 
@@ -48,7 +49,7 @@ def get_order(
     return to_order_out(order)
 
 
-@router.get("/{order_number}/tracking")
+@router.get("/{order_number}/tracking", dependencies=per_user("tracking"))
 def check_tracking(
     order_number: Annotated[str, Path(pattern=ORDER_NUMBER_PATTERN)],
     user: CurrentUser,

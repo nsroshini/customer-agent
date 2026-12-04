@@ -26,6 +26,7 @@ from app.main import app as fastapi_app  # noqa: E402
 from app.models import Order, OrderItem, Product, Role, User  # noqa: E402
 from app.models.types import OrderStatus, RoleName  # noqa: E402
 from app.security.passwords import hash_password  # noqa: E402
+from app.security.ratelimit import limiter  # noqa: E402
 from tests.fakes import offline_remote  # noqa: E402
 
 PASSWORD = "correct-horse-battery"
@@ -46,6 +47,14 @@ def fresh_schema() -> Iterator[None]:
 def db() -> Iterator[Session]:
     with SessionLocal() as session:
         yield session
+
+
+@pytest.fixture(autouse=True)
+def fresh_rate_limits() -> Iterator[None]:
+    """Each test starts with empty rate-limit counters (the limiter is process-wide)."""
+    limiter.reset()
+    yield
+    limiter.reset()
 
 
 @pytest.fixture(autouse=True)

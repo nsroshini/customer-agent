@@ -81,6 +81,12 @@ class Settings(BaseSettings):
     sync_lease_seconds: int = Field(default=300, ge=30, le=86400)
     mock_remote_data_dir: Path = REPO_ROOT / "data" / "mock_remote"
 
+    # --- HTTP hardening (Phase 9) ---
+    # Largest accepted request body (bytes); KB uploads get kb_max_file_bytes plus overhead.
+    max_request_bytes: int = Field(default=65_536, ge=4_096, le=10_000_000)
+    # Per-IP / per-user request limits (app/security/ratelimit.py). Never disable in production.
+    rate_limit_enabled: bool = True
+
 
 @lru_cache
 def get_settings() -> Settings:

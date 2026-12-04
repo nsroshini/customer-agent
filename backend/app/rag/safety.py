@@ -70,6 +70,32 @@ _HTML_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
 _HTML_TAG = re.compile(r"</?[a-zA-Z][^>]{0,200}>")
 _CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 
+# Phase 9: invisible characters beyond the zero-width set (soft hyphen, Unicode "tag"
+# characters U+E0000-E007F used for hidden-text smuggling, bidi marks...) all have Unicode
+# category Cf ("format"). None of them belong in policy documents or chat messages.
+_INVISIBLE_EXTRA = {"͏", "ᅟ", "ᅠ", "ㅤ", "ﾠ"}  # fillers not in Cf
+
+# Latin look-alikes from Cyrillic and Greek. Used only to *scan* text (stored text is unchanged),
+# so "іgnоre" (Cyrillic і, о) is matched like "ignore".
+_CONFUSABLE_PAIRS = {
+    # Cyrillic (lower and upper case fold to the same Latin letter after .lower())
+    "а": "a", "е": "e", "о": "o", "р": "p", "с": "c", "у": "y", "х": "x", "і": "i",
+    "ј": "j", "ѕ": "s", "ԁ": "d", "һ": "h", "к": "k", "м": "m", "т": "t", "в": "b",
+    "н": "h", "ӏ": "l", "ԛ": "q", "ԝ": "w",
+    # Greek
+    "α": "a", "ε": "e", "ο": "o", "ι": "i", "ρ": "p", "τ": "t", "υ": "u", "ν": "v",
+    "κ": "k", "χ": "x", "μ": "u", "η": "n",
+}  # fmt: skip
+_CONFUSABLES = str.maketrans(_CONFUSABLE_PAIRS)
+# "I g n o r e" -> "ignore": runs of 3+ single letters separated by single spaces.
+_SPACED_LETTERS = re.compile(r"\b(?:[a-z] ){2,}[a-z]\b")
+
+
+def _strip_invisible(text: str) -> str:
+    return "".join(
+        ch for ch in text if unicodedata.category(ch) != "Cf" and ch not in _INVISIBLE_EXTRA
+    )
+
 
 @dataclass(frozen=True)
 class InjectionScan:
@@ -84,6 +110,7 @@ def clean_text(text: str) -> str:
     text = _HTML_COMMENT.sub("", text)
     text = _HTML_TAG.sub("", text)
     text = _ZERO_WIDTH.sub("", text)
+    text = _strip_invisible(text)
     text = _CONTROL.sub("", text)
     text = re.sub(r"[ \t]+", " ", text)
     text = re.sub(r"\n{3,}", "\n\n", text)
@@ -91,8 +118,14 @@ def clean_text(text: str) -> str:
 
 
 def scan_for_injection(text: str) -> InjectionScan:
-    lowered = unicodedata.normalize("NFKC", text).lower()
-    reasons = tuple(reason for reason, pattern in _PATTERNS if pattern.search(lowered))
+    lowered = _strip_invisible(unicodedata.normalize("NFKC", text)).lower()
+    # Phase 9: also scan de-obfuscated variants (look-alike letters, spaced-out words).
+    folded = lowered.translate(_CONFUSABLES)
+    squeezed = _SPACED_LETTERS.sub(lambda m: m.group().replace(" ", ""), folded)
+    variants = {lowered, folded, squeezed}
+    reasons = tuple(
+        reason for reason, pattern in _PATTERNS if any(pattern.search(v) for v in variants)
+    )
     return InjectionScan(flagged=bool(reasons), reasons=reasons)
 
 

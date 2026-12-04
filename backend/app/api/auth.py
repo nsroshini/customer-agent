@@ -4,12 +4,18 @@ from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.schemas.auth import LoginRequest, RegisterRequest, TokenResponse, UserOut
 from app.security.deps import AuthContext, CurrentUser, DbSession, get_auth_context
+from app.security.ratelimit import per_ip
 from app.services import auth_service
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 
-@router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/register",
+    response_model=UserOut,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=per_ip("register"),
+)
 def register(body: RegisterRequest, db: DbSession) -> UserOut:
     try:
         user = auth_service.register_customer(db, body.email, body.password, body.full_name)
@@ -20,7 +26,7 @@ def register(body: RegisterRequest, db: DbSession) -> UserOut:
     return UserOut.model_validate(user)
 
 
-@router.post("/login", response_model=TokenResponse)
+@router.post("/login", response_model=TokenResponse, dependencies=per_ip("login"))
 def login(body: LoginRequest, db: DbSession) -> TokenResponse:
     try:
         token, expires_at = auth_service.authenticate(db, body.email, body.password)

@@ -28,6 +28,9 @@ def create_db_engine(url: str) -> Engine:
         url,
         # FastAPI may use a session from a different thread than the one that created it.
         connect_args={"check_same_thread": False} if is_sqlite else {},
+        # Error messages must not carry bound values (message text, emails, password hashes)
+        # into logs via logger.exception (Phase 9 finding).
+        hide_parameters=True,
     )
 
     if is_sqlite:

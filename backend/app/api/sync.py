@@ -11,6 +11,7 @@ from app.integrations.remote import RemoteServices, get_remote_services
 from app.models import SyncOutbox, User
 from app.models.types import OutboxStatus, RoleName
 from app.security.deps import CurrentUser, DbSession, require_roles
+from app.security.ratelimit import per_user
 from app.sync import outbox
 
 router = APIRouter(tags=["sync"])
@@ -76,10 +77,13 @@ def sync_overview(
     return SyncOverview(counts=counts, items=items)
 
 
-@router.post("/api/admin/sync/run")
+@router.post("/api/admin/sync/run", dependencies=per_user("sync_run"))
 def sync_now(_admin: AdminUser, db: DbSession, remote: Remote) -> dict[str, Any]:
     if remote is None:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Remote services are disabled")
+    # An admin pressing "Sync now" has usually just fixed something: re-check instead of trusting
+    # an "offline" result cached from the last failure (rate-limited, so this cannot be abused).
+    remote.monitor.is_online(force=True)
     report = outbox.run_once(db, remote)
     return {k: v for k, v in report.__dict__.items() if k != "errors"}
 

@@ -55,6 +55,9 @@ def create_app(
     *,
     slow_seconds: float = 5.0,
 ) -> FastAPI:
+    if os.environ.get("ENVIRONMENT", "").lower() == "production":
+        # No authentication and an unauthenticated /_control fault switch: dev and tests only.
+        raise RuntimeError("The mock remote service must not run with ENVIRONMENT=production")
     app = FastAPI(title="MOCK remote services (shipping + helpdesk)")
     started = datetime.now(UTC)
     shipments = json.loads(shipments_file.read_text(encoding="utf-8"))["shipments"]
