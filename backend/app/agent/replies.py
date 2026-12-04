@@ -173,6 +173,10 @@ def products(items: list[dict[str, Any]]) -> str:
         warranty = f", {p['warranty_months']}-month warranty" if p["warranty_months"] else ""
         final = ", final sale (not returnable)" if p["final_sale"] else ""
         lines.append(f"- {p['name']} ({p['sku']}): {p['price']}, {stock}{warranty}{final}")
+        description = " ".join(str(p.get("description") or "").split())
+        if description:  # remediation (F3): usage questions often hinge on the description
+            short = description if len(description) <= 160 else description[:157].rstrip() + "..."
+            lines.append(f"  {short}")
     return "Here's what I found:\n" + "\n".join(lines)
 
 

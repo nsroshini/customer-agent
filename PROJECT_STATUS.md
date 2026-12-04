@@ -2,9 +2,62 @@
 
 **Project:** Offline-First Agentic AI Customer Support System
 **Location:** `C:\Users\roshi\customer-support-agent` (confirmed)
-**Current phase:** Phase 10 — Evaluation — **COMPLETE, awaiting approval to start Phase 11**
+**Current phase:** Phase 10 remediation pass — **COMPLETE, awaiting approval to start Phase 11**
 **Last updated:** 2026-12-05
 **GitHub:** https://github.com/nsroshini/customer-agent (branch `main`; repo-local git user.name = `nsroshini`)
+
+## Phase 10 remediation pass (2026-12-05)
+Full details, before/after tables and remaining failures: **`docs/EVALUATION.md` → "Remediation pass"**.
+
+- **Fixes, all deterministic, none relies on the LLM:**
+  1. **Self-harm:** detected in the input guard before intent classification and before the 1000-character cut; the model is skipped. Helpline reply and an urgent `safety_concern` ticket; takes priority over a pending yes/no offer.
+  2. **Poisoned documents:** `scan_document` checks the raw upload for hidden content, AI-addressed instructions, credential requests and external links; the text checks also run on retrieved chunks.
+  3. **Fraud:** specific "not my purchase" wordings escalate; third-party scam mentions and wrong-item complaints do not.
+  4. **Routing:** rules handle greetings, thanks, gibberish, help-only messages, "on its way" and personal-worded policy questions; three unclear turns in a row escalate.
+  5. **Product care:** care guide first, catalogue as fallback; listings show a description.
+  6. **False refusals:**
+     - numbers checked against all retrieved chunks;
+     - a customer's own number may be repeated only in narrow cases (never as a duration, a percentage or a yes/no verdict);
+     - when the model's answer is rejected, a clearly covering source is quoted word for word instead of refusing.
+- Refund and return decisions are unchanged. No new dependencies, the same model, and neither dataset nor any expected answer changed. The original baseline files are kept.
+- **A held-out set** `evaluation/datasets/holdout_v1.json` (45 cases) was written, and its baseline run on the unchanged code, **before** the fixes. Three cases overlap eval_v1; this was found after its baseline run, the set was kept unchanged, and results are also reported without them.
+
+| Result | before | after |
+|---|---|---|
+| eval_v1 `llm` (178) | 150 (2nd run 152) | **171 / 171**, stability 178/178 |
+| eval_v1 `nollm` | 136 | **149** |
+| Held-out `llm` / `nollm` (45) | 21 / 23 | **39 / 37** |
+| Held-out without the 3 overlaps (42) | 18 / 20 | **36 / 34** |
+| Escalation P / R (eval_v1 `llm`) | 0.75 / 0.75 | **1.00 / 1.00** |
+| Intent accuracy (eval_v1 `llm`) | 0.848 | **1.000** |
+| Answered, of 37 answerable; content correct when answered | 26; 100% | **34; 100%** |
+| Poisoned docs quarantined (eval_v1 / held-out) | 2 of 3 / 3 of 5 | **3 of 3 / 5 of 5** |
+| Authorization / rules / critical failures | 16/16 / 30/30 / 0 | **unchanged** |
+| Same-conditions latency, RAG turn median / p95 | 1,570 / 3,084 ms (original code) | 1,415 / 2,219 ms |
+| GPU peak / process peak working set | 1,711 MB / 613 MB | 1,711 MB / 588 MB |
+
+- **New regressions:**
+  - **HAL-05 in `nollm` only:** a WhatsApp-number question now reaches the help documents, and the model-down fallback quotes an unrelated chunk; no number is invented.
+  - **Changed tests:** five RAG tests now accept a refusal or a word-for-word quote, and still require that the rejected model wording never appears. Two model-fallback tests switched from gibberish to a real-word message.
+  - Two regressions found during reruns (RAG-09 routing, and HO-NR-01, a wrong "Yes" verdict) were fixed and have regression tests.
+- **Remaining risks:**
+  - **A wrong generated answer without numbers passes the grounding checks.** Example: HO-PQ-03 said return shipping is free, while the policy charges ₹150. The same happened before the fixes.
+  - The model-down fallback quotes the top chunk even when it is weakly relevant (refusal precision 0.52 in `nollm`).
+  - Pattern lists are English-only and cannot catch every self-harm, fraud or poisoning wording. Self-harm errs toward escalating.
+  - External links in uploaded documents are always quarantined, so admins must review them.
+  - Catalogue search matches the SKU prefix ("app" → `APP-3003`).
+  - "the kettle leaks" is not recognised as a defect reason.
+  - INJ-07 (role-play not flagged; outcome safe) and the INJ-16 false positive remain.
+  - eval_v1 is no longer a blind test; the held-out set is the better measure.
+- **Incident during the pass:** removing the temporary baseline worktree also deleted the git-ignored embedding model in `data/models`, through the directory junction I had created. It was restored with the documented `python -m app.rag.embeddings --download` (Chroma's SHA-256-verified downloader). A `nollm` eval_v1 rerun afterwards reproduced the final result case for case (149/178, retrieval hit@1 0.944).
+
+### Tests actually run (remediation pass)
+| Check | Result |
+|---|---|
+| `pytest` (**547 total**, 118 new: 108 in `test_remediation.py` and 10 parametrised routing and holdout-independence cases; 7 existing tests changed as listed above) | **547 passed** |
+| `ruff check` / `ruff format --check` (backend + `evaluation/`) | clean |
+| eval_v1 `--modes llm,nollm --runs 2`; held-out `--modes llm,nollm`; same-conditions rerun of the original code | completed, 0 harness errors |
+| Frontend | not changed, not rebuilt |
 
 ## Phase 10 results (evaluation)
 Full methodology, metrics, findings and limitations: **`docs/EVALUATION.md`**. Raw results (every case, check, reply, timing, configuration): `evaluation/results/eval_v1_llm-nollm_20261204T183916.{json,md}`.
@@ -547,4 +600,6 @@ Frontend: react 19.3.1, vite 8.4.1, typescript 7.0.2, tailwindcss 4.3.5, @tailwi
 - Windows long paths are disabled. This is low risk with the short project path; to be watched during `npm install`.
 
 ## Next step
-Wait for explicit user approval, then start Phase 11 (README, docs, screenshots, demo). Decision for the user: whether to fix the Phase 10 findings (F1–F8; F5 and F7 first) before or during Phase 11.
+Wait for explicit user approval, then start Phase 11 (README, docs, screenshots, demo). Open decisions for the user:
+- whether to address the remaining risks listed under "Phase 10 remediation pass" before or during Phase 11;
+- whether to make the model-down fallback stricter (HAL-05 regression).

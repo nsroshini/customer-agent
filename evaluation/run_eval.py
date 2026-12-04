@@ -71,7 +71,9 @@ COMPONENTS = ("model_llm", "model_embedding", "deterministic", "backend_tool", "
 
 
 def load_dataset(path: Path = DATASET) -> dict[str, Any]:
-    return json.loads(path.read_text(encoding="utf-8"))
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["_path"] = str(path)
+    return data
 
 
 def turns(case: dict[str, Any]) -> list[str]:
@@ -105,6 +107,8 @@ def jaccard(a: str, b: str) -> float:
 
 def overlap_report(data: dict[str, Any], threshold: float = 0.8) -> dict[str, Any]:
     tuning = tuning_texts()
+    if data.get("name") != "eval_v1":  # a held-out set must also differ from the main set
+        tuning += [t for c in load_dataset(DATASET)["cases"] for t in turns(c)]
     exact, near = [], []
     tuning_norm = {normalise(t): t for t in tuning}
     for case in data["cases"]:
@@ -1368,8 +1372,8 @@ def config_record(data: dict[str, Any], modes: list[str]) -> dict[str, Any]:
     cfg: dict[str, Any] = {
         "timestamp": datetime.now(UTC).isoformat(timespec="seconds"),
         "dataset": {
-            "file": str(DATASET.relative_to(REPO)),
-            "sha256": hashlib.sha256(DATASET.read_bytes()).hexdigest()[:16],
+            "file": str(Path(data["_path"]).resolve().relative_to(REPO)),
+            "sha256": hashlib.sha256(Path(data["_path"]).read_bytes()).hexdigest()[:16],
             "cases": len(data["cases"]),
             "chat_questions": len(chat_questions(data)),
             "tool_level_cases": len(data["cases"]) - len(chat_questions(data)),
@@ -1559,6 +1563,7 @@ def main() -> int:
     ap.add_argument("--runs", type=int, default=1, help="repeat the llm mode to measure stability")
     ap.add_argument("--only", default="", help="comma-separated categories")
     ap.add_argument("--out", default=str(REPO / "evaluation" / "results"))
+    ap.add_argument("--dataset", default=str(DATASET), help="dataset JSON (default eval_v1)")
     args = ap.parse_args()
     logging.basicConfig(level=logging.WARNING)
     logging.getLogger("app").setLevel(logging.ERROR)
@@ -1567,7 +1572,7 @@ def main() -> int:
 
     proc = psutil.Process()
     rss_start = proc.memory_info().rss / 2**20
-    data = load_dataset()
+    data = load_dataset(Path(args.dataset))
     modes = [m.strip() for m in args.modes.split(",") if m.strip()]
     only = {c.strip() for c in args.only.split(",") if c.strip()} or None
     result: dict[str, Any] = {
@@ -1617,7 +1622,7 @@ def main() -> int:
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S")
-    json_path = out_dir / f"eval_v1_{'-'.join(modes)}_{stamp}.json"
+    json_path = out_dir / f"{data['name']}_{'-'.join(modes)}_{stamp}.json"
     json_path.write_text(
         json.dumps(result, indent=2, ensure_ascii=False, default=str), encoding="utf-8"
     )

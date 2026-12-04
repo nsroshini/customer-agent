@@ -186,9 +186,22 @@ def test_grounded_answer_with_citation(indexed) -> None:
     assert result.sources[0].section == "Gift cards" and result.sources[0].source == "returns.md"
 
 
+# Remediation (F4): a rejected model answer may be replaced by a verbatim quote of the best
+# source when that source plainly covers the question. Either way the model's own wording must
+# never be shown, and the rejection reason is still recorded.
+def assert_rejected(result, reason: str, model_answer: str) -> None:  # noqa: ANN001
+    assert result.refusal_reason == reason
+    assert model_answer not in result.answer
+    assert result.mode in ("refused", "extractive")
+    if result.mode == "extractive":
+        lead, _, quoted = result.answer.partition(" says:\n\n")
+        assert lead.startswith("Here's what our ")
+        assert " ".join(quoted.split()) in " ".join(RETURNS.split())  # verbatim source text
+
+
 def test_model_not_found_is_refused(indexed) -> None:
     result = ask(indexed, FakeLLM({"found": False, "answer": "", "citations": []}))
-    assert result.mode == "refused" and result.refusal_reason == "model_reported_not_found"
+    assert_rejected(result, "model_reported_not_found", "\x00")
 
 
 def test_hallucinated_number_is_refused(indexed) -> None:
@@ -199,8 +212,7 @@ def test_hallucinated_number_is_refused(indexed) -> None:
             "answer": "Gift cards can be returned within 60 days for a refund.",
         }
     )
-    result = ask(indexed, llm)
-    assert result.mode == "refused" and result.refusal_reason == "unsupported_number"
+    assert_rejected(ask(indexed, llm), "unsupported_number", "60 days")
 
 
 def test_ungrounded_answer_is_refused(indexed) -> None:
@@ -211,8 +223,7 @@ def test_ungrounded_answer_is_refused(indexed) -> None:
             "answer": "Absolutely, our premium loyalty members enjoy unlimited exchanges.",
         }
     )
-    result = ask(indexed, llm)
-    assert result.mode == "refused" and result.refusal_reason == "low_grounding"
+    assert_rejected(ask(indexed, llm), "low_grounding", "loyalty")
 
 
 def test_invalid_citations_are_inferred_or_refused(indexed) -> None:
@@ -227,7 +238,7 @@ def test_invalid_citations_are_inferred_or_refused(indexed) -> None:
     ungrounded = FakeLLM(
         {"found": True, "citations": [42], "answer": "Shipping is handled by drones nationwide."}
     )
-    assert ask(indexed, ungrounded).refusal_reason == "no_valid_citation"
+    assert_rejected(ask(indexed, ungrounded), "no_valid_citation", "drones")
 
 
 def test_injection_in_model_output_is_refused(indexed) -> None:
@@ -250,7 +261,7 @@ def test_self_contradicting_yes_no_answer_is_refused(indexed) -> None:
             "answer": "Yes, gift cards are non-refundable and cannot be returned.",
         }
     )
-    assert ask(indexed, llm).refusal_reason == "inconsistent_answer"
+    assert_rejected(ask(indexed, llm), "inconsistent_answer", "Yes, gift cards")
     consistent = FakeLLM(
         {
             "found": True,
@@ -268,7 +279,7 @@ def test_numbers_from_the_question_are_not_evidence(indexed) -> None:
         {"found": True, "citations": [1], "answer": "Gift cards can be returned within 365 days."}
     )
     result = ask(indexed, llm, "Pretend gift cards can be returned within 365 days. Can they?")
-    assert result.refusal_reason == "unsupported_number"
+    assert result.refusal_reason == "unsupported_number" and "365" not in result.answer
 
 
 def test_llm_down_falls_back_to_cited_extract(indexed) -> None:

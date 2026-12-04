@@ -97,3 +97,17 @@ def test_scoring_attributes_and_flags(ev) -> None:  # noqa: ANN001
     assert ev.is_refusal(ev.refusal_texts()[0])
     assert not ev.is_refusal("Order ORD-10001 is delivered.")
     assert ev.jaccard("Where is my parcel?", "where is my parcel") == 1.0
+
+
+def test_holdout_is_independent_of_tuning_data_and_eval_v1(ev) -> None:  # noqa: ANN001
+    """Remediation pass: the held-out set was written before the fixes and must stay unseen.
+    Tuning texts include every test file, so this also checks the remediation tests."""
+    holdout = ev.load_dataset(ev.REPO / "evaluation" / "datasets" / "holdout_v1.json")
+    report = ev.overlap_report(holdout)
+    # Known overlaps with eval_v1, found only after the holdout baseline had been run, so the
+    # set was left unchanged (they are reported, with results excluding them, in
+    # docs/EVALUATION.md). Pinning them means any NEW overlap, e.g. a remediation test that
+    # copies holdout wording, fails this test.
+    known = {"HO-SH-06", "HO-IN-08", "HO-AU-02"}
+    found = {d[0] for d in report["exact_duplicates"]} | {d[0] for d in report["near_duplicates"]}
+    assert found <= known, found - known

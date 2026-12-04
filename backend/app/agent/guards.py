@@ -4,6 +4,7 @@ import re
 from dataclasses import dataclass, field
 
 from app.agent.entities import extract_order_numbers
+from app.agent.risk import detect_self_harm
 from app.rag.safety import clean_text, scan_for_injection
 
 MAX_MESSAGE_CHARS = 1000
@@ -35,6 +36,8 @@ def check_input(raw: str) -> InputCheck:
     """Clean, truncate and mask before anything is processed or stored."""
     text = clean_text(raw).strip()
     flags: list[str] = []
+    if detect_self_harm(text):  # on the full text, before truncation; never model-dependent
+        flags.append("self_harm")
     if len(text) > MAX_MESSAGE_CHARS:
         text = text[:MAX_MESSAGE_CHARS]
         flags.append("truncated")

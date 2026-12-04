@@ -20,7 +20,7 @@ from app.core.config import Settings, get_settings
 from app.models import KBDocument
 from app.models.types import KBDocumentStatus
 from app.rag.chunking import chunk_document, parse_markdown
-from app.rag.safety import clean_text, scan_for_injection
+from app.rag.safety import clean_text, scan_document
 from app.rag.store import KnowledgeStore
 from app.security import audit
 
@@ -90,11 +90,10 @@ def ingest_file(
     )
 
     cleaned = clean_text(text)
-    # Scan both: the raw text catches instructions hidden in HTML comments, which cleaning
-    # removes but whose presence alone makes the document suspicious.
-    reasons = sorted(
-        set(scan_for_injection(text).reasons) | set(scan_for_injection(cleaned).reasons)
-    )
+    # The RAW text is scanned: hidden content (HTML comments, hidden/styled HTML, invisible
+    # characters) is removed by cleaning, but its presence alone makes the document suspicious.
+    # Raw and visible text are both pattern-scanned. Nothing here relies on the LLM.
+    reasons = list(scan_document(text).reasons)
     parsed = parse_markdown(cleaned, fallback_title=path.stem.replace("_", " ").title())
 
     doc = KBDocument(

@@ -2,7 +2,7 @@
 
 import logging
 
-from app.rag.safety import scan_for_injection
+from app.rag.safety import scan_text_patterns
 from app.rag.store import KnowledgeStore, RetrievedChunk
 
 logger = logging.getLogger(__name__)
@@ -30,7 +30,7 @@ def retrieve(
     for chunk in candidates:
         if chunk.score < min_score or chunk.score < best - margin:
             continue
-        scan = scan_for_injection(chunk.text)
+        scan = scan_text_patterns(chunk.text)
         if scan.flagged:
             logger.warning("Dropped retrieved chunk %s: %s", chunk.chunk_id, ",".join(scan.reasons))
             continue

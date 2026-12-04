@@ -55,16 +55,22 @@ def test_embedding_step_used_when_no_rule_matches():
 
 def test_llm_is_last_resort_and_unclear_without_any_model():
     llm = FakeLLM({"intent": "out_of_scope"})
-    assert IntentClassifier(None, llm).classify("blorp zzz").source == "llm"
-    assert IntentClassifier(None, None).classify("blorp zzz").intent is Intent.UNCLEAR
+    assert IntentClassifier(None, llm).classify("tell me something interesting").source == "llm"
+    assert (
+        IntentClassifier(None, None).classify("tell me something interesting").intent
+        is Intent.UNCLEAR
+    )
 
 
 def test_llm_failures_fall_back_to_unclear():
-    assert IntentClassifier(None, FakeLLM(down=True)).classify("blorp").intent is Intent.UNCLEAR
-    # Invalid label from the model (schema violation) is treated as "no answer".
-    assert IntentClassifier(None, FakeLLM({"intent": "approve"})).classify("blorp").intent is (
-        Intent.UNCLEAR
+    assert (
+        IntentClassifier(None, FakeLLM(down=True)).classify("tell me something interesting").intent
+        is Intent.UNCLEAR
     )
+    # Invalid label from the model (schema violation) is treated as "no answer".
+    assert IntentClassifier(None, FakeLLM({"intent": "approve"})).classify(
+        "tell me something interesting"
+    ).intent is (Intent.UNCLEAR)
 
 
 def test_rules_do_not_call_the_llm():

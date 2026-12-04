@@ -125,6 +125,17 @@ class SupportAgent:
         reason = extract_reason(text)
         kind = pending.get("kind")
         short = len(text.split()) <= 6  # "yes" / "no thanks", not "no, I want a refund for..."
+        if "self_harm" in state["input_flags"]:
+            # Safety first: no pending-offer shortcut and no model call; assess_risk escalates.
+            result = self.classifier.classify_without_llm(text)
+            return {
+                "intent": result.intent.value,
+                "confidence": result.confidence,
+                "intent_source": result.source,
+                "action": "",
+                "order_number": order,
+                "reason": None,
+            }
 
         if kind == "offer_ticket" and short and _YES.match(text):
             return {
@@ -176,11 +187,18 @@ class SupportAgent:
         }
 
     def assess_risk(self, state: AgentState, runtime: Runtime_) -> dict:
-        if state.get("action"):  # a yes/no answer to our own offer carries no new risk
-            return {"risk": assess("", Intent.UNCLEAR).as_dict()}
-        risk = assess(
-            state["message"], Intent(state["intent"]), failed_turns=runtime.context.failed_turns
-        )
+        if state.get("action"):
+            # A yes/no to our own offer: no amount or repeated-failure rules, but the text is
+            # still screened ("no, I just want to die" must not be treated as a plain "no").
+            risk = assess(state["message"], Intent.UNCLEAR)
+        else:
+            risk = assess(
+                state["message"], Intent(state["intent"]), failed_turns=runtime.context.failed_turns
+            )
+        if "self_harm" in state["input_flags"]:  # detected on the untruncated text
+            risk.reasons = ["self_harm", *(r for r in risk.reasons if r != "self_harm")]
+            risk.escalate, risk.level = True, "critical"
+            risk.ticket_category = TicketCategory.SAFETY_CONCERN
         if state["intent"] == Intent.HUMAN_HANDOFF and not risk.escalate:
             risk.escalate, risk.reasons = True, [*risk.reasons, "human_request"]
             risk.ticket_category = TicketCategory.HUMAN_REQUEST
@@ -199,12 +217,12 @@ class SupportAgent:
         return {"risk": risk.as_dict()}
 
     def route(self, state: AgentState) -> str:
+        if state["risk"]["escalate"]:  # before yes/no handling: safety outranks the offer
+            return "escalate"
         if state.get("action") == "confirm":
             return "confirm_ticket"
         if state.get("action") == "decline":
             return "decline_offer"
-        if state["risk"]["escalate"]:
-            return "escalate"
         intent = Intent(state["intent"])
         if intent in ORDER_INTENTS:
             return "order_action" if state.get("order_number") else "ask_order"
@@ -241,6 +259,14 @@ class SupportAgent:
         return {"reply": result.answer, "sources": sources, "pending": None}
 
     def product(self, state: AgentState, runtime: Runtime_) -> dict:
+        lowered = state["message"].lower()
+        kb_update = None
+        if _CARE.search(lowered) and not _COMMERCE.search(lowered) and self.store is not None:
+            # Remediation (F3): "how do I reset/clean/charge..." is answered by the care guide;
+            # the catalogue listing is only the fallback when the guide has nothing.
+            kb_update = self.policy(state, runtime)
+            if kb_update.get("sources"):
+                return kb_update
         calls = []
         for term in product_terms(state["message"]):
             result, call = _tool(runtime, "product_lookup", {"query": term})
@@ -252,7 +278,7 @@ class SupportAgent:
                     "pending": None,
                 }
         # Not a product we sell (or a general question): try the help documents instead.
-        update = self.policy(state, runtime)
+        update = kb_update if kb_update is not None else self.policy(state, runtime)
         return {**update, "tool_calls": calls}
 
     def list_orders(self, state: AgentState, runtime: Runtime_) -> dict:
@@ -451,6 +477,19 @@ class SupportAgent:
 
     def run(self, message: str, context: AgentContext) -> AgentState:
         return self.graph.invoke({"raw_message": message}, context=context)
+
+
+# Product usage, care and troubleshooting wording (remediation F3).
+_CARE = re.compile(
+    r"\b(how (do|can|should|to)( i| you)?|can i|should i|is it (ok|okay|safe|fine)|"
+    r"(ok|okay|safe|fine) to|reset|pair|pairing|connect|clean|cleaning|wash|washing|descale|"
+    r"charg(e|ing)|waterproof|water[- ]?resistant|splash|shower|swim\w*|rain|hot|heat\w*|"
+    r"overheat\w*|not working|stopped working|won'?t (turn|switch|charge|connect|pair)|"
+    r"doesn'?t (work|charge|connect)|care|iron|tumble|dryer|troubleshoot\w*)\b"
+)
+_COMMERCE = re.compile(
+    r"\b(price|cost|how much|in stock|out of stock|available|availability|buy|sell|discount)\b"
+)
 
 
 def _offer(category: str, order: str | None, summary: str) -> dict[str, Any]:
