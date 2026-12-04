@@ -8,7 +8,11 @@ from app.models.types import KBDocumentStatus, OutboxStatus, UTCDateTime, str_en
 
 
 class AuditLog(Base):
-    """Append-only security/activity log. Written only through app.security.audit."""
+    """Append-only security/activity log. Written only through app.security.audit.
+
+    Tamper-evident (Phase 9): rows are sealed into an HMAC chain (chain_seq, prev_hash,
+    row_hash) by app.security.audit_chain. Rows are never updated or deleted by the app.
+    """
 
     __tablename__ = "audit_logs"
 
@@ -22,6 +26,10 @@ class AuditLog(Base):
     resource_id: Mapped[str | None] = mapped_column(String(64), default=None)
     outcome: Mapped[str] = mapped_column(String(20))  # success | failure | denied
     details_json: Mapped[dict | None] = mapped_column(JSON, default=None)
+    # Hash chain. NULL until sealed (normally within the same request).
+    chain_seq: Mapped[int | None] = mapped_column(Integer, unique=True, index=True, default=None)
+    prev_hash: Mapped[str | None] = mapped_column(String(64), default=None)
+    row_hash: Mapped[str | None] = mapped_column(String(64), default=None)
 
 
 class KBDocument(Base):

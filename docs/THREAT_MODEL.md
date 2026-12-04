@@ -77,18 +77,42 @@ regression test in `backend/tests/test_security_hardening.py` (or `test_offline_
 | F10 | Low (usability) | Found in the browser walkthrough: after a helpdesk 500, the admin's **Sync now** reported "offline" for up to 15 s, even once the service was fixed. | Admin "Sync now" forces a fresh connectivity probe (still rate-limited). |
 | — | Hardening | The token in `sessionStorage` is readable by any script that runs on the page (Phase 7 open item). | Production build ships a strict CSP (`script-src 'self'`, `connect-src 'self'`, `object-src 'none'`, `base-uri 'none'`). Verified in the browser: an injected inline script is blocked, and the app has no CSP violations. |
 
+## 5b. Approved follow-ups (Phase 9 decisions)
+
+| Decision | Implementation |
+|---|---|
+| Keep the token in sessionStorage with a strict CSP | Unchanged; XSS token theft remains a documented residual risk (below). |
+| Dependency audit | `pip-audit` 2.10.1 added to `requirements-dev.txt` (dev only, report only). Results are in §7. |
+| Tamper-evident audit log | HMAC-SHA256 hash chain (`app/security/audit_chain.py`). Verify endpoint and Audit-page button; anchors for truncation. Limitations in SECURITY.md. |
+| Rate limits | As proposed: login 10/min/IP, register 5/h/IP, chat, KB ask, tracking and upload 20/min/user, sync 10/min. |
+| Lockout DoS | Per-source lockout plus account "protected mode" (known sources only). Refusals identical to a wrong password; sources stored as keyed hashes, never raw IPs. |
+| Reverse-proxy IPs | Requirements in SECURITY.md "Reverse proxy". uvicorn's trusted-proxy behaviour is pinned by a test. |
+| Rate-limit responses | Fixed generic 429 body and `Retry-After`. Checked before any account lookup; no address or user in logs. Tested. |
+
 ## 6. Residual risks and limitations
 
-- **Token storage.** If an XSS bug is introduced in future, a script that runs could read the token. The CSP and React escaping make this unlikely. httpOnly cookies would need CSRF protection (decision pending).
+- **Token theft via XSS (accepted risk).** The access token is in `sessionStorage`. If an XSS bug were ever introduced and a script managed to run despite the CSP, it could read the token and act as the user until the token expires (≤30 min) or the user logs out (revocation). Mitigations: React escaping, no HTML sinks, strict CSP (`script-src 'self'`, `connect-src 'self'`, so a stolen token cannot be sent to another origin by `fetch` or image requests). Not mitigated: an attacker-controlled script could still use the token against this same origin, or leak it by navigating the page to another site (CSP does not restrict navigation). Moving to httpOnly cookies plus CSRF tokens was considered and deferred by decision.
 - **Rate limiting is per process and in memory.**
   - It resets on restart.
   - Behind a reverse proxy, all clients share one IP, so the proxy must forward a trusted client address or rate-limit itself (Phase 11).
-  - A distributed attacker can still lock a known account for 15 minutes at a time (an inherent lockout trade-off).
+  - **Lockout (mitigated).** An attacker can no longer lock the owner out from their own address. Remaining: during protected mode (after 20 failures from many addresses), the owner cannot sign in from a **new** address for 15 minutes. There is no self-service unlock (e.g. an email link) yet.
 - **Registration reveals whether an email exists** (409). This is a documented trade-off; a real store would verify by email.
 - **Prompt-injection detection is pattern-based.** It cannot catch paraphrases, other languages or new encodings. The design does not rely on it: tools enforce permissions in code, money decisions are deterministic, and the output guard blocks foreign order numbers and secrets. A successful injection can change wording only.
-- **The audit log is not tamper-evident.** Anyone with write access to the SQLite file can change it. Mitigation: OS file permissions and backups. A hash chain is possible future work.
+- **Audit log tamper evidence has limits:** an attacker with both the database and the key can rewrite the chain; removing the newest rows needs an external anchor to detect; there is a short unsealed window. Keep restrictive permissions on `data/` and `.env`, plus off-host backups (SECURITY.md).
 - **No encryption at rest.** The SQLite file holds personal data; use full-disk encryption (BitLocker) on the host.
 - **Validation errors (422) echo submitted values to the same client**, for example a too-short password at registration. Nothing goes to other users or to logs.
 - **The mock's production guard reads the process environment**, not `.env`.
-- **No automated Python dependency vulnerability scan** (`pip-audit` is not installed; adding it is a new dependency). `npm audit`: 0 vulnerabilities.
+- **Dependencies:** see §7. Two packages carry advisories that do not apply to how they are used here. No package was upgraded.
 - **HTTPS, HSTS and `frame-ancestors`** must come from the hosting server (Phase 11). The dev servers use HTTP on localhost.
+
+## 7. Dependency audit (2026-12-04)
+
+`pip-audit` 2.10.1 over the whole backend environment (136 packages, including transitive) and
+`npm audit --omit=dev` for the frontend. Nothing was upgraded automatically.
+
+| Package | Advisories | Applies here? | Action |
+|---|---|---|---|
+| chromadb 1.5.9 | CVE-2026-45829, CVE-2026-45830, CVE-2026-45831, CVE-2026-45833 | **No.** All four are in Chroma's HTTP server (`/api/v2` endpoints and its RBAC authorization provider), including remote code execution through `trust_remote_code` embedding functions. This project only uses the embedded `PersistentClient` with its own ONNX embedder. No Chroma server runs, no Chroma auth provider is configured, and `trust_remote_code` is never used. | No fixed version exists yet. Re-check on each release. Never run `chroma run` / the Chroma server with this data. |
+| setuptools 65.5.0 | CVE-2022-40897, CVE-2024-6345, CVE-2025-47273, CVE-2026-59890, GHSA-xmj3-9gf7-h52w | **Not at runtime.** It is the copy bundled with the Python 3.11 venv. The app never imports it; the issues are in packaging-time code (`package_index` downloads, wheel-to-egg install, sdist manifests). Risk exists only when building or installing untrusted packages. | Upgrade to ≥ 84.1.0 recommended (needs approval: dev-tooling change). |
+| frontend (npm) | none | — | — |
+

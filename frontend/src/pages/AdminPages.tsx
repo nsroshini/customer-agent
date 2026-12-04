@@ -2,7 +2,7 @@ import { useRef, useState, type FormEvent } from 'react'
 import { Badge, Card, ErrorBox, Loading, PageTitle } from '../components/ui'
 import { buttonClass, inputClass, label, secondaryButtonClass, when } from '../lib/format'
 import { useLoad } from '../lib/useLoad'
-import { api, type UploadResult } from '../services/api'
+import { api, type ChainVerification, type UploadResult } from '../services/api'
 
 function Stat({ name, value, tone = 'text-slate-900' }: { name: string; value: string | number; tone?: string }) {
   return (
@@ -255,6 +255,67 @@ const AUDIT_ACTIONS = [
   'kb.delete',
 ]
 
+/** Recomputes the tamper-evident audit hash chain. The head shown here should be copied
+ *  somewhere outside this database: it is the anchor that also reveals removed newest rows. */
+function ChainCheck({ onDone }: { onDone: () => void }) {
+  const [result, setResult] = useState<ChainVerification | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [anchor, setAnchor] = useState('')
+
+  const run = async () => {
+    setBusy(true)
+    setError(null)
+    try {
+      const [seq, hash] = anchor.trim() ? anchor.trim().split(':') : []
+      setResult(await api.verifyAudit(seq ? Number(seq) : undefined, hash))
+      onDone()
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="mb-4 rounded-xl border border-slate-200 bg-white p-3 text-sm">
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="flex-1">
+          <span className="block text-slate-600">Anchor from an earlier check (optional, seq:hash)</span>
+          <input className={`${inputClass} w-full font-mono text-xs`} value={anchor} onChange={(e) => setAnchor(e.target.value)} />
+        </label>
+        <button type="button" className={buttonClass} disabled={busy} onClick={run}>
+          {busy ? 'Verifying…' : 'Verify integrity'}
+        </button>
+      </div>
+      <ErrorBox message={error} />
+      {result && (
+        <div className={`mt-2 ${result.ok ? 'text-emerald-800' : 'text-red-800'}`} role="status">
+          <p className="font-medium">
+            {result.ok
+              ? `Chain intact: ${result.checked} records verified.`
+              : `Tampering detected: ${result.problems.length} problem(s) in ${result.checked} records.`}
+          </p>
+          {!result.ok && (
+            <ul className="mt-1 list-disc pl-5 font-mono text-xs">
+              {result.problems.map((p, i) => (
+                <li key={i}>
+                  {String(p.problem)} at #{String(p.seq ?? p.anchor_seq ?? '?')}
+                </li>
+              ))}
+            </ul>
+          )}
+          {result.head_seq !== null && (
+            <p className="mt-1 break-all font-mono text-xs text-slate-600">
+              Current head (save outside this app): {result.head_seq}:{result.head_hash}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function AuditPage() {
   const [action, setAction] = useState('')
   const { data, error, reload } = useLoad(() => api.auditLogs(action || undefined), [action])
@@ -277,6 +338,7 @@ export function AuditPage() {
           Refresh
         </button>
       </div>
+      <ChainCheck onDone={reload} />
       <ErrorBox message={error} />
       {!data && !error && <Loading />}
       {data && (

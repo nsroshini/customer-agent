@@ -32,8 +32,15 @@ class Settings(BaseSettings):
     jwt_secret_key: SecretStr = Field(min_length=32)
     jwt_algorithm: str = Field(default="HS256", pattern="^HS(256|384|512)$")
     access_token_minutes: int = Field(default=30, ge=5, le=240)
+    # Failures from ONE source (client IP) before that source is locked out of the account.
     max_failed_logins: int = Field(default=5, ge=3, le=20)
     lockout_minutes: int = Field(default=15, ge=1, le=1440)
+    # Failures across ALL sources before the account only accepts logins from sources that
+    # have signed in successfully before ("protected mode"; see services/auth_service.py).
+    account_protect_threshold: int = Field(default=20, ge=5, le=1000)
+    # Optional dedicated secret for audit-chain and login-source hashes (else derived from
+    # JWT_SECRET_KEY). Set it so that rotating the JWT secret does not break audit verification.
+    audit_hmac_key: SecretStr | None = Field(default=None, min_length=32)
 
     # Password for the synthetic demo accounts created by the seed script (dev only).
     seed_demo_password: SecretStr | None = None

@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 
 from app.schemas.auth import LoginRequest, RegisterRequest, TokenResponse, UserOut
 from app.security.deps import AuthContext, CurrentUser, DbSession, get_auth_context
@@ -27,9 +27,12 @@ def register(body: RegisterRequest, db: DbSession) -> UserOut:
 
 
 @router.post("/login", response_model=TokenResponse, dependencies=per_ip("login"))
-def login(body: LoginRequest, db: DbSession) -> TokenResponse:
+def login(body: LoginRequest, db: DbSession, request: Request) -> TokenResponse:
+    # Behind a reverse proxy this is the real client only if uvicorn trusts that proxy
+    # (FORWARDED_ALLOW_IPS); see SECURITY.md "Reverse proxy".
+    client_ip = request.client.host if request.client else "unknown"
     try:
-        token, expires_at = auth_service.authenticate(db, body.email, body.password)
+        token, expires_at = auth_service.authenticate(db, body.email, body.password, client_ip)
     except auth_service.AuthenticationError:
         raise HTTPException(
             status.HTTP_401_UNAUTHORIZED,

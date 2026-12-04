@@ -2,9 +2,43 @@
 
 **Project:** Offline-First Agentic AI Customer Support System
 **Location:** `C:\Users\roshi\customer-support-agent` (confirmed)
-**Current phase:** Phase 9 — Security hardening — **COMPLETE, awaiting approval to start Phase 10**
+**Current phase:** Phase 9 — Security hardening + approved follow-ups — **COMPLETE, awaiting approval to start Phase 10**
 **Last updated:** 2026-12-04
 **GitHub:** https://github.com/nsroshini/customer-agent (branch `main`; repo-local git user.name = `nsroshini`)
+
+## Phase 9 follow-ups (approved decisions, implemented 2026-12-04)
+| Decision | Implementation |
+|---|---|
+| 1. Keep the sessionStorage token + strict CSP | Unchanged. XSS token theft is documented as an **accepted residual risk** (THREAT_MODEL.md §6), including what the CSP does not stop (same-origin use, navigation-based leaks). |
+| 2. `pip-audit` (dev only) | `pip-audit==2.10.1` in `requirements-dev.txt`. Installing it changed no existing package; `pip check` OK. Report only, nothing upgraded. |
+| 3. Tamper-evident audit log | HMAC-SHA256 hash chain (`app/security/audit_chain.py`; new columns `chain_seq`, `prev_hash`, `row_hash`, migration `7e405c4131e9`). Rows are sealed in order under a lock after commit; the sync worker seals rows written inside larger transactions. `GET /api/admin/audit-logs/verify` (admin only, optional `anchor_seq`/`anchor_hash`) and a "Verify integrity" panel on the Audit page. Key: `AUDIT_HMAC_KEY`, falling back to the JWT secret. Limitations, file permissions and backups are in SECURITY.md. |
+| 4. Rate limits as proposed | Login 10/min/IP, register 5/h/IP, chat, KB ask, tracking and upload 20/min/user, sync 10/min (unchanged from Phase 9). |
+| + Lockout denial of service | 5 failures lock **only the failing source** (an IP stored as a keyed hash). 20 failures from all sources put the account into **protected mode** for 15 min: only sources with a successful login in the last 90 days may try. Authentication is not weakened: a correct password is still refused while locked. Every refusal matches a wrong password (status, body, header, dummy hash timing). |
+| + Reverse-proxy IP | SECURITY.md "Reverse proxy": trust only the proxy's exact address via `--forwarded-allow-ips` / `FORWARDED_ALLOW_IPS`, never `*`; the backend is reachable only through the proxy. A test pins uvicorn's right-most-untrusted behaviour. |
+| + Rate-limit responses | Fixed body `{"detail": "Too many requests. Please wait and try again."}` + `Retry-After`. Same for existing and unknown emails. Checked before any account lookup or DB write. Logs show only the limit name. |
+
+### Tests actually run (follow-ups)
+| Check | Result |
+|---|---|
+| `pytest` (**400 total**; 21 new in `test_audit_chain_and_lockout.py`; `test_auth.py` lockout test adjusted to the per-source lock and still requires the correct password to be refused while locked) | **400 passed** |
+| Chain tamper tests: edit, details edit, delete, reorder, forged row without key, tail truncation (passes without an anchor, caught with one), 8 threads × 10 writes → one unbroken chain | all detected as specified |
+| `alembic upgrade` → `downgrade` → `upgrade`, `alembic check` | OK, no drift; dev DB upgraded |
+| `ruff check` / `ruff format --check`; `npm run build` / `npm run lint` | clean / clean |
+| Browser walkthrough (production build, scratch DB) re-run with a new final step | All earlier steps passed again; Audit page → "Verify integrity" → **"Chain intact: 12 records verified."**, head `seq:hash` shown |
+
+### Dependency audit (pip-audit 2.10.1, 136 packages; npm audit)
+| Package | Advisories | Applies? | Action |
+|---|---|---|---|
+| chromadb 1.5.9 | CVE-2026-45829, -45830, -45831, -45833 | No: Chroma HTTP server / RBAC / `trust_remote_code`; this app only uses the embedded client with its own embedder | No fixed version yet; re-check each release |
+| setuptools 65.5.0 | CVE-2022-40897, CVE-2024-6345, CVE-2025-47273, CVE-2026-59890, GHSA-xmj3-9gf7-h52w | Not at runtime (install/build-time code only) | **Upgrade to ≥ 84.1.0 recommended — awaiting approval** |
+| frontend (npm) | 0 | — | — |
+
+### Remaining risks after follow-ups
+- XSS token theft (accepted, decision 1).
+- Protected mode: for up to 15 min the owner cannot sign in from a **new** address; no self-service unlock yet.
+- Audit chain: an attacker with both the DB and the key can rewrite it; tail truncation needs an external anchor; a short unsealed window; users must be deactivated, never deleted; key rotation invalidates older rows.
+- Rate limiter and lockout state are per process (limiter in memory); correct client IPs depend on proxy configuration.
+- Still open from Phase 9: registration reveals existing emails, best-effort injection detection, no encryption at rest, 422 echoes input.
 
 ## Phase 9 results
 - ✅ **Review of 10 attack surfaces.** Full threat model in `docs/THREAT_MODEL.md`; controls and the production checklist in `SECURITY.md`. Every finding was confirmed by a probe or test before it was fixed; each has a regression test.
@@ -442,4 +476,4 @@ Frontend: react 19.3.1, vite 8.4.1, typescript 7.0.2, tailwindcss 4.3.5, @tailwi
 - Windows long paths are disabled. This is low risk with the short project path; to be watched during `npm install`.
 
 ## Next step
-Wait for explicit user approval, then start Phase 10. Pending decisions from Phase 9: keep the sessionStorage token + CSP or move to httpOnly cookies + CSRF; add `pip-audit` as a dev dependency; audit-log tamper evidence (hash chain) now or later; confirm the rate-limit values.
+Wait for explicit user approval, then start Phase 10. Pending decision: upgrade setuptools 65.5.0 → ≥ 84.1.0 in the backend venv (build-time only advisories).

@@ -241,6 +241,15 @@ export interface AuditLog {
   details_json: Record<string, unknown> | null
 }
 
+export interface ChainVerification {
+  ok: boolean
+  checked: number
+  unsealed: number
+  head_seq: number | null
+  head_hash: string | null
+  problems: Record<string, unknown>[]
+}
+
 export interface Connectivity {
   online: boolean
   last_change: string | null
@@ -354,6 +363,12 @@ export const api = {
   auditLogs: (action?: string) =>
     request<AuditLog[]>(`/api/admin/audit-logs?limit=100${action ? `&action=${encodeURIComponent(action)}` : ''}`),
 
+  verifyAudit: (anchorSeq?: number, anchorHash?: string) => {
+    const q = new URLSearchParams()
+    if (anchorSeq) q.set('anchor_seq', String(anchorSeq))
+    if (anchorHash) q.set('anchor_hash', anchorHash)
+    return request<ChainVerification>(`/api/admin/audit-logs/verify?${q.toString()}`)
+  },
   connectivity: () => request<Connectivity>('/api/connectivity'),
   tracking: (orderNumber: string) =>
     request<TrackingResult>(`/api/orders/${encodeURIComponent(orderNumber)}/tracking`),

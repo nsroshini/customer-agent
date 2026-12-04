@@ -10,6 +10,7 @@ import threading
 from app.core.config import get_settings
 from app.db.session import SessionLocal
 from app.integrations.remote import RemoteServices
+from app.security import audit_chain
 from app.sync import outbox
 
 logger = logging.getLogger(__name__)
@@ -37,6 +38,7 @@ class SyncWorker:
             try:
                 with SessionLocal() as db:
                     report = outbox.run_once(db, self._remote, settings=get_settings())
+                    audit_chain.seal(db)  # picks up rows written with commit=False
                 if report.sent or report.failed or report.conflicts:
                     logger.info("sync: %s", report)
             except Exception:  # keep the thread alive; the queue is durable

@@ -15,3 +15,5 @@ class AuditLogOut(BaseModel):
     resource_id: str | None
     outcome: str
     details_json: dict[str, Any] | None
+    chain_seq: int | None
+    row_hash: str | None

@@ -14,15 +14,16 @@ Include steps to reproduce. No real customer data is ever used, so please don't 
 |---|---|
 | Passwords | Argon2id (pwdlib). 12–128 characters. A failed login takes the same time whether or not the account exists. |
 | Sessions | JWT (HS256 allowlist, 30 min expiry, required claims). Logout revokes the token. The role is re-read from the database on every request. |
-| Brute force | Account lockout after 5 failures (15 min), plus per-IP and per-user rate limits (`app/security/ratelimit.py`). |
+| Brute force | 5 failures from one address lock **that address** out of the account (15 min), so an attacker cannot lock the owner out. 20 failures from many addresses put the account in **protected mode** (15 min): only addresses that signed in successfully before may try. Every refusal looks and takes the same as a wrong password. Per-IP and per-user rate limits (`app/security/ratelimit.py`). |
 | Authorization | Role checks on every staff and admin route. Customers only ever see their own orders, tickets and conversations; another user's order looks like it does not exist. A test sweeps **every** route. |
 | Input | Pydantic models with `extra="forbid"`. Request bodies are capped before parsing (64 KiB; 1 MB for KB uploads). |
 | Agent | The tool allowlist is the agent's only access to data. Identity comes from the session, never from model output. Refunds and returns are decided by deterministic rules with human approval. Card numbers and secrets are masked before storage. An output guard checks every reply. |
 | Knowledge base | Uploads: name allowlist, `.md`/`.txt`, UTF-8, size cap. Hidden text is stripped. Documents with instruction-like content (including look-alike or obfuscated text) are quarantined, and chunks are scanned again at retrieval. |
 | Remote services | Short timeouts. Responses are validated (status, carrier name, timestamps, ids); invalid data is treated as an outage. The sync queue is idempotent. |
 | Browser | React escaping, no raw HTML. The production build has a strict Content-Security-Policy. The API sends `nosniff`, `DENY` framing, `no-store` and a `default-src 'none'` CSP. CORS lists exact origins, without credentials. |
-| Logging and audit | Audit trail for logins, data access, ticket and KB changes, and sync. No passwords, tokens, message text or full emails. Database error messages never include bound values. |
+| Logging and audit | Audit trail for logins, data access, ticket and KB changes, and sync. No passwords, tokens, message text, full emails or IP addresses. Database error messages never include bound values. The audit log is **tamper-evident**: an HMAC hash chain that admins verify on the Audit page (`GET /api/admin/audit-logs/verify`). |
 | Secrets | `.env` only (git-ignored). The app refuses to start without a 32+ character `JWT_SECRET_KEY`. |
+| Dependencies | `pip-audit` (dev only) for Python and `npm audit` for the frontend. Both report only; upgrades are a deliberate, reviewed step. |
 
 ## Production checklist
 
@@ -31,7 +32,56 @@ Include steps to reproduce. No real customer data is ever used, so please don't 
 - [ ] Leave `SEED_DEMO_PASSWORD` unset. Never seed a production database.
 - [ ] `CORS_ORIGINS` lists only the real frontend origin.
 - [ ] Serve the frontend over HTTPS. Set HSTS and `frame-ancestors 'none'` on the web server.
-- [ ] If behind a reverse proxy, rate-limit there too, or forward a trusted client IP.
+- [ ] Behind a reverse proxy, follow **Reverse proxy** below exactly.
+- [ ] Set `AUDIT_HMAC_KEY` (32+ random characters) and store it separately from database backups (a backup thief should not also get the key).
+- [ ] Verify the audit chain regularly. Store each reported head (`seq:hash`) outside the server (ticket, email, password manager).
+- [ ] Run `pip-audit` and `npm audit --omit=dev` before each release.
 - [ ] `REMOTE_BASE_URL` points at the real carrier or helpdesk service (HTTPS), never the mock.
 - [ ] Restrict file permissions on `data/` and `.env`. Use disk encryption and back up the DB.
 - [ ] Keep `RATE_LIMIT_ENABLED=true`.
+
+## Reverse proxy
+
+Rate limits and login lockout are keyed on the client address that uvicorn reports. Behind a
+proxy (nginx, Caddy, IIS, a load balancer) that address is the proxy's, unless uvicorn is told
+to trust the proxy's `X-Forwarded-For` header. Then all users would share one address: one
+person could exhaust everyone's login limit, and locking "one address" would lock everyone.
+
+1. The proxy must **set or append** `X-Forwarded-For` with the address it received the
+   connection from (nginx: `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`).
+2. Start uvicorn with `--proxy-headers --forwarded-allow-ips=<proxy address>` (or set
+   `FORWARDED_ALLOW_IPS`). List only the proxy's exact address(es). **Never use `*`**: any
+   client could then claim to be any address and bypass rate limits and lockout.
+3. The backend must not be reachable except through the proxy (bind to `127.0.0.1`, or a
+   firewall rule), so nobody can connect directly and present a forged header.
+4. uvicorn uses the right-most address in the header that is not a trusted proxy. A client
+   cannot inject an earlier, forged entry (tested in `test_audit_chain_and_lockout.py`).
+
+Without a proxy (the default local setup), nothing needs configuring: uvicorn only trusts
+`127.0.0.1`/`::1`, and the Vite dev proxy does not add the header.
+
+## Rate-limit responses
+
+A refused request gets HTTP 429 with the fixed body
+`{"detail": "Too many requests. Please wait and try again."}` and a `Retry-After` header. The
+body is the same for every endpoint, and for login it is the same whether or not the account
+exists. The check runs before any password check or database write. The server log records only
+which limit was hit, never the address, user or email.
+
+## Audit log integrity: what the hash chain does and does not prove
+
+- **Detects:** edited rows, deleted or reordered rows, and rows forged by someone who has the
+  database but not the key (`AUDIT_HMAC_KEY`, or the JWT secret if unset).
+- **Does not detect on its own:** removal of the newest rows. Compare against a head recorded
+  outside the server (the "anchor" field on the Audit page) to catch that.
+- **Does not protect against** an attacker who has both the database and the key (for
+  example full control of the server): they can rewrite the whole chain. Keep `.env` and
+  `data/` readable only by the service account, and keep off-host backups.
+- **Short window:** rows written as part of a larger transaction are sealed within the same
+  request or by the background worker (≤30 s). Rows added directly to the database file
+  before sealing would be sealed as if genuine.
+- Users must be **deactivated, never deleted**. Deleting a user nulls `actor_user_id` on their
+  audit rows (foreign-key rule) and would show up as tampering.
+- Rotating the key: verify first and record the head, then rotate. Older rows will no longer
+  verify under the new key. A key-versioned chain is possible future work.
+

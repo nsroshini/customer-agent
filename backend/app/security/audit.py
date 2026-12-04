@@ -9,6 +9,7 @@ from typing import Any, Literal
 from sqlalchemy.orm import Session
 
 from app.models import AuditLog
+from app.security import audit_chain
 
 logger = logging.getLogger("audit")
 
@@ -38,6 +39,13 @@ def record(
     )
     if commit:
         db.commit()
+        # Extend the tamper-evident chain now. Rows written with commit=False are sealed by the
+        # next committed record or by the background worker. Never fails the caller's request.
+        try:
+            audit_chain.seal(db)
+        except Exception:
+            db.rollback()
+            logger.exception("audit chain sealing failed; rows stay unsealed until next seal")
     logger.info(
         "action=%s outcome=%s actor=%s resource=%s:%s",
         action,

@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta
 import jwt
 from sqlalchemy import select
 
-from app.models import AuditLog, User
+from app.models import AuditLog, LoginSource, User
 from app.models.types import RoleName
 from tests.conftest import PASSWORD
 
@@ -84,9 +84,11 @@ def test_account_locks_after_repeated_failures(client, make_user, db) -> None:
     r = client.post("/api/auth/login", json={"email": "alice@example.com", "password": PASSWORD})
     assert r.status_code == 401
 
-    # Once the lock expires, the correct password works again.
-    db.refresh(user)
-    user.locked_until = datetime.now(UTC) - timedelta(seconds=1)
+    # Once the lock expires, the correct password works again. (Phase 9: the lock belongs to
+    # the failing source, so that is where it expires.)
+    src = db.scalars(select(LoginSource).where(LoginSource.user_id == user.id)).one()
+    assert src.locked_until is not None
+    src.locked_until = datetime.now(UTC) - timedelta(seconds=1)
     db.commit()
     r = client.post("/api/auth/login", json={"email": "alice@example.com", "password": PASSWORD})
     assert r.status_code == 200
