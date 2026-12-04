@@ -1,9 +1,11 @@
 """Application settings, loaded from environment variables and the repo-root .env file."""
 
+import hmac
 from functools import lru_cache
 from pathlib import Path
+from typing import Any
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, ValidationError, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # backend/app/core/config.py -> repo root is three levels above app/
@@ -38,9 +40,15 @@ class Settings(BaseSettings):
     # Failures across ALL sources before the account only accepts logins from sources that
     # have signed in successfully before ("protected mode"; see services/auth_service.py).
     account_protect_threshold: int = Field(default=20, ge=5, le=1000)
-    # Optional dedicated secret for audit-chain and login-source hashes (else derived from
-    # JWT_SECRET_KEY). Set it so that rotating the JWT secret does not break audit verification.
+    # Dedicated secret for audit-chain and login-source hashes. Required in production (checked
+    # by _check_production); in development and tests it falls back to JWT_SECRET_KEY.
     audit_hmac_key: SecretStr | None = Field(default=None, min_length=32)
+
+    @field_validator("audit_hmac_key", mode="before")
+    @classmethod
+    def _blank_is_unset(cls, value: object) -> object:
+        # `AUDIT_HMAC_KEY=` (as in .env.example) means "not set", not "a 0-character key".
+        return None if isinstance(value, str) and not value.strip() else value
 
     # Password for the synthetic demo accounts created by the seed script (dev only).
     seed_demo_password: SecretStr | None = None
@@ -95,6 +103,44 @@ class Settings(BaseSettings):
     rate_limit_enabled: bool = True
 
 
+class ConfigError(RuntimeError):
+    """Invalid configuration. The message never contains secret values."""
+
+
+# A random key has many distinct characters; fewer than this suggests a placeholder.
+_MIN_DISTINCT_KEY_CHARS = 10
+
+
+def _check_production(s: Settings) -> None:
+    if s.environment != "production":
+        return
+    if s.audit_hmac_key is None:
+        raise ConfigError(
+            "AUDIT_HMAC_KEY is required when ENVIRONMENT=production. There is no fallback to "
+            "JWT_SECRET_KEY in production (see SECURITY.md, 'Audit HMAC key')."
+        )
+    key = s.audit_hmac_key.get_secret_value()
+    if hmac.compare_digest(key.encode(), s.jwt_secret_key.get_secret_value().encode()):
+        raise ConfigError("AUDIT_HMAC_KEY must be a separate secret, not a copy of JWT_SECRET_KEY.")
+    if len(set(key)) < _MIN_DISTINCT_KEY_CHARS:
+        raise ConfigError("AUDIT_HMAC_KEY looks like a placeholder. Generate a random key.")
+
+
+def load_settings(**overrides: Any) -> Settings:
+    """Build and check settings. Errors name the setting and the problem, never its value
+    (pydantic's own messages include the raw input, which would print secrets to the log)."""
+    try:
+        settings = Settings(**overrides)
+    except ValidationError as exc:
+        problems = "; ".join(
+            f"{'.'.join(str(p) for p in err['loc']).upper() or 'SETTINGS'}: {err['msg']}"
+            for err in exc.errors(include_input=False, include_url=False)
+        )
+        raise ConfigError(f"Invalid configuration: {problems}") from None
+    _check_production(settings)
+    return settings
+
+
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()
+    return load_settings()
