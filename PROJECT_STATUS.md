@@ -6,6 +6,20 @@
 **Last updated:** 2026-12-04
 **GitHub:** https://github.com/nsroshini/customer-agent (branch `main`; repo-local git user.name = `nsroshini`)
 
+## Phase 9 final checks: setuptools upgrade + audit key (2026-12-04)
+- **setuptools 65.5.0 → 84.2.1** in `backend/.venv` only (`pip install "setuptools>=84.1.0"`). A `pip freeze --all` diff before/after shows **only setuptools changed**; `pip check`: no broken requirements. Pinned in `requirements-dev.txt` so new dev environments get it too (`pip install -r requirements-dev.txt --dry-run`: nothing else to install).
+- **Production audit key documented:** SECURITY.md checklist and a new "Audit HMAC key" section (why: rotation, separation, storage; how to generate), `.env.example` comment, THREAT_MODEL.md §6. The JWT-secret fallback is for local development only. Documentation only; no code change.
+
+| Check | Result |
+|---|---|
+| `pip-audit` (136 packages) | setuptools advisories **gone**. Remaining: chromadb 1.5.9 × 4 (CVE-2026-45829/45830/45831/45833, reported now as PYSEC-2026-311/3813/3815/3814), no fix version, not applicable (server-mode only; see THREAT_MODEL.md §7) |
+| `pytest` | **400 passed** |
+| `alembic check` / `alembic current` | no new operations / `7e405c4131e9 (head)` |
+| `ruff check` / `ruff format --check` | clean |
+| `npm run build` / `npm run lint` / `npm audit` (with and without `--omit=dev`) | OK / exit 0 / 0 vulnerabilities |
+| App start on the dev DB (uvicorn) | `/api/health/ready` ok; admin login 200; staff tickets 200; audit verify `ok=true`, 41 checked, 0 unsealed |
+| Browser walkthrough (production build, fresh scratch DB) | all steps passed, incl. "Chain intact: 12 records verified."; 0 failed requests; only the deliberate CSP test error |
+
 ## Phase 9 follow-ups (approved decisions, implemented 2026-12-04)
 | Decision | Implementation |
 |---|---|
@@ -30,7 +44,7 @@
 | Package | Advisories | Applies? | Action |
 |---|---|---|---|
 | chromadb 1.5.9 | CVE-2026-45829, -45830, -45831, -45833 | No: Chroma HTTP server / RBAC / `trust_remote_code`; this app only uses the embedded client with its own embedder | No fixed version yet; re-check each release |
-| setuptools 65.5.0 | CVE-2022-40897, CVE-2024-6345, CVE-2025-47273, CVE-2026-59890, GHSA-xmj3-9gf7-h52w | Not at runtime (install/build-time code only) | **Upgrade to ≥ 84.1.0 recommended — awaiting approval** |
+| setuptools 65.5.0 | CVE-2022-40897, CVE-2024-6345, CVE-2025-47273, CVE-2026-59890, GHSA-xmj3-9gf7-h52w | Not at runtime (install/build-time code only) | **Upgraded to 84.2.1 (approved); resolved** |
 | frontend (npm) | 0 | — | — |
 
 ### Remaining risks after follow-ups
@@ -476,4 +490,4 @@ Frontend: react 19.3.1, vite 8.4.1, typescript 7.0.2, tailwindcss 4.3.5, @tailwi
 - Windows long paths are disabled. This is low risk with the short project path; to be watched during `npm install`.
 
 ## Next step
-Wait for explicit user approval, then start Phase 10. Pending decision: upgrade setuptools 65.5.0 → ≥ 84.1.0 in the backend venv (build-time only advisories).
+Wait for explicit user approval, then start Phase 10. No pending decisions.

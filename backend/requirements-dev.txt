@@ -1,4 +1,5 @@
 -r requirements.txt
 pytest==9.2.0
 ruff==0.17.6
+setuptools==84.2.1 # build tooling; >=84.1.0 fixes 5 advisories in the venv's bundled 65.5.0
 pip-audit==2.10.1 # dependency vulnerability scan (dev only; reports, never upgrades)

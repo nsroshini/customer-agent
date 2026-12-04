@@ -33,7 +33,7 @@ Include steps to reproduce. No real customer data is ever used, so please don't 
 - [ ] `CORS_ORIGINS` lists only the real frontend origin.
 - [ ] Serve the frontend over HTTPS. Set HSTS and `frame-ancestors 'none'` on the web server.
 - [ ] Behind a reverse proxy, follow **Reverse proxy** below exactly.
-- [ ] Set `AUDIT_HMAC_KEY` (32+ random characters) and store it separately from database backups (a backup thief should not also get the key).
+- [ ] **Set a separate `AUDIT_HMAC_KEY`** (32+ random characters, never the same value as `JWT_SECRET_KEY`). Production must not rely on the fallback to the JWT secret. Store it separately from database backups (a backup thief should not also get the key). See **Audit HMAC key** below.
 - [ ] Verify the audit chain regularly. Store each reported head (`seq:hash`) outside the server (ticket, email, password manager).
 - [ ] Run `pip-audit` and `npm audit --omit=dev` before each release.
 - [ ] `REMOTE_BASE_URL` points at the real carrier or helpdesk service (HTTPS), never the mock.
@@ -71,7 +71,7 @@ which limit was hit, never the address, user or email.
 ## Audit log integrity: what the hash chain does and does not prove
 
 - **Detects:** edited rows, deleted or reordered rows, and rows forged by someone who has the
-  database but not the key (`AUDIT_HMAC_KEY`, or the JWT secret if unset).
+  database but not the key (`AUDIT_HMAC_KEY`; see **Audit HMAC key** below).
 - **Does not detect on its own:** removal of the newest rows. Compare against a head recorded
   outside the server (the "anchor" field on the Audit page) to catch that.
 - **Does not protect against** an attacker who has both the database and the key (for
@@ -84,4 +84,19 @@ which limit was hit, never the address, user or email.
   audit rows (foreign-key rule) and would show up as tampering.
 - Rotating the key: verify first and record the head, then rotate. Older rows will no longer
   verify under the new key. A key-versioned chain is possible future work.
+
+## Audit HMAC key
+
+`AUDIT_HMAC_KEY` signs the audit hash chain and the keyed hashes of login source addresses.
+If it is unset, the app falls back to `JWT_SECRET_KEY`. **The fallback is for local
+development only. Production must set its own `AUDIT_HMAC_KEY`**, because:
+
+- **Rotation.** Rotating the JWT secret (for example after a suspected leak) would otherwise
+  make every existing audit row fail verification and reset all known login sources.
+- **Separation.** One leaked secret should not allow both forging sessions and rewriting the
+  audit trail.
+- **Storage.** The audit key can be kept and backed up apart from the token secret.
+
+Generate it with `python -c "import secrets; print(secrets.token_urlsafe(48))"`. Set it
+before the first production start. Changing it later has the rotation effects above.
 

@@ -98,11 +98,11 @@ regression test in `backend/tests/test_security_hardening.py` (or `test_offline_
   - **Lockout (mitigated).** An attacker can no longer lock the owner out from their own address. Remaining: during protected mode (after 20 failures from many addresses), the owner cannot sign in from a **new** address for 15 minutes. There is no self-service unlock (e.g. an email link) yet.
 - **Registration reveals whether an email exists** (409). This is a documented trade-off; a real store would verify by email.
 - **Prompt-injection detection is pattern-based.** It cannot catch paraphrases, other languages or new encodings. The design does not rely on it: tools enforce permissions in code, money decisions are deterministic, and the output guard blocks foreign order numbers and secrets. A successful injection can change wording only.
-- **Audit log tamper evidence has limits:** an attacker with both the database and the key can rewrite the chain; removing the newest rows needs an external anchor to detect; there is a short unsealed window. Keep restrictive permissions on `data/` and `.env`, plus off-host backups (SECURITY.md).
+- **Audit log tamper evidence has limits:** an attacker with both the database and the key can rewrite the chain (production must use a separate `AUDIT_HMAC_KEY`, not the JWT-secret fallback, so one leaked secret does not give both); removing the newest rows needs an external anchor to detect; there is a short unsealed window. Keep restrictive permissions on `data/` and `.env`, plus off-host backups (SECURITY.md).
 - **No encryption at rest.** The SQLite file holds personal data; use full-disk encryption (BitLocker) on the host.
 - **Validation errors (422) echo submitted values to the same client**, for example a too-short password at registration. Nothing goes to other users or to logs.
 - **The mock's production guard reads the process environment**, not `.env`.
-- **Dependencies:** see §7. Two packages carry advisories that do not apply to how they are used here. No package was upgraded.
+- **Dependencies:** see §7. chromadb carries four advisories that do not apply to how it is used here (no fix version yet). setuptools was upgraded to 84.2.1 by approval, which cleared its advisories; nothing else was upgraded.
 - **HTTPS, HSTS and `frame-ancestors`** must come from the hosting server (Phase 11). The dev servers use HTTP on localhost.
 
 ## 7. Dependency audit (2026-12-04)
@@ -113,6 +113,6 @@ regression test in `backend/tests/test_security_hardening.py` (or `test_offline_
 | Package | Advisories | Applies here? | Action |
 |---|---|---|---|
 | chromadb 1.5.9 | CVE-2026-45829, CVE-2026-45830, CVE-2026-45831, CVE-2026-45833 | **No.** All four are in Chroma's HTTP server (`/api/v2` endpoints and its RBAC authorization provider), including remote code execution through `trust_remote_code` embedding functions. This project only uses the embedded `PersistentClient` with its own ONNX embedder. No Chroma server runs, no Chroma auth provider is configured, and `trust_remote_code` is never used. | No fixed version exists yet. Re-check on each release. Never run `chroma run` / the Chroma server with this data. |
-| setuptools 65.5.0 | CVE-2022-40897, CVE-2024-6345, CVE-2025-47273, CVE-2026-59890, GHSA-xmj3-9gf7-h52w | **Not at runtime.** It is the copy bundled with the Python 3.11 venv. The app never imports it; the issues are in packaging-time code (`package_index` downloads, wheel-to-egg install, sdist manifests). Risk exists only when building or installing untrusted packages. | Upgrade to ≥ 84.1.0 recommended (needs approval: dev-tooling change). |
+| setuptools 65.5.0 | CVE-2022-40897, CVE-2024-6345, CVE-2025-47273, CVE-2026-59890, GHSA-xmj3-9gf7-h52w | **Not at runtime.** It is the copy bundled with the Python 3.11 venv. The app never imports it; the issues are in packaging-time code (`package_index` downloads, wheel-to-egg install, sdist manifests). Risk exists only when building or installing untrusted packages. | **Resolved:** upgraded to 84.2.1 (approved; pinned in `requirements-dev.txt`). A re-run of `pip-audit` no longer reports it. |
 | frontend (npm) | none | — | — |
 
