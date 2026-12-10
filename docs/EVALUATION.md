@@ -436,6 +436,46 @@ compared with the remediation finals):
   just as slow (median turn 140 ms against 138 ms for the new code), so the machine caused it,
   not the code. The same-conditions latency table above remains the reference.
 
+## Cloud providers and RAGAS (2026-12)
+
+Two additions to the harness. Neither changes how cases are scored.
+
+**Any provider.** `run_eval.py --provider anthropic|openai [--model ID]` runs the same 178
+cases with a cloud model behind the same `ModelProvider` interface. Each case now records
+the model calls it made, their tokens and their API cost. `compare_providers.py` puts several
+runs side by side: pass rate by category, answer and escalation metrics, latency, and cost
+per 1,000 turns. See [PROVIDERS.md](PROVIDERS.md).
+
+**RAGAS.** Each policy answer now records the question and the chunks it was built from.
+`evaluation/ragas/score_ragas.py` scores those answers with two reference-free RAGAS metrics:
+
+- **faithfulness:** the share of the answer's claims that the retrieved chunks support,
+  judged claim by claim by a judge model;
+- **context precision** (`ContextPrecisionWithoutReference`): whether the chunks ranked
+  first were the ones the answer needed.
+
+These address the "keyword checks" limitation below. The suite's own checks are
+deterministic (the right document is cited, every number appears in the sources, required
+phrases are present). RAGAS adds a semantic judgement on top. It's a model's judgement, so
+it runs separately and doesn't affect any pass/fail result. Compare runs only when the same
+judge scored them. By default only model-worded answers (`generated`) are scored. Quoted
+sources (`extractive`) are faithful by construction.
+
+RAGAS runs in its own environment, because its dependencies (langchain, datasets,
+instructor) conflict with the app's pins. It reads result files and never imports the app:
+
+```
+python -m venv evaluation\ragas\.venv
+evaluation\ragas\.venv\Scripts\python -m pip install -r evaluation\ragas\requirements.txt
+evaluation\ragas\.venv\Scripts\python evaluation\ragas\score_ragas.py <result.json> --dry-run
+evaluation\ragas\.venv\Scripts\python evaluation\ragas\score_ragas.py <result.json>
+```
+
+The default judge is `claude-opus-5-5` (`--judge-provider`/`--judge-model` to change it).
+`--judge-provider ollama` is free but isn't a reliable judge: in a smoke test, `qwen3:1.7b`
+ran out of output tokens on one of two answers. Result files written before this change
+don't contain the chunks. Re-run `run_eval.py` to score them.
+
 ## Limitations
 
 - **Size.** 178 cases measure behaviour on this store's eight documents and twelve products.
