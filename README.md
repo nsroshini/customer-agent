@@ -6,8 +6,10 @@ documents with citations, looks up a customer's orders, works out return and ref
 eligibility, and hands difficult or risky conversations to people as tickets. When the
 internet, the remote helpdesk or even the language model is unavailable, it keeps working.
 
-- **Local and free.** Qwen3 1.7B on Ollama, an ONNX embedding model, ChromaDB and SQLite. No
-  paid API, and no data leaves the machine.
+- **Local and free by default.** Qwen3 1.7B on Ollama, an ONNX embedding model, ChromaDB and
+  SQLite. No paid API, and no data leaves the machine. A setting switches the model to Claude
+  or OpenAI instead, and the same evaluation compares quality, latency and cost
+  ([providers](docs/PROVIDERS.md)).
 - **The model doesn't make decisions.** Money and account decisions (refund eligibility,
   returns, priorities, who can see what) are made in Python code. The model only words
   answers that are grounded in the documents, and every number in an answer is checked
@@ -16,7 +18,12 @@ internet, the remote helpdesk or even the language model is unavailable, it keep
   on the server, and prompt injection is screened at the input, at document upload and at
   retrieval. The audit log is tamper-evident. See the [threat model](docs/THREAT_MODEL.md).
 - **Measured.** A 178-case evaluation and a 45-case held-out set, each run with the model on
-  and off. Results, including the failures, are in [docs/EVALUATION.md](docs/EVALUATION.md).
+  and off, plus RAGAS faithfulness and context-precision scoring. Results, including the
+  failures, are in [docs/EVALUATION.md](docs/EVALUATION.md).
+- **Runs anywhere.** Docker Compose for the whole stack, a script for a public demo on Azure
+  Container Apps ([deployment](docs/DEPLOYMENT.md)), optional Langfuse tracing
+  ([observability](docs/OBSERVABILITY.md)), and the support tools as an MCP server for other
+  agents ([MCP](docs/MCP.md)).
 
 ![Customer chat](docs/screenshots/02-customer-chat.png)
 
@@ -83,6 +90,14 @@ flowchart LR
   "live" or "cached as of …".
 
 More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Quickstart with Docker
+
+```powershell
+copy .env.example .env        # set JWT_SECRET_KEY and SEED_DEMO_PASSWORD (12+ characters)
+docker compose up -d --build  # app, ChromaDB, Ollama (pulls qwen3:1.7b), mock remote services
+# open http://localhost:8000 and sign in with a demo account (docs/DEMO.md)
+```
 
 ## Quickstart (Windows)
 
