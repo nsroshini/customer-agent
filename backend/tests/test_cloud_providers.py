@@ -253,3 +253,65 @@ def test_price_overrides_and_unknown_models() -> None:
     assert price_for("unknown-model") is None
     assert cost_usd(None, 10, 10) is None
     assert price_for("unknown", input_override=1.0, output_override=3.0) == (1.0, 3.0)
+
+
+# ---------------------------------------------------------------- OpenAI-compatible (free servers)
+
+
+def chat_completion_reply(text: str, *, finish: str = "stop") -> dict:
+    return {
+        "id": "chatcmpl-test",
+        "object": "chat.completion",
+        "created": 0,
+        "model": "qwen3:4b",
+        "choices": [
+            {
+                "index": 0,
+                "message": {"role": "assistant", "content": text},
+                "finish_reason": finish,
+            }
+        ],
+        "usage": {"prompt_tokens": 300, "completion_tokens": 40, "total_tokens": 340},
+    }
+
+
+def make_compatible(handler) -> OpenAIProvider:
+    return OpenAIProvider(
+        model="qwen3:4b",
+        api_key=None,
+        timeout_seconds=5,
+        min_output_tokens=1024,
+        reasoning_effort=None,
+        prices=(0.0, 0.0),
+        base_url="http://127.0.0.1:11434/v1",
+        http_client=httpx2.Client(transport=httpx2.MockTransport(handler)),
+    )
+
+
+def test_compatible_server_uses_chat_completions() -> None:
+    seen: dict = {}
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        seen["path"] = request.url.path
+        seen["body"] = json.loads(request.content)
+        seen["auth"] = request.headers.get("authorization")
+        return httpx2.Response(200, json=chat_completion_reply('{"intent": "order_status"}'))
+
+    guess, result = make_compatible(handler).structured(MSGS, Guess, max_tokens=30)
+    body = seen["body"]
+    assert seen["path"] == "/v1/chat/completions"
+    assert seen["auth"] == "Bearer not-needed"  # keyless local server
+    assert body["messages"][0] == {"role": "system", "content": "Be brief."}
+    assert body["response_format"]["type"] == "json_schema"
+    assert body["max_tokens"] == 1024
+    assert guess.intent == "order_status"
+    assert result.cost_usd == 0.0
+    assert result.provider == "openai-compatible"
+
+
+def test_compatible_server_truncation_is_an_error() -> None:
+    provider = make_compatible(
+        lambda _r: httpx2.Response(200, json=chat_completion_reply("partial", finish="length"))
+    )
+    with pytest.raises(LLMResponseError):
+        provider.chat(MSGS)

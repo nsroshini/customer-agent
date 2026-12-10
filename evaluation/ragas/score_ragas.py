@@ -18,8 +18,9 @@ Runs in its own environment (see requirements.txt next to this file):
     evaluation\\ragas\\.venv\\Scripts\\python evaluation\\ragas\\score_ragas.py <result.json> --dry-run
     evaluation\\ragas\\.venv\\Scripts\\python evaluation\\ragas\\score_ragas.py <result.json>
 
-The judge is billed per token (except --judge-provider ollama). Run --dry-run first: it
-counts the samples and makes no calls.
+The default judge is free and local: qwen3:4b through Ollama (`ollama pull qwen3:4b`).
+--judge-base-url points at any other OpenAI-compatible server. --judge-provider anthropic or
+openai uses a paid API. --dry-run counts the judge calls and makes none.
 """
 
 from __future__ import annotations
@@ -78,7 +79,7 @@ def samples(
     return out
 
 
-def make_judge(provider: str, model: str, max_tokens: int) -> Any:
+def make_judge(provider: str, model: str, max_tokens: int, base_url: str | None = None) -> Any:
     from ragas.llms import llm_factory
 
     if provider == "anthropic":
@@ -91,8 +92,10 @@ def make_judge(provider: str, model: str, max_tokens: int) -> Any:
         )
     from openai import AsyncOpenAI
 
-    if provider == "ollama":  # free and local, but a small model is a weak judge
-        client = AsyncOpenAI(base_url="http://127.0.0.1:11434/v1", api_key="ollama")
+    if provider == "ollama":  # free and local (the default)
+        client = AsyncOpenAI(base_url=base_url or "http://127.0.0.1:11434/v1", api_key="ollama")
+    elif base_url:  # any OpenAI-compatible server, e.g. a hosted free tier
+        client = AsyncOpenAI(base_url=base_url, api_key=os.environ.get("JUDGE_API_KEY") or "none")
     else:
         client = AsyncOpenAI()
     return llm_factory(model, provider="openai", client=client, max_tokens=max_tokens)
@@ -163,10 +166,12 @@ def main() -> int:
         default="generated",
         help="answer modes to score: generated (model-worded), extractive (quoted source)",
     )
+    ap.add_argument("--judge-provider", choices=["ollama", "openai", "anthropic"], default="ollama")
+    ap.add_argument("--judge-model", default="qwen3:4b")
     ap.add_argument(
-        "--judge-provider", choices=["anthropic", "openai", "ollama"], default="anthropic"
+        "--judge-base-url",
+        help="OpenAI-compatible endpoint for the judge (key in JUDGE_API_KEY if it needs one)",
     )
-    ap.add_argument("--judge-model", default="claude-opus-5-5")
     ap.add_argument("--judge-max-tokens", type=int, default=8192)
     ap.add_argument("--concurrency", type=int, default=4)
     ap.add_argument("--limit", type=int, default=0, help="score only the first N samples")
@@ -200,7 +205,9 @@ def main() -> int:
         return 0
 
     load_env_keys()
-    judge = make_judge(args.judge_provider, args.judge_model, args.judge_max_tokens)
+    judge = make_judge(
+        args.judge_provider, args.judge_model, args.judge_max_tokens, args.judge_base_url
+    )
     t0 = time.perf_counter()
     asyncio.run(score_all(items, judge, args.concurrency))
     report = {

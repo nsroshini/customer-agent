@@ -471,9 +471,12 @@ evaluation\ragas\.venv\Scripts\python evaluation\ragas\score_ragas.py <result.js
 evaluation\ragas\.venv\Scripts\python evaluation\ragas\score_ragas.py <result.json>
 ```
 
-The default judge is `claude-opus-5-5` (`--judge-provider`/`--judge-model` to change it).
-`--judge-provider ollama` is free but isn't a reliable judge: in a smoke test, `qwen3:1.7b`
-ran out of output tokens on one of two answers. Result files written before this change
+The default judge is `qwen3:4b` through the local Ollama server, so scoring is free. A
+judge should be stronger than the model it grades. That's why the default isn't the app's own
+`qwen3:1.7b`, which also ran out of output tokens on one of two answers in a smoke test.
+`--judge-base-url` points the judge at any OpenAI-compatible server (key from
+`JUDGE_API_KEY`, if it needs one). `--judge-provider anthropic` or `openai` uses a paid API.
+A 4B local judge is still weak, so read the scores as a rough signal. Result files written before this change
 don't contain the chunks. Re-run `run_eval.py` to score them.
 
 ## Limitations

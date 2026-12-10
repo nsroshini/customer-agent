@@ -6,9 +6,12 @@
 #
 # The first start pulls qwen3:1.7b (1.4 GB) into the ollama volume. Until it's there, the
 # assistant still answers using rules and quoted documents (as when the model is down).
-# Optional profiles: `--profile mcp` adds the MCP server on :8200 (docs/MCP.md).
-# Using a cloud model instead: set LLM_PROVIDER and its key in .env (docs/PROVIDERS.md);
-# the ollama services can then be stopped.
+# Optional profiles:
+#   --profile mcp      the MCP server on :8200 (docs/MCP.md)
+#   --profile tunnel   a free public https://*.trycloudflare.com link to this machine
+#                      (no account; scripts/start_public_demo.ps1 prints the link)
+# GPU: COMPOSE_OLLAMA_URL=http://host.docker.internal:11434 uses the Ollama installed on the
+# host (and its GPU) instead of the CPU-only ollama container.
 
 name: support-agent
 
@@ -16,11 +19,14 @@ x-app-env: &app-env
   # Container addresses override whatever .env says for local (non-Docker) runs.
   CHROMA_HOST: chroma
   CHROMA_PORT: "8000"
-  OLLAMA_BASE_URL: http://ollama:11434
+  OLLAMA_BASE_URL: ${COMPOSE_OLLAMA_URL:-http://ollama:11434}
   REMOTE_BASE_URL: http://mock-remote:8100
   DATABASE_URL: sqlite:////app/data/app.db
   CORS_ORIGINS: "[]"          # the web app is served from the same origin
   SERVE_FRONTEND: "true"
+  # Only the tunnel container (fixed address below) may set the client IP via
+  # X-Forwarded-For; rate limits and login lockout depend on it (SECURITY.md).
+  FORWARDED_ALLOW_IPS: 172.30.0.10
 
 services:
   app:
@@ -97,6 +103,20 @@ services:
       retries: 3
     restart: unless-stopped
 
+  tunnel:
+    profiles: ["tunnel"]
+    image: cloudflare/cloudflared:2026.12.0
+    # A Cloudflare "quick tunnel": free, no account, random URL that changes on every start.
+    # It reaches the app over the compose network; nothing else is exposed.
+    command: ["tunnel", "--no-autoupdate", "--url", "http://app:8000"]
+    networks:
+      default:
+        ipv4_address: 172.30.0.10
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+
   mcp:
     profiles: ["mcp"]
     image: support-agent:latest
@@ -118,6 +138,12 @@ services:
       timeout: 5s
       retries: 3
     restart: unless-stopped
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
 
 volumes:
   app-data:
