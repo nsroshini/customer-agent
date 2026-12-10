@@ -92,7 +92,17 @@ class Settings(BaseSettings):
     llm_price_input_per_mtok: float | None = Field(default=None, ge=0)
     llm_price_output_per_mtok: float | None = Field(default=None, ge=0)
 
+    # --- Observability: Langfuse tracing (off unless both keys are set; docs/OBSERVABILITY.md) ---
+    langfuse_public_key: SecretStr | None = None
+    langfuse_secret_key: SecretStr | None = None
+    langfuse_host: str = "http://localhost:3000"
+    # Send message text, prompts and model output to Langfuse. Only for an instance you control.
+    langfuse_capture_content: bool = False
+    langfuse_sample_rate: float = Field(default=1.0, ge=0.0, le=1.0)
+
     @field_validator(
+        "langfuse_public_key",
+        "langfuse_secret_key",
         "anthropic_effort",
         "openai_reasoning_effort",
         "openai_model",

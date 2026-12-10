@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 
 from app.models import User
 from app.models.types import RoleName, utcnow
+from app.observability import get_tracer
 from app.security import audit
 
 if TYPE_CHECKING:
@@ -82,6 +83,18 @@ def _validation_summary(exc: ValidationError) -> list[dict[str, str]]:
 
 
 def execute_tool(tools: dict[str, Tool], name: str, raw_args: Any, ctx: ToolContext) -> ToolResult:
+    tracer = get_tracer()
+    label = name if isinstance(name, str) and name in tools else "unknown"
+    with tracer.span(f"tool.{label}", as_type="tool") as span:
+        result = _execute_tool(tools, name, raw_args, ctx)
+        span.update(
+            metadata={"ok": result.ok, "error_code": result.error_code},
+            output=tracer.content(result.data),
+        )
+        return result
+
+
+def _execute_tool(tools: dict[str, Tool], name: str, raw_args: Any, ctx: ToolContext) -> ToolResult:
     tool = tools.get(name) if isinstance(name, str) else None
     audit_name = f"tool.{name}" if tool else "tool.unknown"
 

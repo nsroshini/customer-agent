@@ -19,6 +19,7 @@ from app.agent.replies import SAFE_FALLBACK_ERROR
 from app.integrations.remote import RemoteServices
 from app.models import Conversation, Message, User
 from app.models.types import MessageSender, utcnow
+from app.observability import get_tracer
 from app.security import audit
 
 logger = logging.getLogger(__name__)
@@ -78,6 +79,34 @@ def handle_message(
     message: str,
     conversation_id: int | None = None,
     remote: RemoteServices | None = None,
+) -> ChatOutcome:
+    tracer = get_tracer()
+    with tracer.span("chat.turn", as_type="agent", input=tracer.content(message)) as span:
+        outcome = _handle_message(db, user, agent, message, conversation_id, remote)
+        span.update(
+            output=tracer.content(outcome.reply),
+            metadata={
+                "conversation_id": outcome.conversation_id,
+                "role": user.role_name.value,
+                "intent": outcome.intent,
+                "intent_source": outcome.intent_source,
+                "risk": outcome.risk_level,
+                "escalated": outcome.escalated,
+                "tools": outcome.tools,
+                "sources": [s.get("source") for s in outcome.sources if isinstance(s, dict)],
+                "latency_ms": outcome.latency_ms,
+            },
+        )
+        return outcome
+
+
+def _handle_message(
+    db: Session,
+    user: User,
+    agent: SupportAgent,
+    message: str,
+    conversation_id: int | None,
+    remote: RemoteServices | None,
 ) -> ChatOutcome:
     started = time.perf_counter()
     if conversation_id is not None:

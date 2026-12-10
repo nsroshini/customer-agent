@@ -15,3 +15,7 @@ python-multipart==0.0.34 # form/file uploads (admin KB upload)
 # Cloud model providers (used only when LLM_PROVIDER=anthropic / openai; imported lazily)
 anthropic==2.19.0
 openai==3.66.0
+# Observability (used only when LANGFUSE_PUBLIC_KEY/SECRET_KEY are set; imported lazily)
+langfuse==5.3.0
+# Langfuse needs OpenTelemetry 1.46; chromadb's gRPC exporter must match it.
+opentelemetry-exporter-otlp-proto-grpc==1.46.1
