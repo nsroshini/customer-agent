@@ -177,14 +177,14 @@ How it differs from running on the host:
 
 ## 6. A free public demo link
 
-`scripts/start_public_demo.ps1` runs the stack from section 5 on this machine and opens a
+`scripts/run_local.ps1 -Public` (or its alias `scripts/start_public_demo.ps1`) runs the stack from section 5 on this machine and opens a
 [Cloudflare quick tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/).
 You get a public `https://<random>.trycloudflare.com` link. It needs no account and no card,
 and costs nothing.
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\start_public_demo.ps1         # prints the link
-powershell -ExecutionPolicy Bypass -File scripts\start_public_demo.ps1 -Stop   # link stops working
+powershell -ExecutionPolicy Bypass -File scripts\run_local.ps1 -Public   # prints the link
+powershell -ExecutionPolicy Bypass -File scripts\run_local.ps1 -Stop     # link stops working
 ```
 
 - **The model runs on your machine.** If Ollama is running on the host, the app uses it

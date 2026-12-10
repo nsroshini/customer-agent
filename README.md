@@ -6,6 +6,17 @@ documents with citations, looks up a customer's orders, works out return and ref
 eligibility, and hands difficult or risky conversations to people as tickets. When the
 internet, the remote helpdesk or even the language model is unavailable, it keeps working.
 
+[![Support Desk, a 23-second demo: a prompt-injection attempt, a cited policy answer, a fraud handoff and the evaluation results](docs/media/demo.jpg)](docs/media/demo.mp4)
+
+*Click the image to watch the 23-second demo (`docs/media/demo.mp4`, with sound).*
+
+**Run it with one command** (Windows, Docker Desktop; free):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\run_local.ps1           # http://localhost:8000
+powershell -ExecutionPolicy Bypass -File scripts\run_local.ps1 -Public   # plus a public link to share
+```
+
 - **Local and free by default.** Qwen3 1.7B on Ollama, an ONNX embedding model, ChromaDB and
   SQLite. No paid API, and no data leaves the machine. A setting switches the model to Claude
   or OpenAI instead, and the same evaluation compares quality, latency and cost
@@ -92,13 +103,34 @@ flowchart LR
 
 More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-## Quickstart with Docker
+## Quickstart: one command (Docker)
 
 ```powershell
-copy .env.example .env        # set JWT_SECRET_KEY and SEED_DEMO_PASSWORD (12+ characters)
-docker compose up -d --build  # app, ChromaDB, Ollama (pulls qwen3:1.7b), mock remote services
-# open http://localhost:8000 and sign in with a demo account (docs/DEMO.md)
+powershell -ExecutionPolicy Bypass -File scripts\run_local.ps1
 ```
+
+The script does all of the setup:
+
+- On first run, it creates `.env` from `.env.example` and fills in random values for
+  `JWT_SECRET_KEY` and `SEED_DEMO_PASSWORD`. It prints the demo password once. Values you've
+  already set are never changed.
+- If Ollama is already running on this machine, the app uses it and its GPU. Otherwise the
+  script starts the CPU-only Ollama container, which downloads `qwen3:1.7b` on first run.
+- It builds and starts the app, ChromaDB and the mock carrier and helpdesk, waits until the
+  app is healthy, then opens http://localhost:8000.
+
+Sign in as `alice@example.com` (customer), `agent@example.com` (support agent) or
+`admin@example.com` (admin). They all use the demo password, and all the data is synthetic
+([docs/DEMO.md](docs/DEMO.md) has a 10-minute walkthrough). To stop the stack, add `-Stop`.
+
+**Live public link, for free.** Add `-Public` to get a `https://<random>.trycloudflare.com`
+link through a Cloudflare quick tunnel, with no account or card needed. The link works while
+your machine and the stack are running, and it changes on every start. Anyone with the link
+and the demo password can use the assistant, so share both only with people you invite. See
+[DEPLOYMENT.md](docs/DEPLOYMENT.md#6-a-free-public-demo-link) for how it's secured.
+
+On macOS or Linux, run the same stack by hand: `cp .env.example .env`, set the two secrets,
+then `docker compose up -d --build`.
 
 ## Quickstart (Windows)
 
