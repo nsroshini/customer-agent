@@ -57,7 +57,8 @@ class Settings(BaseSettings):
     seed_demo_password: SecretStr | None = None
 
     # --- Local language model ---
-    llm_provider: str = Field(default="ollama", pattern="^(ollama)$")
+    # ollama = local (default; nothing leaves the machine). anthropic / openai = cloud APIs.
+    llm_provider: str = Field(default="ollama", pattern="^(ollama|anthropic|openai)$")
     ollama_base_url: str = "http://127.0.0.1:11434"
     llm_model: str = "qwen3:1.7b"
     llm_timeout_seconds: float = Field(default=90.0, gt=0, le=600)
@@ -68,6 +69,40 @@ class Settings(BaseSettings):
     llm_keep_alive: str = "10m"
     # Force CPU-only inference (num_gpu=0), e.g. if GPU offload misbehaves.
     llm_force_cpu: bool = False
+
+    # --- Cloud model APIs (LLM_PROVIDER=anthropic or openai; see docs/PROVIDERS.md) ---
+    # Keys are optional here: when unset, each SDK looks in the process environment (and the
+    # Anthropic SDK also in an `ant auth login` profile).
+    anthropic_api_key: SecretStr | None = None
+    anthropic_model: str = "claude-opus-5-5"
+    # Thinking depth on current Claude models. Empty = the model's default.
+    anthropic_effort: str | None = Field(default="low", pattern="^(low|medium|high|xhigh|max)?$")
+    # Retry a safety-declined request on another model inside the same call (supported models).
+    anthropic_refusal_fallback: bool = True
+    openai_api_key: SecretStr | None = None
+    # No default: name the model you want to compare (e.g. OPENAI_MODEL=<model id>).
+    openai_model: str | None = None
+    openai_reasoning_effort: str | None = Field(
+        default=None, pattern="^(minimal|low|medium|high)?$"
+    )
+    # Reasoning models spend output tokens before the visible answer; this is the smallest
+    # output budget a cloud call gets, whatever the call site asks for.
+    llm_cloud_min_output_tokens: int = Field(default=4096, ge=256, le=64000)
+    # Override the built-in price table (USD per million tokens), e.g. for OpenAI models.
+    llm_price_input_per_mtok: float | None = Field(default=None, ge=0)
+    llm_price_output_per_mtok: float | None = Field(default=None, ge=0)
+
+    @field_validator(
+        "anthropic_effort",
+        "openai_reasoning_effort",
+        "openai_model",
+        "anthropic_api_key",
+        "openai_api_key",
+        mode="before",
+    )
+    @classmethod
+    def _blank_optional(cls, value: object) -> object:
+        return None if isinstance(value, str) and not value.strip() else value
 
     # --- Retrieval-augmented generation (knowledge base) ---
     kb_docs_dir: Path = REPO_ROOT / "data" / "sample_documents"

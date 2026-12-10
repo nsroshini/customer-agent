@@ -175,4 +175,6 @@ class OllamaProvider(ModelProvider):
             total_ms=int(data.get("total_duration", 0)) / _NS_PER_MS,
             load_ms=int(data.get("load_duration", 0)) / _NS_PER_MS,
             tokens_per_second=(eval_count / (eval_ns / 1e9)) if eval_ns else None,
+            cost_usd=0.0,  # local model: no API charge
+            provider="ollama",
         )

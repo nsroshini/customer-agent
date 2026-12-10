@@ -29,6 +29,9 @@ class ChatResult:
     total_ms: float = 0.0
     load_ms: float = 0.0
     tokens_per_second: float | None = None
+    # API charge for this call in USD; 0.0 for a local model, None when the price is unknown.
+    cost_usd: float | None = None
+    provider: str = ""
 
 
 @dataclass(frozen=True)

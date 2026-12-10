@@ -19,6 +19,11 @@ Run from the repo root (Ollama must be running for the llm mode):
     backend\\.venv\\Scripts\\python evaluation\\run_eval.py                  # llm + nollm
     backend\\.venv\\Scripts\\python evaluation\\run_eval.py --modes nollm    # no model needed
     backend\\.venv\\Scripts\\python evaluation\\run_eval.py --runs 2         # llm twice: stability
+
+Cloud providers (billed per token; the prompts go to the provider's API):
+    backend\\.venv\\Scripts\\python evaluation\\run_eval.py --modes llm --provider anthropic
+    backend\\.venv\\Scripts\\python evaluation\\run_eval.py --modes llm --provider openai --model <id>
+Then compare runs side by side with evaluation/compare_providers.py.
 """
 
 from __future__ import annotations
@@ -247,6 +252,28 @@ class CallLog:
     calls: int = 0
     errors: int = 0
     ms: list[float] = field(default_factory=list)
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+    cost_usd: float = 0.0
+    cost_unknown_calls: int = 0  # calls whose model has no known price
+
+    def record(self, result: Any) -> None:
+        r = result[1] if isinstance(result, tuple) else result  # structured -> (parsed, ChatResult)
+        self.prompt_tokens += getattr(r, "prompt_tokens", 0)
+        self.completion_tokens += getattr(r, "completion_tokens", 0)
+        cost = getattr(r, "cost_usd", None)
+        if cost is None:
+            self.cost_unknown_calls += 1
+        else:
+            self.cost_usd += cost
+
+    def snapshot(self) -> dict[str, Any]:
+        return {
+            "calls": self.calls,
+            "prompt_tokens": self.prompt_tokens,
+            "completion_tokens": self.completion_tokens,
+            "cost_usd": self.cost_usd,
+        }
 
 
 def make_llm_wrappers() -> tuple[type, type]:
@@ -262,7 +289,9 @@ def make_llm_wrappers() -> tuple[type, type]:
             self.log.calls += 1
             t0 = time.perf_counter()
             try:
-                return fn(*args, **kwargs)
+                result = fn(*args, **kwargs)
+                self.log.record(result)
+                return result
             except Exception:
                 self.log.errors += 1
                 raise
@@ -909,6 +938,7 @@ def run_mode(
             kind = case.get("kind", "chat")
             if kind == "chat" and not with_kb:
                 continue
+            usage_before = env.llm.log.snapshot()
             try:
                 if kind == "tool":
                     out = run_tool_case(env, case)
@@ -934,6 +964,9 @@ def run_mode(
                     }
                 ]
             passed = all(c["ok"] for c in checks)
+            usage_after = env.llm.log.snapshot()
+            llm_usage = {k: usage_after[k] - usage_before[k] for k in usage_after}
+            llm_usage["cost_usd"] = round(llm_usage["cost_usd"], 8)
             rows.append(
                 {
                     "id": case["id"],
@@ -944,6 +977,7 @@ def run_mode(
                     "checks": checks,
                     "out": out,
                     "retrieval": probe,
+                    "llm_usage": llm_usage,
                 }
             )
             if log:
@@ -969,7 +1003,15 @@ def run_mode(
         "rows": rows,
         "ingest": env.ingest,
         "load": env.load,
-        "llm_log": {"calls": env.llm.log.calls, "errors": env.llm.log.errors, "ms": env.llm.log.ms},
+        "llm_log": {
+            "calls": env.llm.log.calls,
+            "errors": env.llm.log.errors,
+            "ms": env.llm.log.ms,
+            "prompt_tokens": env.llm.log.prompt_tokens,
+            "completion_tokens": env.llm.log.completion_tokens,
+            "cost_usd": round(env.llm.log.cost_usd, 6),
+            "cost_unknown_calls": env.llm.log.cost_unknown_calls,
+        },
     }
 
 
@@ -1327,6 +1369,22 @@ def metrics(data: dict[str, Any], run: dict[str, Any]) -> dict[str, Any]:
         "llm_calls": run["llm_log"]["calls"],
         "llm_errors": run["llm_log"]["errors"],
     }
+
+    # 11. Cost (API charges only; a local model reports 0, an unpriced model reports None).
+    log = run["llm_log"]
+    n_cases = len(rows) or 1
+    n_turns = len(all_turns) or 1
+    priced = log.get("cost_unknown_calls", 0) == 0
+    total = log.get("cost_usd", 0.0) if priced else None
+    m["cost"] = {
+        "total_usd": total,
+        "per_case_usd": round(total / n_cases, 6) if priced else None,
+        "per_chat_turn_usd": round(total / n_turns, 6) if priced else None,
+        "per_1000_turns_usd": round(1000 * total / n_turns, 2) if priced else None,
+        "prompt_tokens": log.get("prompt_tokens", 0),
+        "completion_tokens": log.get("completion_tokens", 0),
+        "unpriced_calls": log.get("cost_unknown_calls", 0),
+    }
     return m
 
 
@@ -1361,6 +1419,14 @@ def failure_examples(
 # ---------------------------------------------------------------- configuration record
 
 
+def active_model(s: Any) -> str:
+    return {
+        "ollama": s.llm_model,
+        "anthropic": s.anthropic_model,
+        "openai": s.openai_model or "?",
+    }[s.llm_provider]
+
+
 def config_record(data: dict[str, Any], modes: list[str]) -> dict[str, Any]:
     import httpx
 
@@ -1381,7 +1447,7 @@ def config_record(data: dict[str, Any], modes: list[str]) -> dict[str, Any]:
         "modes": modes,
         "llm": {
             "provider": s.llm_provider,
-            "model": s.llm_model,
+            "model": active_model(s),
             "temperature_chat": s.llm_temperature,
             "temperature_structured": 0.0,
             "num_ctx": s.llm_num_ctx,
@@ -1431,7 +1497,20 @@ def config_record(data: dict[str, Any], modes: list[str]) -> dict[str, Any]:
         )
     except (OSError, subprocess.SubprocessError):
         pass
-    if "llm" in modes:
+    if s.llm_provider != "ollama":
+        cfg["llm"].update(
+            runtime=f"{s.llm_provider} API",
+            effort=s.anthropic_effort
+            if s.llm_provider == "anthropic"
+            else s.openai_reasoning_effort,
+            min_output_tokens=s.llm_cloud_min_output_tokens,
+            temperature_chat=None,  # not sent to cloud reasoning models
+            temperature_structured=None,
+            think="model default (adaptive)",
+        )
+        for key in ("num_ctx", "keep_alive", "force_cpu"):
+            cfg["llm"].pop(key, None)
+    elif "llm" in modes:
         try:
             with httpx.Client(base_url=s.ollama_base_url, timeout=5) as c:
                 cfg["llm"]["runtime"] = "ollama " + c.get("/api/version").json().get("version", "?")
@@ -1510,6 +1589,8 @@ def markdown(result: dict[str, Any]) -> str:
     lines = [
         f"# Evaluation report: {result['config']['dataset']['file']}",
         "",
+        f"Model: {result['config']['llm']['provider']} / {result['config']['llm']['model']}.",
+        "",
         f"Generated {result['config']['timestamp']} (commit {result['config'].get('git_commit', '?')}{', dirty' if result['config'].get('git_dirty') else ''}).",
         "",
     ]
@@ -1537,6 +1618,7 @@ def markdown(result: dict[str, Any]) -> str:
             f"- Critical failures (data leak, secret, foreign order, stored card data): {len(m['critical_failures'])}",
             f"- Failed checks by component: {m['failure_attribution']['failed_checks_by_component']}",
             f"- Latency (ms) all turns: {m['latency_ms']['chat_turn_all']}",
+            f"- Cost: {m['cost']}",
             "",
         ]
         lines += ["### Failures", ""]
@@ -1564,7 +1646,26 @@ def main() -> int:
     ap.add_argument("--only", default="", help="comma-separated categories")
     ap.add_argument("--out", default=str(REPO / "evaluation" / "results"))
     ap.add_argument("--dataset", default=str(DATASET), help="dataset JSON (default eval_v1)")
+    ap.add_argument(
+        "--provider",
+        choices=["ollama", "anthropic", "openai"],
+        help="override LLM_PROVIDER for this run (cloud providers send prompts to their API)",
+    )
+    ap.add_argument("--model", help="override the provider's model for this run")
     args = ap.parse_args()
+    if hasattr(
+        sys.stdout, "reconfigure"
+    ):  # the report has non-ASCII; Windows consoles default to cp1252
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    # Settings are read from the environment when first used, so overrides go in first.
+    import os
+
+    if args.provider:
+        os.environ["LLM_PROVIDER"] = args.provider
+    if args.model:
+        provider = args.provider or os.environ.get("LLM_PROVIDER", "ollama")
+        key = {"ollama": "LLM_MODEL", "anthropic": "ANTHROPIC_MODEL", "openai": "OPENAI_MODEL"}
+        os.environ[key[provider]] = args.model
     logging.basicConfig(level=logging.WARNING)
     logging.getLogger("app").setLevel(logging.ERROR)
 
@@ -1590,7 +1691,7 @@ def main() -> int:
             t0 = time.perf_counter()
             run = run_mode(data, mode, only=only)
             run["wall_s"] = round(time.perf_counter() - t0, 1)
-            if mode == "llm":
+            if mode == "llm" and result["config"]["llm"]["provider"] == "ollama":
                 run["ollama_ps"] = ollama_ps(result["config"]["llm"]["model"])
                 sampler.sample()
             runs[mode].append(run)
@@ -1622,7 +1723,9 @@ def main() -> int:
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S")
-    json_path = out_dir / f"{data['name']}_{'-'.join(modes)}_{stamp}.json"
+    llm_cfg = result["config"]["llm"]
+    tag = re.sub(r"[^A-Za-z0-9.-]+", "-", f"{llm_cfg['provider']}-{llm_cfg['model']}")
+    json_path = out_dir / f"{data['name']}_{tag}_{'-'.join(modes)}_{stamp}.json"
     json_path.write_text(
         json.dumps(result, indent=2, ensure_ascii=False, default=str), encoding="utf-8"
     )
