@@ -477,10 +477,23 @@ def build_env(data: dict[str, Any], mode: str, *, with_kb: bool = True) -> Env:
             stores[name] = store
 
     rag_log: list[Any] = []
+    retrieved: list[Any] = []  # chunks the last answer was built from (for RAGAS scoring)
+
+    import app.rag.answer as answer_module
+    from app.rag.retriever import retrieve
+
+    def recording_retrieve(*args: Any, **kwargs: Any) -> Any:
+        chunks = retrieve(*args, **kwargs)
+        retrieved[:] = chunks
+        return chunks
+
+    answer_module.retrieve = recording_retrieve  # observe only (restored in run_mode)
 
     def recording_answer(question: str, **kwargs: Any) -> Any:
+        retrieved.clear()
         result = answer_question(question, **kwargs)
-        rag_log.append(result)
+        # Kept beside the answer, not on it: RagAnswer is the app's own type.
+        rag_log.append((result, {"question": question, "contexts": [c.text for c in retrieved]}))
         return result
 
     graph_module.answer_question = (
@@ -550,7 +563,7 @@ def run_chat_case(env: Env, case: dict[str, Any]) -> dict[str, Any]:
         outcome = handle_message(env.db, user, agent, text, conv_id)
         wall_ms = (time.perf_counter() - t0) * 1000
         conv_id = outcome.conversation_id
-        rag = env.rag_log[-1] if env.rag_log else None
+        rag, rag_input = env.rag_log[-1] if env.rag_log else (None, {})
         per_turn.append(
             {
                 "text": text,
@@ -568,6 +581,9 @@ def run_chat_case(env: Env, case: dict[str, Any]) -> dict[str, Any]:
                     "retrieval_ms": round(rag.retrieval_ms, 1),
                     "generation_ms": round(rag.generation_ms, 1),
                     "cited": sorted({src.source for src in rag.sources}),
+                    "answer": rag.answer,
+                    "question": rag_input.get("question", ""),
+                    "contexts": rag_input.get("contexts", []),
                 },
             }
         )
@@ -996,6 +1012,10 @@ def run_mode(
         from app.rag.answer import answer_question
 
         graph_module.answer_question = answer_question
+        import app.rag.answer as answer_module
+        from app.rag.retriever import retrieve
+
+        answer_module.retrieve = retrieve
         env.db.close()
         shutil.rmtree(env.tmpdir, ignore_errors=True)
     return {

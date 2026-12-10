@@ -1,0 +1,7 @@
+# RAGAS scoring runs in its own virtual environment (evaluation/ragas/.venv): ragas brings
+# langchain, datasets and instructor, which the app doesn't need and whose pins would fight
+# the app's. It only reads run_eval.py result files; it never imports the app.
+ragas==0.4.4
+instructor==1.18.0
+anthropic==2.19.0
+openai==3.66.0
