@@ -66,6 +66,13 @@ def build_provider(s: Settings) -> ModelProvider:
 def get_llm() -> ModelProvider:
     s = get_settings()
     provider = build_provider(s)
+    from app.observability import get_tracer
+
+    tracer = get_tracer()
+    if tracer.enabled:
+        from app.llm.traced import TracedProvider
+
+        provider = TracedProvider(provider, tracer)
     if s.llm_provider != "ollama":
         logger.warning(
             "LLM_PROVIDER=%s: messages that reach the model are sent to a cloud API "

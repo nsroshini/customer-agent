@@ -21,6 +21,7 @@ from pydantic import BaseModel, Field
 
 from app.core.config import Settings, get_settings
 from app.llm import ChatMessage, LLMError, ModelProvider
+from app.observability import get_tracer
 from app.rag.retriever import retrieve
 from app.rag.safety import clean_text, escape_for_prompt, scan_for_injection
 from app.rag.store import KnowledgeStore, RetrievedChunk
@@ -224,9 +225,16 @@ def answer_question(
         return RagAnswer(NOT_FOUND_MESSAGE, "refused", refusal_reason="empty_question")
 
     t0 = time.perf_counter()
-    chunks = retrieve(
-        store, question, k=s.rag_top_k, min_score=s.rag_min_score, margin=s.rag_score_margin
-    )
+    tracer = get_tracer()
+    with tracer.span("rag.retrieve", as_type="retriever", input=tracer.content(question)) as span:
+        chunks = retrieve(
+            store, question, k=s.rag_top_k, min_score=s.rag_min_score, margin=s.rag_score_margin
+        )
+        span.update(
+            metadata={
+                "chunks": [{"id": c.chunk_id, "source": c.source, "score": c.score} for c in chunks]
+            }
+        )
     retrieval_ms = (time.perf_counter() - t0) * 1000
 
     def refuse(reason: str, generation_ms: float = 0.0) -> RagAnswer:

@@ -14,6 +14,7 @@ from app.api import admin, auth, chat, dashboard, health, kb, orders, sync, tick
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.integrations.remote import get_remote_services
+from app.observability import get_tracer
 from app.security.http import BodySizeLimitMiddleware, SecurityHeadersMiddleware
 from app.sync.worker import SyncWorker
 from app.web import mount_frontend
@@ -29,6 +30,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     yield
     if worker is not None:
         worker.stop()
+    get_tracer().flush()  # send buffered traces (no-op when tracing is off)
 
 
 def create_app() -> FastAPI:
