@@ -33,3 +33,6 @@ Thumbs.db
 
 # Evaluation run artifacts (curated results are committed deliberately)
 evaluation/results/tmp/
+
+# Launch-video build output (the final video is in docs/media/)
+brag-output/
