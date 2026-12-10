@@ -82,6 +82,9 @@ class Settings(BaseSettings):
     openai_api_key: SecretStr | None = None
     # No default: name the model you want to compare (e.g. OPENAI_MODEL=<model id>).
     openai_model: str | None = None
+    # Any OpenAI-compatible server (free options: Ollama's http://127.0.0.1:11434/v1, or a
+    # hosted free tier). When set, the chat-completions API is used instead of Responses.
+    openai_base_url: str | None = None
     openai_reasoning_effort: str | None = Field(
         default=None, pattern="^(minimal|low|medium|high)?$"
     )
@@ -107,6 +110,7 @@ class Settings(BaseSettings):
         "anthropic_effort",
         "openai_reasoning_effort",
         "openai_model",
+        "openai_base_url",
         "anthropic_api_key",
         "openai_api_key",
         mode="before",

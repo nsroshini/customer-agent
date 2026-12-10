@@ -1,11 +1,16 @@
-"""OpenAI provider, using the official OpenAI SDK (Responses API).
+"""OpenAI and OpenAI-compatible provider, using the official OpenAI SDK.
+
+Two API styles:
+- "responses" (OpenAI itself): `responses.parse(text_format=...)`.
+- "chat" (any OpenAI-compatible server, chosen automatically when OPENAI_BASE_URL is set):
+  `chat.completions.parse(response_format=...)`. Works with free options such as Ollama's
+  own /v1 endpoint or hosted free tiers that speak this API. See docs/PROVIDERS.md.
 
 Same contract as the other providers. Temperature is not sent (reasoning models reject it);
-`max_output_tokens` gets the same floor as for Claude, because reasoning tokens count
-against it. Structured output uses `responses.parse(text_format=...)`, which constrains the
-reply to the Pydantic schema.
+the output budget gets the same floor as for Claude, because reasoning tokens count against
+it. Structured output is constrained to the Pydantic schema and validated again.
 
-Privacy: this sends prompts to OpenAI. See docs/PROVIDERS.md.
+Privacy: a hosted endpoint receives the prompts. See docs/PROVIDERS.md.
 """
 
 import time
@@ -41,14 +46,23 @@ class OpenAIProvider(ModelProvider):
         min_output_tokens: int,
         reasoning_effort: str | None,
         prices: tuple[float, float] | None,
+        base_url: str | None = None,
+        api_style: str | None = None,  # "responses" | "chat"; default from base_url
         http_client: Any = None,  # an httpx2.Client, injectable for tests
     ) -> None:
         self.model_name = model
         self._min_output = min_output_tokens
         self._effort = reasoning_effort
         self._prices = prices
+        self._style = api_style or ("chat" if base_url else "responses")
+        self._provider_label = "openai" if base_url is None else "openai-compatible"
         self._client = openai.OpenAI(
-            api_key=api_key, timeout=timeout_seconds, max_retries=2, http_client=http_client
+            # Local servers such as Ollama need no key, but the SDK requires a value.
+            api_key=api_key or ("not-needed" if base_url else None),
+            base_url=base_url,
+            timeout=timeout_seconds,
+            max_retries=2,
+            http_client=http_client,
         )
         self._health: tuple[float, LLMHealth] | None = None
 
@@ -69,8 +83,14 @@ class OpenAIProvider(ModelProvider):
         *,
         max_tokens: int | None = None,
     ) -> tuple[T, ChatResult]:
-        response, ms = self._call("parse", messages, max_tokens=max_tokens, text_format=schema)
-        parsed = getattr(response, "output_parsed", None)
+        if self._style == "chat":
+            response, ms = self._call(
+                "parse", messages, max_tokens=max_tokens, response_format=schema
+            )
+            parsed = response.choices[0].message.parsed if response.choices else None
+        else:
+            response, ms = self._call("parse", messages, max_tokens=max_tokens, text_format=schema)
+            parsed = getattr(response, "output_parsed", None)
         if not isinstance(parsed, schema):
             raise LLMResponseError("Model output did not match the required schema")
         return parsed, self._to_result(response, ms)
@@ -96,21 +116,35 @@ class OpenAIProvider(ModelProvider):
         self, method: str, messages: list[ChatMessage], *, max_tokens: int | None, **extra: Any
     ) -> tuple[Any, float]:
         system, rest = split_system(messages)
-        params: dict[str, Any] = {
-            "model": self.model_name,
-            "input": rest,
-            "max_output_tokens": max(max_tokens or 0, self._min_output),
-            "store": False,  # don't keep customer conversations on the provider side
-            **extra,
-        }
-        if system:
-            params["instructions"] = system
-        if self._effort:
-            params["reasoning"] = {"effort": self._effort}
+        budget = max(max_tokens or 0, self._min_output)
+        params: dict[str, Any]
+        if self._style == "chat":
+            params = {
+                "model": self.model_name,
+                "messages": ([{"role": "system", "content": system}] if system else []) + rest,
+                "max_tokens": budget,
+                **extra,
+            }
+            if self._effort:
+                params["reasoning_effort"] = self._effort
+            endpoint = self._client.chat.completions
+        else:
+            params = {
+                "model": self.model_name,
+                "input": rest,
+                "max_output_tokens": budget,
+                "store": False,  # don't keep customer conversations on the provider side
+                **extra,
+            }
+            if system:
+                params["instructions"] = system
+            if self._effort:
+                params["reasoning"] = {"effort": self._effort}
+            endpoint = self._client.responses
 
         t0 = time.perf_counter()
         try:
-            response = getattr(self._client.responses, method)(**params)
+            response = getattr(endpoint, method)(**params)
         except openai.APITimeoutError as exc:
             raise LLMTimeoutError("Model request timed out") from exc
         except openai.APIConnectionError as exc:
@@ -128,21 +162,31 @@ class OpenAIProvider(ModelProvider):
         except openai.OpenAIError as exc:  # refusals, cut-off or unparseable output
             raise LLMResponseError("Model output could not be used") from exc
         ms = (time.perf_counter() - t0) * 1000
-        if getattr(response, "status", "completed") == "incomplete":
+        if getattr(response, "status", "completed") == "incomplete" or (
+            self._style == "chat"
+            and response.choices
+            and response.choices[0].finish_reason == "length"
+        ):
             raise LLMResponseError("Model output was cut off")
         return response, ms
 
     def _to_result(self, response: Any, ms: float) -> ChatResult:
         usage = response.usage
-        in_tokens = int(getattr(usage, "input_tokens", 0) or 0)
-        out_tokens = int(getattr(usage, "output_tokens", 0) or 0)
+        if self._style == "chat":
+            in_tokens = int(getattr(usage, "prompt_tokens", 0) or 0)
+            out_tokens = int(getattr(usage, "completion_tokens", 0) or 0)
+            content = (response.choices[0].message.content or "") if response.choices else ""
+        else:
+            in_tokens = int(getattr(usage, "input_tokens", 0) or 0)
+            out_tokens = int(getattr(usage, "output_tokens", 0) or 0)
+            content = response.output_text or ""
         return ChatResult(
-            content=(response.output_text or "").strip(),
+            content=content.strip(),
             model=response.model,
             prompt_tokens=in_tokens,
             completion_tokens=out_tokens,
             total_ms=ms,
             tokens_per_second=(out_tokens / (ms / 1000)) if ms else None,
             cost_usd=cost_usd(self._prices, in_tokens, out_tokens),
-            provider="openai",
+            provider=self._provider_label,
         )

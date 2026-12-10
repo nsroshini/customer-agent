@@ -58,6 +58,7 @@ def build_provider(s: Settings) -> ModelProvider:
             min_output_tokens=s.llm_cloud_min_output_tokens,
             reasoning_effort=s.openai_reasoning_effort,
             prices=prices(s.openai_model),
+            base_url=s.openai_base_url,
         )
     raise ValueError(f"Unknown LLM provider: {s.llm_provider}")
 

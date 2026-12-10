@@ -20,8 +20,9 @@ internet, the remote helpdesk or even the language model is unavailable, it keep
 - **Measured.** A 178-case evaluation and a 45-case held-out set, each run with the model on
   and off, plus RAGAS faithfulness and context-precision scoring. Results, including the
   failures, are in [docs/EVALUATION.md](docs/EVALUATION.md).
-- **Runs anywhere.** Docker Compose for the whole stack, a script for a public demo on Azure
-  Container Apps ([deployment](docs/DEPLOYMENT.md)), optional Langfuse tracing
+- **Runs anywhere, for free.** Docker Compose for the whole stack, a script that shares a
+  public demo link from your own machine through a free Cloudflare tunnel
+  ([deployment](docs/DEPLOYMENT.md)), optional self-hosted Langfuse tracing
   ([observability](docs/OBSERVABILITY.md)), and the support tools as an MCP server for other
   agents ([MCP](docs/MCP.md)).
 

@@ -8,7 +8,7 @@ The assistant talks to its language model through one interface, `ModelProvider`
 |---|---|---|---|
 | `ollama` (default) | on this machine | `LLM_MODEL` (default `qwen3:1.7b`) | none per call |
 | `anthropic` | Anthropic's API | `ANTHROPIC_MODEL` (default `claude-opus-5-5`) | per token |
-| `openai` | OpenAI's API | `OPENAI_MODEL` (required) | per token |
+| `openai` | OpenAI's API, or any OpenAI-compatible server (`OPENAI_BASE_URL`) | `OPENAI_MODEL` (required) | per token, or none |
 
 Nothing else in the app changes with the provider. Decisions about money, accounts and
 access are made in Python code, never by the model: refund and return eligibility, ticket
@@ -42,6 +42,24 @@ For credentials, sign in with `ant auth login`, or set `ANTHROPIC_API_KEY` (in t
 environment or in `.env`). For OpenAI, set `OPENAI_API_KEY` and `OPENAI_MODEL`, and set
 `LLM_PRICE_INPUT_PER_MTOK` / `LLM_PRICE_OUTPUT_PER_MTOK` if you want cost in the reports.
 The built-in price table covers only Claude models.
+
+### Free: an OpenAI-compatible server
+
+Set `OPENAI_BASE_URL` and the `openai` provider talks to any server that speaks the
+OpenAI Chat Completions API instead. No key is needed for a local server. Ollama has one
+built in, so this costs nothing:
+
+```
+LLM_PROVIDER=openai
+OPENAI_BASE_URL=http://127.0.0.1:11434/v1
+OPENAI_MODEL=qwen3:4b
+```
+
+LM Studio, llama.cpp's `llama-server` and vLLM work the same way. With a base URL the
+provider uses Chat Completions with JSON-schema output (`chat.completions.parse`) rather than
+the Responses API, which most compatible servers don't implement. A reply cut off by the
+token limit is an error, as with the other providers. The default for the whole project
+stays `ollama`, so none of this is needed to run it for free.
 
 ## How the cloud providers differ inside
 

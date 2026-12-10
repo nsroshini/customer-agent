@@ -168,50 +168,50 @@ How it differs from running on the host:
   works for both setups.
 - **Ports are bound to 127.0.0.1.** Put the reverse proxy from section 2 in front of them to
   expose the app.
+- **Using Ollama on the host (and its GPU).** Docker Desktop on Windows can't easily pass an
+  NVIDIA GPU into the Ollama container. If Ollama already runs on the host, set
+  `COMPOSE_OLLAMA_URL=http://host.docker.internal:11434` in the shell or in `.env`. The app
+  then uses the host's Ollama and doesn't need the two Ollama services.
 - **A cloud model instead of Ollama:** set `LLM_PROVIDER` and its key in `.env`
-  ([PROVIDERS.md](PROVIDERS.md)). You can then stop the two Ollama services.
+  ([PROVIDERS.md](PROVIDERS.md)). This is optional and paid. Nothing in the project needs it.
 
-## 6. Azure Container Apps (public demo)
+## 6. A free public demo link
 
-`scripts/deploy_azure.ps1` publishes a **demo** instance with synthetic data. It isn't a
-production deployment of a real shop.
+`scripts/start_public_demo.ps1` runs the stack from section 5 on this machine and opens a
+[Cloudflare quick tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/).
+You get a public `https://<random>.trycloudflare.com` link. It needs no account and no card,
+and costs nothing.
 
 ```powershell
-az login
-powershell -ExecutionPolicy Bypass -File scripts\deploy_azure.ps1 `
-    -ResourceGroup support-demo-rg -Name supportdemo -Location centralindia `
-    -AnthropicApiKey (Read-Host -AsSecureString "Anthropic API key")
+powershell -ExecutionPolicy Bypass -File scripts\start_public_demo.ps1         # prints the link
+powershell -ExecutionPolicy Bypass -File scripts\start_public_demo.ps1 -Stop   # link stops working
 ```
 
-It creates a container registry (Basic) and builds the image there (`az acr build`), so
-Docker isn't needed on your machine. It then creates a Container Apps environment and the
-app, with HTTPS ingress and 0 to 1 replicas. The app pulls from the registry with its own
-managed identity; there are no registry passwords. To delete everything:
-`az group delete -n support-demo-rg`.
+- **The model runs on your machine.** If Ollama is running on the host, the app uses it
+  through `host.docker.internal`, with your GPU. Otherwise it uses the CPU-only Ollama
+  container. There are no API keys and no per-token cost.
+- **The link exists only while the stack runs**, and it changes on every start. This suits
+  an interview or a review session. It's not an always-on site.
+- **Only the tunnel is exposed.** Cloudflare's edge reaches the `tunnel` container, which
+  forwards to the app over the compose network. The published port stays on 127.0.0.1.
+- **Client addresses.** The tunnel container has a fixed address (`172.30.0.10`), and only
+  that address may set the client IP through `X-Forwarded-For`
+  (`FORWARDED_ALLOW_IPS=172.30.0.10`). Per-IP rate limits and login lockout see real
+  visitors, and no visitor can fake an address.
+- **Who can use it:** anyone with the link and a demo password. The data is synthetic, but
+  every visitor uses your machine's model, so share the password only with the people
+  you've invited.
 
-Design decisions:
+### Why not a free cloud host?
 
-- **One container. The database is SQLite on the container's own disk, with Chroma
-  embedded.** SQLite on an Azure Files share is unreliable (SMB file locking), and the demo
-  data is synthetic. Each new replica migrates, seeds and indexes in about 30 seconds, so
-  **the demo resets** whenever it scales to zero. A real deployment would move to a managed
-  database first. One replica at most, because SQLite has a single writer and the
-  rate-limit counters live in memory (section 4).
-- **Production hardening, demo data.** `ENVIRONMENT=production` hides the API docs and
-  enforces a separate `AUDIT_HMAC_KEY`. `SEED_DEMO_DATA=true` is the one explicit way to seed
-  under it (`docker/entrypoint.sh`). The JWT, audit and demo-password secrets are generated
-  by the script and stored only as Container Apps secrets.
-- **A cloud model.** Container Apps has no GPU in the consumption plan, and a 1.7B model on
-  one CPU is slow. The demo uses `LLM_PROVIDER=anthropic` (or `openai`), with the key stored
-  as a secret. Anyone with the demo password can make the app call the model, so set a
-  **spend limit** on the API key in the provider's console. The per-IP and per-user rate
-  limits (SECURITY.md) also apply.
-- **Client addresses.** The Container Apps ingress is the only way into the container, so
-  `FORWARDED_ALLOW_IPS=*` is safe *here* (and only here): the forwarded address comes from
-  the ingress, never directly from a client.
-- **No remote helpdesk.** `SYNC_WORKER_ENABLED=false`. The app runs in its offline mode:
-  order status from stored records ("cached as of ..."), and tickets kept locally.
+I checked the options in December 2026. Each one fails on cost or size:
 
-Cost when idle is close to zero: the app scales to zero, and the Basic registry costs about
-USD 5 a month. Model calls are billed by the provider per token
-([PROVIDERS.md](PROVIDERS.md); the evaluation reports give cost per 1,000 turns).
+| Option | Problem |
+|---|---|
+| Hugging Face Spaces (Docker) | Its docs now say creating a Docker Space needs a paid plan (PRO for personal accounts). |
+| Azure Container Apps, AWS, Google Cloud Run, Oracle Cloud | Free tiers or credits, but signing up needs a payment card, and a container registry adds a monthly charge on Azure. |
+| Free web-service tiers with ~512 MB RAM | Too small: the app alone, with the ONNX embedding model and ChromaDB, needs more. A language model wouldn't fit at all. |
+
+The Docker image is ready for any container host. If you later get credits (for example a
+student cloud offer), section 5's image runs there unchanged: set the environment variables
+from section 3 and point it at a model.
