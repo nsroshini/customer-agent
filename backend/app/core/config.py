@@ -101,6 +101,7 @@ class Settings(BaseSettings):
     langfuse_sample_rate: float = Field(default=1.0, ge=0.0, le=1.0)
 
     @field_validator(
+        "chroma_host",
         "langfuse_public_key",
         "langfuse_secret_key",
         "anthropic_effort",
@@ -118,6 +119,11 @@ class Settings(BaseSettings):
     kb_docs_dir: Path = REPO_ROOT / "data" / "sample_documents"
     kb_upload_dir: Path = REPO_ROOT / "data" / "kb_uploads"  # admin uploads (git-ignored)
     chroma_dir: Path = REPO_ROOT / "data" / "chroma"
+    # Set to use a Chroma server (e.g. the docker-compose "chroma" service) instead of the
+    # embedded store in chroma_dir. Embeddings are still computed in this process.
+    chroma_host: str | None = None
+    chroma_port: int = Field(default=8000, ge=1, le=65535)
+    chroma_ssl: bool = False
     embedding_model_dir: Path = REPO_ROOT / "data" / "models" / "all-MiniLM-L6-v2"
     kb_collection: str = "knowledge_base"
     rag_top_k: int = Field(default=4, ge=1, le=10)

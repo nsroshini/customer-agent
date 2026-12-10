@@ -110,6 +110,12 @@ class KnowledgeStore:
 @lru_cache
 def get_store() -> KnowledgeStore:
     s = get_settings()
-    s.chroma_dir.mkdir(parents=True, exist_ok=True)
-    client = chromadb.PersistentClient(path=str(s.chroma_dir), settings=chroma_settings())
+    client: ClientAPI
+    if s.chroma_host:
+        client = chromadb.HttpClient(
+            host=s.chroma_host, port=s.chroma_port, ssl=s.chroma_ssl, settings=chroma_settings()
+        )
+    else:
+        s.chroma_dir.mkdir(parents=True, exist_ok=True)
+        client = chromadb.PersistentClient(path=str(s.chroma_dir), settings=chroma_settings())
     return KnowledgeStore(client, get_embedder(), s.kb_collection)
