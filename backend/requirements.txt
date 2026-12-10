@@ -19,3 +19,5 @@ openai==3.66.0
 langfuse==5.3.0
 # Langfuse needs OpenTelemetry 1.46; chromadb's gRPC exporter must match it.
 opentelemetry-exporter-otlp-proto-grpc==1.46.1
+# MCP server for the support tools (python -m app.mcp_server; docs/MCP.md)
+mcp==2.3.0
