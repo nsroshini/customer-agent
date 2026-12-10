@@ -75,3 +75,31 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run build
+
+  # The production image builds, starts, migrates, seeds, indexes and answers its health check.
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -t support-agent:ci .
+
+      - name: Start container and wait for health
+        run: |
+          docker run -d --name app -p 8000:8000 \
+            -e JWT_SECRET_KEY=ci-only-dummy-key-not-a-secret-0123456789 \
+            -e SEED_DEMO_DATA=true -e SEED_DEMO_PASSWORD=ci-only-demo-password \
+            -e SYNC_WORKER_ENABLED=false \
+            support-agent:ci
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8000/api/health; then echo; break; fi
+            sleep 3
+          done
+          curl -fsS http://127.0.0.1:8000/api/health
+          curl -fsS http://127.0.0.1:8000/ | grep -qi "<div id=\"root\">"
+
+      - name: Container logs
+        if: always()
+        run: docker logs app

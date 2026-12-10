@@ -130,3 +130,88 @@ Also on the host:
 - **Sized for an 8 GB laptop with a GTX 1650.** About 1.7 GB of VRAM for the model and about
   0.6 GB of RAM for the backend under evaluation load. Other programs on the machine decide
   how much memory is left.
+
+## 5. Docker Compose (everything on one machine)
+
+`docker-compose.yml` runs the whole system: the app (API and web app in one container),
+a ChromaDB server, Ollama, a one-shot job that pulls the model, and the mock remote services.
+
+```powershell
+copy .env.example .env      # set JWT_SECRET_KEY and SEED_DEMO_PASSWORD (12+ characters)
+docker compose up -d --build
+# http://localhost:8000. Demo accounts as in docs/DEMO.md.
+docker compose --profile mcp up -d   # adds the MCP server on http://localhost:8200/mcp
+```
+
+| Service | Image | Notes |
+|---|---|---|
+| `app` | built from `Dockerfile` | Migrates the database, seeds demo data on first start (`SEED_DEMO_DATA`, default `true` in Compose), indexes `data/sample_documents`, then serves on :8000. Runs as a non-root user. Healthcheck on `/api/health`. |
+| `chroma` | `chromadb/chroma:1.5.9` | Same version as the Python client. Not published: only `app` can reach it. |
+| `ollama` | `ollama/ollama` | Models in the `ollama-models` volume. For an NVIDIA GPU, uncomment the `deploy` block. |
+| `ollama-pull` | `ollama/ollama` | Pulls `LLM_MODEL` once, then exits. Until it finishes, answers use rules and quoted documents. |
+| `mock-remote` | same image | The development mock of the carrier and helpdesk. |
+| `mcp` | same image | Profile `mcp` only. Bearer-token auth (docs/MCP.md). |
+
+How it differs from running on the host:
+
+- **The image.** A multi-stage build: Node builds the web app, Python installs the pinned
+  requirements, and the final `python:3.11-slim` stage holds only the virtual environment,
+  the backend, the sample data and `frontend/dist`. The embedding model is downloaded at
+  build time, so containers start without internet access. `.env`, databases, tests and
+  docs are excluded by `.dockerignore`, so no secret is baked into the image.
+- **Vector store as a service.** `CHROMA_HOST` switches the app from the embedded store to a
+  Chroma server. Embeddings are still computed in the app, so Chroma never downloads a model.
+  If the Chroma volume is empty but the database lists documents, the entrypoint rebuilds the
+  index.
+- **Container addresses** (`OLLAMA_BASE_URL`, `CHROMA_HOST`, `REMOTE_BASE_URL`,
+  `DATABASE_URL`) are set in `docker-compose.yml` and override `.env`, so the same `.env`
+  works for both setups.
+- **Ports are bound to 127.0.0.1.** Put the reverse proxy from section 2 in front of them to
+  expose the app.
+- **A cloud model instead of Ollama:** set `LLM_PROVIDER` and its key in `.env`
+  ([PROVIDERS.md](PROVIDERS.md)). You can then stop the two Ollama services.
+
+## 6. Azure Container Apps (public demo)
+
+`scripts/deploy_azure.ps1` publishes a **demo** instance with synthetic data. It isn't a
+production deployment of a real shop.
+
+```powershell
+az login
+powershell -ExecutionPolicy Bypass -File scripts\deploy_azure.ps1 `
+    -ResourceGroup support-demo-rg -Name supportdemo -Location centralindia `
+    -AnthropicApiKey (Read-Host -AsSecureString "Anthropic API key")
+```
+
+It creates a container registry (Basic) and builds the image there (`az acr build`), so
+Docker isn't needed on your machine. It then creates a Container Apps environment and the
+app, with HTTPS ingress and 0 to 1 replicas. The app pulls from the registry with its own
+managed identity; there are no registry passwords. To delete everything:
+`az group delete -n support-demo-rg`.
+
+Design decisions:
+
+- **One container. The database is SQLite on the container's own disk, with Chroma
+  embedded.** SQLite on an Azure Files share is unreliable (SMB file locking), and the demo
+  data is synthetic. Each new replica migrates, seeds and indexes in about 30 seconds, so
+  **the demo resets** whenever it scales to zero. A real deployment would move to a managed
+  database first. One replica at most, because SQLite has a single writer and the
+  rate-limit counters live in memory (section 4).
+- **Production hardening, demo data.** `ENVIRONMENT=production` hides the API docs and
+  enforces a separate `AUDIT_HMAC_KEY`. `SEED_DEMO_DATA=true` is the one explicit way to seed
+  under it (`docker/entrypoint.sh`). The JWT, audit and demo-password secrets are generated
+  by the script and stored only as Container Apps secrets.
+- **A cloud model.** Container Apps has no GPU in the consumption plan, and a 1.7B model on
+  one CPU is slow. The demo uses `LLM_PROVIDER=anthropic` (or `openai`), with the key stored
+  as a secret. Anyone with the demo password can make the app call the model, so set a
+  **spend limit** on the API key in the provider's console. The per-IP and per-user rate
+  limits (SECURITY.md) also apply.
+- **Client addresses.** The Container Apps ingress is the only way into the container, so
+  `FORWARDED_ALLOW_IPS=*` is safe *here* (and only here): the forwarded address comes from
+  the ingress, never directly from a client.
+- **No remote helpdesk.** `SYNC_WORKER_ENABLED=false`. The app runs in its offline mode:
+  order status from stored records ("cached as of ..."), and tickets kept locally.
+
+Cost when idle is close to zero: the app scales to zero, and the Basic registry costs about
+USD 5 a month. Model calls are billed by the provider per token
+([PROVIDERS.md](PROVIDERS.md); the evaluation reports give cost per 1,000 turns).

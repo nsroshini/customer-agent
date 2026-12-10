@@ -40,8 +40,10 @@ using stdio sees only that customer's orders. Another customer's order gives the
 Tested in `backend/tests/test_mcp_server.py`: own orders only, a `user_id` argument
 rejected, staff unable to open customer tickets, unknown tools refused, inactive accounts
 refused, every call audited, and the HTTP transport refusing a missing, invalid or
-logged-out token. The HTTP transport also rejects requests whose `Host` header doesn't match
-the bound address, which protects against DNS rebinding.
+logged-out token. When bound to `127.0.0.1` (the default), the HTTP transport also rejects requests whose
+`Host` header doesn't match, which protects against DNS rebinding. In Docker it binds
+`0.0.0.0` inside the container, and the compose file publishes it on the host's
+`127.0.0.1` only.
 
 Limits: the HTTP transport isn't behind the API's per-IP rate limiter. Put it behind the
 same reverse proxy, with a rate limit, before exposing it.

@@ -1,0 +1,125 @@
+# The whole system on one machine: web app + API, ChromaDB, Ollama, the mock remote services.
+#
+#   copy .env.example .env      # set JWT_SECRET_KEY and SEED_DEMO_PASSWORD (12+ characters)
+#   docker compose up -d --build
+#   open http://localhost:8000
+#
+# The first start pulls qwen3:1.7b (1.4 GB) into the ollama volume. Until it's there, the
+# assistant still answers using rules and quoted documents (as when the model is down).
+# Optional profiles: `--profile mcp` adds the MCP server on :8200 (docs/MCP.md).
+# Using a cloud model instead: set LLM_PROVIDER and its key in .env (docs/PROVIDERS.md);
+# the ollama services can then be stopped.
+
+name: support-agent
+
+x-app-env: &app-env
+  # Container addresses override whatever .env says for local (non-Docker) runs.
+  CHROMA_HOST: chroma
+  CHROMA_PORT: "8000"
+  OLLAMA_BASE_URL: http://ollama:11434
+  REMOTE_BASE_URL: http://mock-remote:8100
+  DATABASE_URL: sqlite:////app/data/app.db
+  CORS_ORIGINS: "[]"          # the web app is served from the same origin
+  SERVE_FRONTEND: "true"
+
+services:
+  app:
+    build: .
+    image: support-agent:latest
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *app-env
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}   # synthetic demo accounts on first start
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - app-data:/app/data
+    depends_on:
+      chroma:
+        condition: service_healthy
+      mock-remote:
+        condition: service_started
+    restart: unless-stopped
+
+  chroma:
+    image: chromadb/chroma:1.5.9   # same version as the Python client in requirements.txt
+    environment:
+      ANONYMIZED_TELEMETRY: "FALSE"
+    volumes:
+      - chroma-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c ':> /dev/tcp/127.0.0.1/8000' || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+    # Not published: only the app talks to it.
+
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - ollama-models:/root/.ollama
+    environment:
+      OLLAMA_KEEP_ALIVE: 10m
+    restart: unless-stopped
+    # NVIDIA GPU (needs the NVIDIA Container Toolkit / Docker Desktop WSL2 GPU support):
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+
+  ollama-pull:
+    image: ollama/ollama:latest
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["sh", "-c", "sleep 3 && ollama pull ${LLM_MODEL:-qwen3:1.7b}"]
+    depends_on:
+      - ollama
+    restart: "no"
+
+  mock-remote:
+    image: support-agent:latest
+    command: ["mock-remote"]
+    environment:
+      MOCK_REMOTE_PORT: "8100"
+      JWT_SECRET_KEY: mock-remote-does-not-use-this-key-000000   # settings need one; unused
+    volumes:
+      - app-data:/app/data
+    healthcheck:   # the image's own check is for the API on :8000
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8100/health', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+
+  mcp:
+    profiles: ["mcp"]
+    image: support-agent:latest
+    command: ["mcp-http"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *app-env
+    ports:
+      - "127.0.0.1:8200:8200"
+    volumes:
+      - app-data:/app/data
+    depends_on:
+      - app
+    healthcheck:   # port open; the MCP endpoint itself needs a token
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8200), timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+
+volumes:
+  app-data:
+  chroma-data:
+  ollama-models:
