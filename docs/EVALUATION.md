@@ -479,6 +479,14 @@ judge should be stronger than the model it grades. That's why the default isn't 
 A 4B local judge is still weak, so read the scores as a rough signal. Result files written before this change
 don't contain the chunks. Re-run `run_eval.py` to score them.
 
+### Local model comparison (2026-12-10, free)
+
+Same 178 cases, `qwen3:1.7b` against `qwen3:4b`, both local and free
+([full table](PROVIDER_COMPARISON.md)). qwen3:1.7b: 96.1%, median turn 411 ms.
+qwen3:4b: 89.9%, median turn 1,538 ms. The 4B model refused 12 policy questions that it
+had the right passages for, so the prompt is tuned to the smaller model. Neither model
+had a critical failure, and qwen3:1.7b stays the default.
+
 ## Limitations
 
 - **Size.** 178 cases measure behaviour on this store's eight documents and twelve products.
