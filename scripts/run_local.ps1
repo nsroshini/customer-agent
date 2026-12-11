@@ -57,8 +57,17 @@ try {
 if ($Public) { $services += "tunnel" }
 
 # 3. Build and start.
+$since = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")   # only read tunnel logs from this start
 docker compose --profile tunnel up -d --build @services
-if ($LASTEXITCODE -ne 0) { throw "docker compose failed. Is Docker Desktop running?" }
+if ($LASTEXITCODE -ne 0) {
+    # A rebuild needs Docker Hub for the base images. If that is unreachable (offline, or
+    # Docker has only just started) but an image was built before, start with that one.
+    docker image inspect support-agent:latest *> $null
+    if ($LASTEXITCODE -ne 0) { throw "docker compose failed. Is Docker Desktop running, and is the internet reachable for the first build?" }
+    Write-Host "Rebuild failed (registry unreachable?); starting with the image built earlier."
+    docker compose --profile tunnel up -d --no-build @services
+    if ($LASTEXITCODE -ne 0) { throw "docker compose failed. Is Docker Desktop running?" }
+}
 
 Write-Host "Waiting for the app (the first start migrates, seeds and indexes the documents)..."
 $ready = $false
@@ -70,9 +79,12 @@ if (-not $ready) { throw "The app did not become healthy. Check: docker compose 
 $url = $null
 if ($Public) {
     for ($i = 0; $i -lt 60 -and -not $url; $i++) {
-        $logs = docker compose --profile tunnel logs tunnel 2>&1 | Out-String
-        $m = [regex]::Match($logs, "https://[a-z0-9-]+\.trycloudflare\.com")
-        if ($m.Success) { $url = $m.Value } else { Start-Sleep -Seconds 2 }
+        # New link printed since this start; after ~20 s with none, the tunnel was already
+        # running (not restarted), so its last printed link is still the live one.
+        $logArgs = if ($i -lt 10) { @("--since", $since) } else { @() }
+        $logs = docker compose --profile tunnel logs @logArgs tunnel 2>&1 | Out-String
+        $m = [regex]::Matches($logs, "https://[a-z0-9-]+\.trycloudflare\.com") | Select-Object -Last 1
+        if ($m) { $url = $m.Value } else { Start-Sleep -Seconds 2 }
     }
     if (-not $url) { throw "No tunnel link yet. Check: docker compose --profile tunnel logs tunnel" }
 }
