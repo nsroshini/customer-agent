@@ -6,9 +6,9 @@ documents with citations, looks up a customer's orders, works out return and ref
 eligibility, and hands difficult or risky conversations to people as tickets. When the
 internet, the remote helpdesk or even the language model is unavailable, it keeps working.
 
-[![Support Desk, a 23-second demo: a prompt-injection attempt, a cited policy answer, a fraud handoff and the evaluation results](docs/media/demo.jpg)](docs/media/demo.mp4)
+[![Support Desk, a 23-second demo: a prompt-injection attempt, a cited policy answer, a fraud handoff and the evaluation results](docs/media/demo.gif)](docs/media/demo.mp4)
 
-*Click the image to watch the 23-second demo (`docs/media/demo.mp4`, with sound).*
+*A 23-second demo. For the full-quality version with sound, open [docs/media/demo.mp4](docs/media/demo.mp4).*
 
 **Run it with one command** (Windows, Docker Desktop; free):
 
