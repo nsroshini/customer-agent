@@ -8,7 +8,7 @@ internet, the remote helpdesk or even the language model is unavailable, it keep
 
 [![Support Desk, a 23-second demo: a prompt-injection attempt, a cited policy answer, a fraud handoff and the evaluation results](docs/media/demo.gif)](docs/media/demo.mp4)
 
-*A 23-second demo. For the full-quality version with sound, open [docs/media/demo.mp4](docs/media/demo.mp4).*
+▶ [Watch the 23-second demo with sound](docs/media/demo.mp4)
 
 **Run it with one command** (Windows, Docker Desktop; free):
 
