@@ -20,9 +20,9 @@ A small shop wants to automate first-line support:
 
 ## Demo
 
-[![Support Desk, a 23-second demo: a prompt-injection attempt, a cited policy answer, a fraud handoff and the evaluation results](docs/media/demo.gif)](docs/media/demo.mp4)
+[![Support Desk, a 23-second demo: a prompt-injection attempt, a cited policy answer, a fraud handoff and the evaluation results](docs/media/demo.gif)](https://youtu.be/RhSzQi_4j3o)
 
-▶ [Watch the 23-second demo with sound](docs/media/demo.mp4)
+▶ [Watch the 23-second demo with sound on YouTube](https://youtu.be/RhSzQi_4j3o)
 
 **Run the demo yourself** (Windows with Docker Desktop; free; details in
 [Install](#install-and-quickstart)):
