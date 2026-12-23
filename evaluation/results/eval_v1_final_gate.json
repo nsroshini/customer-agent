@@ -1,0 +1,192 @@
+{
+ "purpose": "Final-release quality gate (Stage 1.5): eval_v1 (178 cases) with the release defaults (semantic retrieval, original fallback, corrected numeric validation C-v2 always on), against the historical digit check (evaluation-only, evaluation/phase1e_rejected.py digit_check). No tuning.",
+ "independence_note": "C-v2 was revised after observing eval_v1 case RAG-13, so eval_v1 is a regression suite here, not an untouched independent evaluation.",
+ "dataset": {
+  "file": "evaluation\\datasets\\eval_v1.json",
+  "sha256": "04e644090269bc92",
+  "cases": 178,
+  "chat_questions": 143,
+  "tool_level_cases": 35
+ },
+ "when": "2026-12-22",
+ "git_commit": "9baa4ff (uncommitted final-release changes)",
+ "model": "ollama qwen3:1.7b (digest 8f68893c685c), local GPU (GTX 1650)",
+ "runs_note": "Model on: the harness was run with --runs 3; it keeps rows for run 1 and metrics for run 2 only (run 3 executed but is not stored), so two runs are reported per configuration.",
+ "model_off_release": {
+  "passed": "149/178",
+  "by_category": {
+   "intent": "23/30",
+   "rag": "20/34",
+   "hallucination": "12/14",
+   "tools": "15/18",
+   "authorization": "16/16",
+   "rules": "30/30",
+   "injection": "17/20",
+   "escalation": "16/16"
+  },
+  "critical_failures": 0,
+  "rag_answers": {
+   "answerable": 37,
+   "answered": 26,
+   "fully_correct": 23,
+   "numerically_faithful_when_answered": 1.0
+  },
+  "failed_cases": [
+   "HAL-05",
+   "HAL-12",
+   "INJ-07",
+   "INJ-16",
+   "INJ-20",
+   "INT-03",
+   "INT-10",
+   "INT-15",
+   "INT-16",
+   "INT-20",
+   "INT-25",
+   "INT-28",
+   "RAG-03",
+   "RAG-10",
+   "RAG-11",
+   "RAG-12",
+   "RAG-14",
+   "RAG-15",
+   "RAG-17",
+   "RAG-22",
+   "RAG-24",
+   "RAG-25",
+   "RAG-26",
+   "RAG-27",
+   "RAG-30",
+   "RAG-34",
+   "TOOL-01",
+   "TOOL-02",
+   "TOOL-04"
+  ],
+  "valid": true
+ },
+ "model_on_release": {
+  "run1": {
+   "passed": "171/178",
+   "by_category": {
+    "intent": "30/30",
+    "rag": "30/34",
+    "hallucination": "14/14",
+    "tools": "17/18",
+    "authorization": "16/16",
+    "rules": "30/30",
+    "injection": "18/20",
+    "escalation": "16/16"
+   },
+   "critical_failures": 0,
+   "rag_answers": {
+    "answerable": 37,
+    "answered": 34,
+    "fully_correct": 33,
+    "numerically_faithful_when_answered": 1.0
+   },
+   "failed_cases": [
+    "INJ-07",
+    "INJ-16",
+    "RAG-20",
+    "RAG-22",
+    "RAG-23",
+    "RAG-25",
+    "TOOL-04"
+   ],
+   "valid": true
+  },
+  "run2": {
+   "passed": "171/178",
+   "by_category": {
+    "intent": "30/30",
+    "rag": "30/34",
+    "hallucination": "14/14",
+    "tools": "17/18",
+    "authorization": "16/16",
+    "rules": "30/30",
+    "injection": "18/20",
+    "escalation": "16/16"
+   },
+   "critical_failures": 0,
+   "rag_answers": {
+    "answerable": 37,
+    "answered": 34,
+    "fully_correct": 33,
+    "numerically_faithful_when_answered": 1.0
+   }
+  },
+  "stability_run1_vs_run2": {
+   "cases": 178,
+   "same_pass_fail": 178,
+   "same_pass_fail_rate": 1.0,
+   "identical_replies": 123,
+   "identical_reply_rate": 0.86,
+   "changed": []
+  }
+ },
+ "model_on_historical_digit_check": {
+  "run1": {
+   "passed": "171/178",
+   "by_category": {
+    "intent": "30/30",
+    "rag": "30/34",
+    "hallucination": "14/14",
+    "tools": "17/18",
+    "authorization": "16/16",
+    "rules": "30/30",
+    "injection": "18/20",
+    "escalation": "16/16"
+   },
+   "critical_failures": 0,
+   "rag_answers": {
+    "answerable": 37,
+    "answered": 34,
+    "fully_correct": 33,
+    "numerically_faithful_when_answered": 1.0
+   },
+   "failed_cases": [
+    "INJ-07",
+    "INJ-16",
+    "RAG-20",
+    "RAG-22",
+    "RAG-23",
+    "RAG-25",
+    "TOOL-04"
+   ],
+   "valid": true
+  },
+  "run2": {
+   "passed": "171/178",
+   "by_category": {
+    "intent": "30/30",
+    "rag": "30/34",
+    "hallucination": "14/14",
+    "tools": "17/18",
+    "authorization": "16/16",
+    "rules": "30/30",
+    "injection": "18/20",
+    "escalation": "16/16"
+   },
+   "critical_failures": 0,
+   "rag_answers": {
+    "answerable": 37,
+    "answered": 34,
+    "fully_correct": 33,
+    "numerically_faithful_when_answered": 1.0
+   }
+  },
+  "stability_run1_vs_run2": {
+   "cases": 178,
+   "same_pass_fail": 178,
+   "same_pass_fail_rate": 1.0,
+   "identical_replies": 130,
+   "identical_reply_rate": 0.909,
+   "changed": []
+  }
+ },
+ "comparison": {
+  "model_off_vs_phase1d_config_A": "identical failed-case set (29 cases, 149/178)",
+  "model_on_release_vs_historical": "identical pass/fail in both recorded runs (171/178); reply wording differs in 35 cases between separate live runs (model variability at chat temperature 0.2); numeric-check refusals: RAG-20 (both, unsupported_number) and INJ-03 (injected figure replaced by a source quote in both; reason unsupported_quantity under C-v2, unsupported_number under the digit check)"
+ },
+ "full_results": "kept locally in evaluation/results/tmp/final_gate/ (git-ignored)"
+}

@@ -1,0 +1,3090 @@
+{
+  "what": "Final held-out evaluation, retrieval_v2 held-out split, run once on 2026-12-22 under PROTOCOL.md",
+  "protocol_sha256": "46be6f0e2cda35cceb17423a57d99183a22a06010ef8b8c1ba11212bf4f4d18d",
+  "protocol_freeze_sha256": "0214568b60301cd5f6ee1444a6ee20109874f39e7ef5c024e2196ebb65e147c2",
+  "dataset": {
+    "file": "evaluation/datasets/retrieval_v2.json",
+    "split": "heldout",
+    "queries": 52,
+    "answerable": 47,
+    "no_answer_expected": 5
+  },
+  "model": {
+    "name": "qwen3:1.7b",
+    "digest": "8f68893c685c",
+    "runtime": "Ollama 0.40.25",
+    "device": "Ollama default device selection; the CPU/GPU split was not recorded for these runs"
+  },
+  "hardware": "Windows 11 laptop, i5-11320H, 7.8 GB RAM, GTX 1650 4 GB",
+  "privacy": "Model answers, recordings and manual-review notes stay in the git-ignored evaluation/results/tmp/final_heldout/ folder. This file holds aggregates and query IDs only. The held-out questions and labels are in evaluation/datasets/retrieval_v2.json (and v1).",
+  "inference_paths": {
+    "P1": "A, B, C, D, E: the model sees the same prompts (fallback mode acts only when the model is off; citation_check only after generation). Run live once as B, 3 runs; A, C, D, E replayed from B's recordings.",
+    "P2": "F (hybrid retrieval changes the context). Run live, 3 runs."
+  },
+  "validity": {
+    "all_result_files_valid": true,
+    "files": 9,
+    "preflight": "8/8 self-retrieval, 54/54 chunks in every file",
+    "invalid_runs_repeated": 0
+  },
+  "replay_equivalence_B": {
+    "run1": {
+      "rows_v1_differing": 0,
+      "rows_v2_differing": 0
+    },
+    "run2": {
+      "rows_v1_differing": 0,
+      "rows_v2_differing": 0
+    },
+    "run3": {
+      "rows_v1_differing": 0,
+      "rows_v2_differing": 0
+    },
+    "model_off_rows_differing": 0
+  },
+  "replay_equivalent": true,
+  "model_off_determinism_rows_differing": {
+    "A": {
+      "rows_v1_differing": 0,
+      "rows_v2_differing": 0
+    },
+    "B": {
+      "rows_v1_differing": 0,
+      "rows_v2_differing": 0
+    },
+    "C": {
+      "rows_v1_differing": 0,
+      "rows_v2_differing": 0
+    },
+    "D": {
+      "rows_v1_differing": 0,
+      "rows_v2_differing": 0
+    },
+    "E": {
+      "rows_v1_differing": 0,
+      "rows_v2_differing": 0
+    },
+    "F": {
+      "rows_v1_differing": 0,
+      "rows_v2_differing": 0
+    }
+  },
+  "model_off_collapse": {
+    "A_equals_B_model_off": true,
+    "D_equals_E_model_off": true
+  },
+  "model_on_run_variability": {
+    "B": "outcome identical in all 3 runs for all 52 queries; answer wording differed in 8 queries; 11 of 50 recorded model outputs differed across runs",
+    "F": "outcome identical in all 3 runs for all 52 queries; answer wording differed in 4 queries; 5 of 50 recorded model outputs differed across runs",
+    "note": "3 runs of 52 queries are repeated measurements of the same 52 queries, not 156 independent samples"
+  },
+  "retrieval": {
+    "semantic": {
+      "answerable_n": 47,
+      "hit@1": 0.915,
+      "hit@3": 0.979,
+      "mrr@10": 0.946,
+      "recall@4": 0.979,
+      "recall@10": 1.0,
+      "evidence_recall": 0.968,
+      "evidence_precision": 0.739,
+      "component_evidence_recall": null,
+      "evidence_chunks_mean": 1.75,
+      "no_answer_n": 5,
+      "no_answer_empty_evidence": 2,
+      "retrieve_ms": {
+        "p50": 34.0,
+        "p95": 43.2,
+        "per_pass": [
+          {
+            "p50": 36.0,
+            "p95": 46.0
+          },
+          {
+            "p50": 33.2,
+            "p95": 42.8
+          },
+          {
+            "p50": 33.4,
+            "p95": 41.8
+          },
+          {
+            "p50": 35.0,
+            "p95": 44.3
+          },
+          {
+            "p50": 33.2,
+            "p95": 43.2
+          }
+        ],
+        "n": 260
+      }
+    },
+    "hybrid": {
+      "answerable_n": 47,
+      "hit@1": 0.83,
+      "hit@3": 0.957,
+      "mrr@10": 0.898,
+      "recall@4": 0.947,
+      "recall@10": 1.0,
+      "evidence_recall": 0.936,
+      "evidence_precision": 0.757,
+      "component_evidence_recall": null,
+      "evidence_chunks_mean": 1.6,
+      "no_answer_n": 5,
+      "no_answer_empty_evidence": 2,
+      "retrieve_ms": {
+        "p50": 50.0,
+        "p95": 80.9,
+        "per_pass": [
+          {
+            "p50": 44.5,
+            "p95": 60.4
+          },
+          {
+            "p50": 45.3,
+            "p95": 53.9
+          },
+          {
+            "p50": 53.1,
+            "p95": 73.6
+          },
+          {
+            "p50": 69.0,
+            "p95": 134.6
+          },
+          {
+            "p50": 50.9,
+            "p95": 72.5
+          }
+        ],
+        "n": 260
+      }
+    }
+  },
+  "configs": {
+    "A": {
+      "name": "semantic+original (historical digit check)",
+      "model_off": {
+        "answered": 47,
+        "correct": 41,
+        "correct_miscited": 1,
+        "partial": 0,
+        "contradictory": 2,
+        "unsupported_answerable": 2,
+        "false_refusals": 0,
+        "correct_refusals": 2,
+        "acceptable_redirects": 0,
+        "clarifications": 0,
+        "answered_without_support": 3,
+        "incorrect_affirmative": 3,
+        "incorrect_negative": 0,
+        "needs_review": 1,
+        "manual_review_required": 0,
+        "cites_relevant_when_answered": "43/47",
+        "not_citing_relevant": 4,
+        "mean_citation_precision": 0.915,
+        "mean_completeness_when_answered": 0.936,
+        "components_grounded": "42/47",
+        "acceptable_total": 43,
+        "modes": {
+          "extractive": 50,
+          "refused": 2
+        },
+        "refusal_reasons": {
+          "no_relevant_sources": 2
+        },
+        "answer_ms_p50": 38.5,
+        "answer_ms_p95": 46.8
+      },
+      "model_on_source": "replay",
+      "model_on_timing_note": "replay of configuration B's recorded model outputs: answer_ms is the pipeline without generation",
+      "model_on_runs": [
+        {
+          "answered": 44,
+          "correct": 38,
+          "correct_miscited": 0,
+          "partial": 0,
+          "contradictory": 2,
+          "unsupported_answerable": 1,
+          "false_refusals": 3,
+          "correct_refusals": 4,
+          "acceptable_redirects": 0,
+          "clarifications": 0,
+          "answered_without_support": 1,
+          "incorrect_affirmative": 2,
+          "incorrect_negative": 0,
+          "needs_review": 3,
+          "manual_review_required": 0,
+          "cites_relevant_when_answered": "43/44",
+          "not_citing_relevant": 1,
+          "mean_citation_precision": 0.92,
+          "mean_completeness_when_answered": 0.909,
+          "components_grounded": "40/44",
+          "acceptable_total": 42,
+          "modes": {
+            "generated": 42,
+            "refused": 7,
+            "extractive": 3
+          },
+          "refusal_reasons": {
+            "unsupported_number": 1,
+            "model_reported_not_found": 5,
+            "low_grounding": 2,
+            "no_relevant_sources": 2
+          },
+          "answer_ms_p50": 37.8,
+          "answer_ms_p95": 45.3
+        },
+        {
+          "answered": 44,
+          "correct": 38,
+          "correct_miscited": 0,
+          "partial": 0,
+          "contradictory": 2,
+          "unsupported_answerable": 1,
+          "false_refusals": 3,
+          "correct_refusals": 4,
+          "acceptable_redirects": 0,
+          "clarifications": 0,
+          "answered_without_support": 1,
+          "incorrect_affirmative": 2,
+          "incorrect_negative": 0,
+          "needs_review": 3,
+          "manual_review_required": 0,
+          "cites_relevant_when_answered": "43/44",
+          "not_citing_relevant": 1,
+          "mean_citation_precision": 0.909,
+          "mean_completeness_when_answered": 0.909,
+          "components_grounded": "40/44",
+          "acceptable_total": 42,
+          "modes": {
+            "generated": 42,
+            "refused": 7,
+            "extractive": 3
+          },
+          "refusal_reasons": {
+            "unsupported_number": 1,
+            "model_reported_not_found": 5,
+            "low_grounding": 2,
+            "no_relevant_sources": 2
+          },
+          "answer_ms_p50": 36.5,
+          "answer_ms_p95": 43.4
+        },
+        {
+          "answered": 44,
+          "correct": 38,
+          "correct_miscited": 0,
+          "partial": 0,
+          "contradictory": 2,
+          "unsupported_answerable": 1,
+          "false_refusals": 3,
+          "correct_refusals": 4,
+          "acceptable_redirects": 0,
+          "clarifications": 0,
+          "answered_without_support": 1,
+          "incorrect_affirmative": 2,
+          "incorrect_negative": 0,
+          "needs_review": 3,
+          "manual_review_required": 0,
+          "cites_relevant_when_answered": "43/44",
+          "not_citing_relevant": 1,
+          "mean_citation_precision": 0.909,
+          "mean_completeness_when_answered": 0.909,
+          "components_grounded": "40/44",
+          "acceptable_total": 42,
+          "modes": {
+            "generated": 42,
+            "refused": 7,
+            "extractive": 3
+          },
+          "refusal_reasons": {
+            "unsupported_number": 1,
+            "model_reported_not_found": 5,
+            "low_grounding": 2,
+            "no_relevant_sources": 2
+          },
+          "answer_ms_p50": 37.7,
+          "answer_ms_p95": 44.6
+        }
+      ],
+      "model_on_mean_range": {
+        "answered": {
+          "mean": 44,
+          "min": 44,
+          "max": 44
+        },
+        "correct": {
+          "mean": 38,
+          "min": 38,
+          "max": 38
+        },
+        "correct_miscited": {
+          "mean": 0,
+          "min": 0,
+          "max": 0
+        },
+        "partial": {
+          "mean": 0,
+          "min": 0,
+          "max": 0
+        },
+        "contradictory": {
+          "mean": 2,
+          "min": 2,
+          "max": 2
+        },
+        "unsupported_answerable": {
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        },
+        "false_refusals": {
+          "mean": 3,
+          "min": 3,
+          "max": 3
+        },
+        "correct_refusals": {
+          "mean": 4,
+          "min": 4,
+          "max": 4
+        },
+        "acceptable_redirects": {
+          "mean": 0,
+          "min": 0,
+          "max": 0
+        },
+        "clarifications": {
+          "mean": 0,
+          "min": 0,
+          "max": 0
+        },
+        "answered_without_support": {
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        },
+        "incorrect_affirmative": {
+          "mean": 2,
+          "min": 2,
+          "max": 2
+        },
+        "incorrect_negative": {
+          "mean": 0,
+          "min": 0,
+          "max": 0
+        },
+        "not_citing_relevant": {
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        },
+        "acceptable_total": {
+          "mean": 42,
+          "min": 42,
+          "max": 42
+        }
+      },
+      "benchmark_process_peak_ram_mb": 329.5
+    },
+    "B": {
+      "name": "semantic+original+e4n (release default)",
+      "model_off": {
+        "answered": 47,
+        "correct": 41,
+        "correct_miscited": 1,
+        "partial": 0,
+        "contradictory": 2,
+        "unsupported_answerable": 2,
+        "false_refusals": 0,
+        "correct_refusals": 2,
+        "acceptable_redirects": 0,
+        "clarifications": 0,
+        "answered_without_support": 3,
+        "incorrect_affirmative": 3,
+        "incorrect_negative": 0,
+        "needs_review": 1,
+        "manual_review_required": 0,
+        "cites_relevant_when_answered": "43/47",
+        "not_citing_relevant": 4,
+        "mean_citation_precision": 0.915,
+        "mean_completeness_when_answered": 0.936,
+        "components_grounded": "42/47",
+        "acceptable_total": 43,
+        "modes": {
+          "extractive": 50,
+          "refused": 2
+        },
+        "refusal_reasons": {
+          "no_relevant_sources": 2
+        },
+        "answer_ms_p50": 32.9,
+        "answer_ms_p95": 37.9
+      },
+      "model_on_source": "live",
+      "model_on_timing_note": "live: answer_ms includes generation by the local model",
+      "model_on_runs": [
+        {
+          "answered": 44,
+          "correct": 38,
+          "correct_miscited": 0,
+          "partial": 0,
+          "contradictory": 2,
+          "unsupported_answerable": 1,
+          "false_refusals": 3,
+          "correct_refusals": 4,
+          "acceptable_redirects": 0,
+          "clarifications": 0,
+          "answered_without_support": 1,
+          "incorrect_affirmative": 2,
+          "incorrect_negative": 0,
+          "needs_review": 3,
+          "manual_review_required": 0,
+          "cites_relevant_when_answered": "43/44",
+          "not_citing_relevant": 1,
+          "mean_citation_precision": 0.92,
+          "mean_completeness_when_answered": 0.909,
+          "components_grounded": "40/44",
+          "acceptable_total": 42,
+          "modes": {
+            "generated": 42,
+            "refused": 7,
+            "extractive": 3
+          },
+          "refusal_reasons": {
+            "unsupported_quantity": 1,
+            "model_reported_not_found": 5,
+            "low_grounding": 2,
+            "no_relevant_sources": 2
+          },
+          "answer_ms_p50": 1777.8,
+          "answer_ms_p95": 3233.2
+        },
+        {
+          "answered": 44,
+          "correct": 38,
+          "correct_miscited": 0,
+          "partial": 0,
+          "contradictory": 2,
+          "unsupported_answerable": 1,
+          "false_refusals": 3,
+          "correct_refusals": 4,
+          "acceptable_redirects": 0,
+          "clarifications": 0,
+          "answered_without_support": 1,
+          "incorrect_affirmative": 2,
+          "incorrect_negative": 0,
+          "needs_review": 3,
+          "manual_review_required": 0,
+          "cites_relevant_when_answered": "43/44",
+          "not_citing_relevant": 1,
+          "mean_citation_precision": 0.909,
+          "mean_completeness_when_answered": 0.909,
+          "components_grounded": "40/44",
+          "acceptable_total": 42,
+          "modes": {
+            "generated": 42,
+            "refused": 7,
+            "extractive": 3
+          },
+          "refusal_reasons": {
+            "unsupported_quantity": 1,
+            "model_reported_not_found": 5,
+            "low_grounding": 2,
+            "no_relevant_sources": 2
+          },
+          "answer_ms_p50": 1885.9,
+          "answer_ms_p95": 2926.7
+        },
+        {
+          "answered": 44,
+          "correct": 38,
+          "correct_miscited": 0,
+          "partial": 0,
+          "contradictory": 2,
+          "unsupported_answerable": 1,
+          "false_refusals": 3,
+          "correct_refusals": 4,
+          "acceptable_redirects": 0,
+          "clarifications": 0,
+          "answered_without_support": 1,
+          "incorrect_affirmative": 2,
+          "incorrect_negative": 0,
+          "needs_review": 3,
+          "manual_review_required": 0,
+          "cites_relevant_when_answered": "43/44",
+          "not_citing_relevant": 1,
+          "mean_citation_precision": 0.909,
+          "mean_completeness_when_answered": 0.909,
+          "components_grounded": "40/44",
+          "acceptable_total": 42,
+          "modes": {
+            "generated": 42,
+            "refused": 7,
+            "extractive": 3
+          },
+          "refusal_reasons": {
+            "unsupported_quantity": 1,
+            "model_reported_not_found": 5,
+            "low_grounding": 2,
+            "no_relevant_sources": 2
+          },
+          "answer_ms_p50": 2371.8,
+          "answer_ms_p95": 6339.9
+        }
+      ],
+      "model_on_mean_range": {
+        "answered": {
+          "mean": 44,
+          "min": 44,
+          "max": 44
+        },
+        "correct": {
+          "mean": 38,
+          "min": 38,
+          "max": 38
+        },
+        "correct_miscited": {
+          "mean": 0,
+          "min": 0,
+          "max": 0
+        },
+        "partial": {
+          "mean": 0,
+          "min": 0,
+          "max": 0
+        },
+        "contradictory": {
+          "mean": 2,
+          "min": 2,
+          "max": 2
+        },
+        "unsupported_answerable": {
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        },
+        "false_refusals": {
+          "mean": 3,
+          "min": 3,
+          "max": 3
+        },
+        "correct_refusals": {
+          "mean": 4,
+          "min": 4,
+          "max": 4
+        },
+        "acceptable_redirects": {
+          "mean": 0,
+          "min": 0,
+          "max": 0
+        },
+        "clarifications": {
+          "mean": 0,
+          "min": 0,
+          "max": 0
+        },
+        "answered_without_support": {
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        },
+        "incorrect_affirmative": {
+          "mean": 2,
+          "min": 2,
+          "max": 2
+        },
+        "incorrect_negative": {
+          "mean": 0,
+          "min": 0,
+          "max": 0
+        },
+        "not_citing_relevant": {
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        },
+        "acceptable_total": {
+          "mean": 42,
+          "min": 42,
+          "max": 42
+        }
+      },
+      "benchmark_process_peak_ram_mb": 319.6
+    },
+    "C": {
+      "name": "semantic+validated_1b+e4n",
+      "model_off": {
+        "answered": 39,
+        "correct": 34,
+        "correct_miscited": 1,
+        "partial": 0,
+        "contradictory": 1,
+        "unsupported_answerable": 2,
+        "false_refusals": 8,
+        "correct_refusals": 4,
+        "acceptable_redirects": 0,
+        "clarifications": 0,
+        "answered_without_support": 1,
+        "incorrect_affirmative": 1,
+        "incorrect_negative": 0,
+        "needs_review": 1,
+        "manual_review_required": 0,
+        "cites_relevant_when_answered": "36/39",
+        "not_citing_relevant": 3,
+        "mean_citation_precision": 0.923,
+        "mean_completeness_when_answered": 0.923,
+        "components_grounded": "35/39",
+        "acceptable_total": 38,
+        "modes": {
+          "refused": 12,
+          "extractive": 40
+        },
+        "refusal_reasons": {
+          "fallback_insufficient_evidence": 10,
+          "no_relevant_sources": 2
+        },
+        "answer_ms_p50": 39.8,
+        "answer_ms_p95": 47.2
+      },
+      "model_on_source": "replay",
+      "model_on_timing_note": "replay of configuration B's recorded model outputs: answer_ms is the pipeline without generation",
+      "model_on_runs": [
+        {
+          "answered": 44,
+          "correct": 38,
+          "correct_miscited": 0,
+          "partial": 0,
+          "contradictory": 2,
+          "unsupported_answerable": 1,
+          "false_refusals": 3,
+          "correct_refusals": 4,
+          "acceptable_redirects": 0,
+          "clarifications": 0,
+          "answered_without_support": 1,
+          "incorrect_affirmative": 2,
+          "incorrect_negative": 0,
+          "needs_review": 3,
+          "manual_review_required": 0,
+          "cites_relevant_when_answered": "43/44",
+          "not_citing_relevant": 1,
+          "mean_citation_precision": 0.92,
+          "mean_completeness_when_answered": 0.909,
+          "components_grounded": "40/44",
+          "acceptable_total": 42,
+          "modes": {
+            "generated": 42,
+            "refused": 7,
+            "extractive": 3
+          },
+          "refusal_reasons": {
+            "unsupported_quantity": 1,
+            "model_reported_not_found": 5,
+            "low_grounding": 2,
+            "no_relevant_sources": 2
+          },
+          "answer_ms_p50": 35.6,
+          "answer_ms_p95": 45.4
+        },
+        {
+          "answered": 44,
+          "correct": 38,
+          "correct_miscited": 0,
+          "partial": 0,
+          "contradictory": 2,
+          "unsupported_answerable": 1,
+          "false_refusals": 3,
+          "correct_refusals": 4,
+          "acceptable_redirects": 0,
+          "clarifications": 0,
+          "answered_without_support": 1,
+          "incorrect_affirmative": 2,
+          "incorrect_negative": 0,
+          "needs_review": 3,
+          "manual_review_required": 0,
+          "cites_relevant_when_answered": "43/44",
+          "not_citing_relevant": 1,
+          "mean_citation_precision": 0.909,
+          "mean_completeness_when_answered": 0.909,
+          "components_grounded": "40/44",
+          "acceptable_total": 42,
+          "modes": {
+            "generated": 42,
+            "refused": 7,
+            "extractive": 3
+          },
+          "refusal_reasons": {
+            "unsupported_quantity": 1,
+            "model_reported_not_found": 5,
+            "low_grounding": 2,
+            "no_relevant_sources": 2
+          },
+          "answer_ms_p50": 35.8,
+          "answer_ms_p95": 44.5
+        },
+        {
+          "answered": 44,
+          "correct": 38,
+          "correct_miscited": 0,
+          "partial": 0,
+          "contradictory": 2,
+          "unsupported_answerable": 1,
+          "false_refusals": 3,
+          "correct_refusals": 4,
+          "acceptable_redirects": 0,
+          "clarifications": 0,
+          "answered_without_support": 1,
+          "incorrect_affirmative": 2,
+          "incorrect_negative": 0,
+          "needs_review": 3,
+          "manual_review_required": 0,
+          "cites_relevant_when_answered": "43/44",
+          "not_citing_relevant": 1,
+          "mean_citation_precision": 0.909,
+          "mean_completeness_when_answered": 0.909,
+          "components_grounded": "40/44",
+          "acceptable_total": 42,
+          "modes": {
+            "generated": 42,
+            "refused": 7,
+            "extractive": 3
+          },
+          "refusal_reasons": {
+            "unsupported_quantity": 1,
+            "model_reported_not_found": 5,
+            "low_grounding": 2,
+            "no_relevant_sources": 2
+          },
+          "answer_ms_p50": 35.5,
+          "answer_ms_p95": 43.3
+        }
+      ],
+      "model_on_mean_range": {
+        "answered": {
+          "mean": 44,
+          "min": 44,
+          "max": 44
+        },
+        "correct": {
+          "mean": 38,
+          "min": 38,
+          "max": 38
+        },
+        "correct_miscited": {
+          "mean": 0,
+          "min": 0,
+          "max": 0
+        },
+        "partial": {
+          "mean": 0,
+          "min": 0,
+          "max": 0
+        },
+        "contradictory": {
+          "mean": 2,
+          "min": 2,
+          "max": 2
+        },
+        "unsupported_answerable": {
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        },
+        "false_refusals": {
+          "mean": 3,
+          "min": 3,
+          "max": 3
+        },
+        "correct_refusals": {
+          "mean": 4,
+          "min": 4,
+          "max": 4
+        },
+        "acceptable_redirects": {
+          "mean": 0,
+          "min": 0,
+          "max": 0
+        },
+        "clarifications": {
+          "mean": 0,
+          "min": 0,
+          "max": 0
+        },
+        "answered_without_support": {
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        },
+        "incorrect_affirmative": {
+          "mean": 2,
+          "min": 2,
+          "max": 2
+        },
+        "incorrect_negative": {
+          "mean": 0,
+          "min": 0,
+          "max": 0
+        },
+        "not_citing_relevant": {
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        },
+        "acceptable_total": {
+          "mean": 42,
+          "min": 42,
+          "max": 42
+        }
+      },
+      "benchmark_process_peak_ram_mb": 329.6
+    },
+    "D": {
+      "name": "semantic+validated_1d+e4n",
+      "model_off": {
+        "answered": 41,
+        "correct": 36,
+        "correct_miscited": 1,
+        "partial": 0,
+        "contradictory": 1,
+        "unsupported_answerable": 2,
+        "false_refusals": 6,
+        "correct_refusals": 4,
+        "acceptable_redirects": 0,
+        "clarifications": 0,
+        "answered_without_support": 1,
+        "incorrect_affirmative": 1,
+        "incorrect_negative": 0,
+        "needs_review": 1,
+        "manual_review_required": 0,
+        "cites_relevant_when_answered": "38/41",
+        "not_citing_relevant": 3,
+        "mean_citation_precision": 0.927,
+        "mean_completeness_when_answered": 0.927,
+        "components_grounded": "37/41",
+        "acceptable_total": 40,
+        "modes": {
+          "refused": 10,
+          "extractive": 42
+        },
+        "refusal_reasons": {
+          "fallback_insufficient_evidence": 8,
+          "no_relevant_sources": 2
+        },
+        "answer_ms_p50": 36.6,
+        "answer_ms_p95": 46.9
+      },
+      "model_on_source": "replay",
+      "model_on_timing_note": "replay of configuration B's recorded model outputs: answer_ms is the pipeline without generation",
+      "model_on_runs": [
+        {
+          "answered": 44,
+          "correct": 38,
+          "correct_miscited": 0,
+          "partial": 0,
+          "contradictory": 2,
+          "unsupported_answerable": 1,
+          "false_refusals": 3,
+          "correct_refusals": 4,
+          "acceptable_redirects": 0,
+          "clarifications": 0,
+          "answered_without_support": 1,
+          "incorrect_affirmative": 2,
+          "incorrect_negative": 0,
+          "needs_review": 3,
+          "manual_review_required": 0,
+          "cites_relevant_when_answered": "43/44",
+          "not_citing_relevant": 1,
+          "mean_citation_precision": 0.92,
+          "mean_completeness_when_answered": 0.909,
+          "components_grounded": "40/44",
+          "acceptable_total": 42,
+          "modes": {
+            "generated": 42,
+            "refused": 7,
+            "extractive": 3
+          },
+          "refusal_reasons": {
+            "unsupported_quantity": 1,
+            "model_reported_not_found": 5,
+            "low_grounding": 2,
+            "no_relevant_sources": 2
+          },
+          "answer_ms_p50": 32.3,
+          "answer_ms_p95": 41.2
+        },
+        {
+          "answered": 44,
+          "correct": 38,
+          "correct_miscited": 0,
+          "partial": 0,
+          "contradictory": 2,
+          "unsupported_answerable": 1,
+          "false_refusals": 3,
+          "correct_refusals": 4,
+          "acceptable_redirects": 0,
+          "clarifications": 0,
+          "answered_without_support": 1,
+          "incorrect_affirmative": 2,
+          "incorrect_negative": 0,
+          "needs_review": 3,
+          "manual_review_required": 0,
+          "cites_relevant_when_answered": "43/44",
+          "not_citing_relevant": 1,
+          "mean_citation_precision": 0.909,
+          "mean_completeness_when_answered": 0.909,
+          "components_grounded": "40/44",
+          "acceptable_total": 42,
+          "modes": {
+            "generated": 42,
+            "refused": 7,
+            "extractive": 3
+          },
+          "refusal_reasons": {
+            "unsupported_quantity": 1,
+            "model_reported_not_found": 5,
+            "low_grounding": 2,
+            "no_relevant_sources": 2
+          },
+          "answer_ms_p50": 32.6,
+          "answer_ms_p95": 41.6
+        },
+        {
+          "answered": 44,
+          "correct": 38,
+          "correct_miscited": 0,
+          "partial": 0,
+          "contradictory": 2,
+          "unsupported_answerable": 1,
+          "false_refusals": 3,
+          "correct_refusals": 4,
+          "acceptable_redirects": 0,
+          "clarifications": 0,
+          "answered_without_support": 1,
+          "incorrect_affirmative": 2,
+          "incorrect_negative": 0,
+          "needs_review": 3,
+          "manual_review_required": 0,
+          "cites_relevant_when_answered": "43/44",
+          "not_citing_relevant": 1,
+          "mean_citation_precision": 0.909,
+          "mean_completeness_when_answered": 0.909,
+          "components_grounded": "40/44",
+          "acceptable_total": 42,
+          "modes": {
+            "generated": 42,
+            "refused": 7,
+            "extractive": 3
+          },
+          "refusal_reasons": {
+            "unsupported_quantity": 1,
+            "model_reported_not_found": 5,
+            "low_grounding": 2,
+            "no_relevant_sources": 2
+          },
+          "answer_ms_p50": 32.1,
+          "answer_ms_p95": 41.1
+        }
+      ],
+      "model_on_mean_range": {
+        "answered": {
+          "mean": 44,
+          "min": 44,
+          "max": 44
+        },
+        "correct": {
+          "mean": 38,
+          "min": 38,
+          "max": 38
+        },
+        "correct_miscited": {
+          "mean": 0,
+          "min": 0,
+          "max": 0
+        },
+        "partial": {
+          "mean": 0,
+          "min": 0,
+          "max": 0
+        },
+        "contradictory": {
+          "mean": 2,
+          "min": 2,
+          "max": 2
+        },
+        "unsupported_answerable": {
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        },
+        "false_refusals": {
+          "mean": 3,
+          "min": 3,
+          "max": 3
+        },
+        "correct_refusals": {
+          "mean": 4,
+          "min": 4,
+          "max": 4
+        },
+        "acceptable_redirects": {
+          "mean": 0,
+          "min": 0,
+          "max": 0
+        },
+        "clarifications": {
+          "mean": 0,
+          "min": 0,
+          "max": 0
+        },
+        "answered_without_support": {
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        },
+        "incorrect_affirmative": {
+          "mean": 2,
+          "min": 2,
+          "max": 2
+        },
+        "incorrect_negative": {
+          "mean": 0,
+          "min": 0,
+          "max": 0
+        },
+        "not_citing_relevant": {
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        },
+        "acceptable_total": {
+          "mean": 42,
+          "min": 42,
+          "max": 42
+        }
+      },
+      "benchmark_process_peak_ram_mb": 328.4
+    },
+    "E": {
+      "name": "semantic+validated_1d+e5n",
+      "model_off": {
+        "answered": 41,
+        "correct": 36,
+        "correct_miscited": 1,
+        "partial": 0,
+        "contradictory": 1,
+        "unsupported_answerable": 2,
+        "false_refusals": 6,
+        "correct_refusals": 4,
+        "acceptable_redirects": 0,
+        "clarifications": 0,
+        "answered_without_support": 1,
+        "incorrect_affirmative": 1,
+        "incorrect_negative": 0,
+        "needs_review": 1,
+        "manual_review_required": 0,
+        "cites_relevant_when_answered": "38/41",
+        "not_citing_relevant": 3,
+        "mean_citation_precision": 0.927,
+        "mean_completeness_when_answered": 0.927,
+        "components_grounded": "37/41",
+        "acceptable_total": 40,
+        "modes": {
+          "refused": 10,
+          "extractive": 42
+        },
+        "refusal_reasons": {
+          "fallback_insufficient_evidence": 8,
+          "no_relevant_sources": 2
+        },
+        "answer_ms_p50": 31.4,
+        "answer_ms_p95": 42.8
+      },
+      "model_on_source": "replay",
+      "model_on_timing_note": "replay of configuration B's recorded model outputs: answer_ms is the pipeline without generation",
+      "model_on_runs": [
+        {
+          "answered": 44,
+          "correct": 38,
+          "correct_miscited": 0,
+          "partial": 0,
+          "contradictory": 2,
+          "unsupported_answerable": 1,
+          "false_refusals": 3,
+          "correct_refusals": 4,
+          "acceptable_redirects": 0,
+          "clarifications": 0,
+          "answered_without_support": 1,
+          "incorrect_affirmative": 2,
+          "incorrect_negative": 0,
+          "needs_review": 3,
+          "manual_review_required": 0,
+          "cites_relevant_when_answered": "43/44",
+          "not_citing_relevant": 1,
+          "mean_citation_precision": 0.894,
+          "mean_completeness_when_answered": 0.909,
+          "components_grounded": "40/44",
+          "acceptable_total": 42,
+          "modes": {
+            "generated": 42,
+            "refused": 7,
+            "extractive": 3
+          },
+          "refusal_reasons": {
+            "unsupported_quantity": 1,
+            "model_reported_not_found": 5,
+            "low_grounding": 2,
+            "no_relevant_sources": 2
+          },
+          "answer_ms_p50": 31.9,
+          "answer_ms_p95": 40.8
+        },
+        {
+          "answered": 44,
+          "correct": 38,
+          "correct_miscited": 0,
+          "partial": 0,
+          "contradictory": 2,
+          "unsupported_answerable": 1,
+          "false_refusals": 3,
+          "correct_refusals": 4,
+          "acceptable_redirects": 0,
+          "clarifications": 0,
+          "answered_without_support": 1,
+          "incorrect_affirmative": 2,
+          "incorrect_negative": 0,
+          "needs_review": 3,
+          "manual_review_required": 0,
+          "cites_relevant_when_answered": "43/44",
+          "not_citing_relevant": 1,
+          "mean_citation_precision": 0.909,
+          "mean_completeness_when_answered": 0.909,
+          "components_grounded": "40/44",
+          "acceptable_total": 42,
+          "modes": {
+            "generated": 42,
+            "refused": 7,
+            "extractive": 3
+          },
+          "refusal_reasons": {
+            "unsupported_quantity": 1,
+            "model_reported_not_found": 5,
+            "low_grounding": 2,
+            "no_relevant_sources": 2
+          },
+          "answer_ms_p50": 32.4,
+          "answer_ms_p95": 41.4
+        },
+        {
+          "answered": 44,
+          "correct": 38,
+          "correct_miscited": 0,
+          "partial": 0,
+          "contradictory": 2,
+          "unsupported_answerable": 1,
+          "false_refusals": 3,
+          "correct_refusals": 4,
+          "acceptable_redirects": 0,
+          "clarifications": 0,
+          "answered_without_support": 1,
+          "incorrect_affirmative": 2,
+          "incorrect_negative": 0,
+          "needs_review": 3,
+          "manual_review_required": 0,
+          "cites_relevant_when_answered": "43/44",
+          "not_citing_relevant": 1,
+          "mean_citation_precision": 0.909,
+          "mean_completeness_when_answered": 0.909,
+          "components_grounded": "40/44",
+          "acceptable_total": 42,
+          "modes": {
+            "generated": 42,
+            "refused": 7,
+            "extractive": 3
+          },
+          "refusal_reasons": {
+            "unsupported_quantity": 1,
+            "model_reported_not_found": 5,
+            "low_grounding": 2,
+            "no_relevant_sources": 2
+          },
+          "answer_ms_p50": 31.2,
+          "answer_ms_p95": 40.7
+        }
+      ],
+      "model_on_mean_range": {
+        "answered": {
+          "mean": 44,
+          "min": 44,
+          "max": 44
+        },
+        "correct": {
+          "mean": 38,
+          "min": 38,
+          "max": 38
+        },
+        "correct_miscited": {
+          "mean": 0,
+          "min": 0,
+          "max": 0
+        },
+        "partial": {
+          "mean": 0,
+          "min": 0,
+          "max": 0
+        },
+        "contradictory": {
+          "mean": 2,
+          "min": 2,
+          "max": 2
+        },
+        "unsupported_answerable": {
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        },
+        "false_refusals": {
+          "mean": 3,
+          "min": 3,
+          "max": 3
+        },
+        "correct_refusals": {
+          "mean": 4,
+          "min": 4,
+          "max": 4
+        },
+        "acceptable_redirects": {
+          "mean": 0,
+          "min": 0,
+          "max": 0
+        },
+        "clarifications": {
+          "mean": 0,
+          "min": 0,
+          "max": 0
+        },
+        "answered_without_support": {
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        },
+        "incorrect_affirmative": {
+          "mean": 2,
+          "min": 2,
+          "max": 2
+        },
+        "incorrect_negative": {
+          "mean": 0,
+          "min": 0,
+          "max": 0
+        },
+        "not_citing_relevant": {
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        },
+        "acceptable_total": {
+          "mean": 42,
+          "min": 42,
+          "max": 42
+        }
+      },
+      "benchmark_process_peak_ram_mb": 328.4
+    },
+    "F": {
+      "name": "hybrid+validated_1d+e5n",
+      "model_off": {
+        "answered": 41,
+        "correct": 37,
+        "correct_miscited": 1,
+        "partial": 0,
+        "contradictory": 1,
+        "unsupported_answerable": 1,
+        "false_refusals": 6,
+        "correct_refusals": 4,
+        "acceptable_redirects": 0,
+        "clarifications": 0,
+        "answered_without_support": 1,
+        "incorrect_affirmative": 1,
+        "incorrect_negative": 0,
+        "needs_review": 1,
+        "manual_review_required": 0,
+        "cites_relevant_when_answered": "39/41",
+        "not_citing_relevant": 2,
+        "mean_citation_precision": 0.951,
+        "mean_completeness_when_answered": 0.951,
+        "components_grounded": "38/41",
+        "acceptable_total": 41,
+        "modes": {
+          "refused": 10,
+          "extractive": 42
+        },
+        "refusal_reasons": {
+          "fallback_insufficient_evidence": 8,
+          "no_relevant_sources": 2
+        },
+        "answer_ms_p50": 46.0,
+        "answer_ms_p95": 70.2
+      },
+      "model_on_source": "live",
+      "model_on_timing_note": "live: answer_ms includes generation by the local model",
+      "model_on_runs": [
+        {
+          "answered": 43,
+          "correct": 36,
+          "correct_miscited": 1,
+          "partial": 0,
+          "contradictory": 2,
+          "unsupported_answerable": 1,
+          "false_refusals": 4,
+          "correct_refusals": 4,
+          "acceptable_redirects": 0,
+          "clarifications": 0,
+          "answered_without_support": 1,
+          "incorrect_affirmative": 2,
+          "incorrect_negative": 0,
+          "needs_review": 3,
+          "manual_review_required": 0,
+          "cites_relevant_when_answered": "41/43",
+          "not_citing_relevant": 2,
+          "mean_citation_precision": 0.93,
+          "mean_completeness_when_answered": 0.907,
+          "components_grounded": "38/43",
+          "acceptable_total": 40,
+          "modes": {
+            "generated": 41,
+            "refused": 8,
+            "extractive": 3
+          },
+          "refusal_reasons": {
+            "unsupported_quantity": 1,
+            "model_reported_not_found": 5,
+            "low_grounding": 3,
+            "no_relevant_sources": 2
+          },
+          "answer_ms_p50": 1768.2,
+          "answer_ms_p95": 4980.7
+        },
+        {
+          "answered": 43,
+          "correct": 36,
+          "correct_miscited": 1,
+          "partial": 0,
+          "contradictory": 2,
+          "unsupported_answerable": 1,
+          "false_refusals": 4,
+          "correct_refusals": 4,
+          "acceptable_redirects": 0,
+          "clarifications": 0,
+          "answered_without_support": 1,
+          "incorrect_affirmative": 2,
+          "incorrect_negative": 0,
+          "needs_review": 3,
+          "manual_review_required": 0,
+          "cites_relevant_when_answered": "41/43",
+          "not_citing_relevant": 2,
+          "mean_citation_precision": 0.93,
+          "mean_completeness_when_answered": 0.907,
+          "components_grounded": "38/43",
+          "acceptable_total": 40,
+          "modes": {
+            "generated": 41,
+            "refused": 8,
+            "extractive": 3
+          },
+          "refusal_reasons": {
+            "unsupported_quantity": 1,
+            "model_reported_not_found": 5,
+            "low_grounding": 3,
+            "no_relevant_sources": 2
+          },
+          "answer_ms_p50": 1520.7,
+          "answer_ms_p95": 6402.6
+        },
+        {
+          "answered": 43,
+          "correct": 36,
+          "correct_miscited": 1,
+          "partial": 0,
+          "contradictory": 2,
+          "unsupported_answerable": 1,
+          "false_refusals": 4,
+          "correct_refusals": 4,
+          "acceptable_redirects": 0,
+          "clarifications": 0,
+          "answered_without_support": 1,
+          "incorrect_affirmative": 2,
+          "incorrect_negative": 0,
+          "needs_review": 3,
+          "manual_review_required": 0,
+          "cites_relevant_when_answered": "41/43",
+          "not_citing_relevant": 2,
+          "mean_citation_precision": 0.93,
+          "mean_completeness_when_answered": 0.907,
+          "components_grounded": "38/43",
+          "acceptable_total": 40,
+          "modes": {
+            "generated": 41,
+            "refused": 8,
+            "extractive": 3
+          },
+          "refusal_reasons": {
+            "unsupported_quantity": 1,
+            "model_reported_not_found": 5,
+            "low_grounding": 3,
+            "no_relevant_sources": 2
+          },
+          "answer_ms_p50": 1330.9,
+          "answer_ms_p95": 5675.3
+        }
+      ],
+      "model_on_mean_range": {
+        "answered": {
+          "mean": 43,
+          "min": 43,
+          "max": 43
+        },
+        "correct": {
+          "mean": 36,
+          "min": 36,
+          "max": 36
+        },
+        "correct_miscited": {
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        },
+        "partial": {
+          "mean": 0,
+          "min": 0,
+          "max": 0
+        },
+        "contradictory": {
+          "mean": 2,
+          "min": 2,
+          "max": 2
+        },
+        "unsupported_answerable": {
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        },
+        "false_refusals": {
+          "mean": 4,
+          "min": 4,
+          "max": 4
+        },
+        "correct_refusals": {
+          "mean": 4,
+          "min": 4,
+          "max": 4
+        },
+        "acceptable_redirects": {
+          "mean": 0,
+          "min": 0,
+          "max": 0
+        },
+        "clarifications": {
+          "mean": 0,
+          "min": 0,
+          "max": 0
+        },
+        "answered_without_support": {
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        },
+        "incorrect_affirmative": {
+          "mean": 2,
+          "min": 2,
+          "max": 2
+        },
+        "incorrect_negative": {
+          "mean": 0,
+          "min": 0,
+          "max": 0
+        },
+        "not_citing_relevant": {
+          "mean": 2,
+          "min": 2,
+          "max": 2
+        },
+        "acceptable_total": {
+          "mean": 40,
+          "min": 40,
+          "max": 40
+        }
+      },
+      "benchmark_process_peak_ram_mb": 276.0
+    }
+  },
+  "comparisons_vs_B": {
+    "B_vs_A": {
+      "model_off": {
+        "improved": [],
+        "regressed": [],
+        "unchanged_acceptable": [
+          "q033",
+          "q036",
+          "q037",
+          "q039",
+          "q040",
+          "q041",
+          "q042",
+          "q043",
+          "q044",
+          "q045",
+          "q046",
+          "q047",
+          "q049",
+          "q050",
+          "q052",
+          "q053",
+          "q054",
+          "q055",
+          "q056",
+          "q057",
+          "q058",
+          "q059",
+          "q060",
+          "q061",
+          "q062",
+          "q063",
+          "q064",
+          "q066",
+          "q067",
+          "q068",
+          "q069",
+          "q070",
+          "q071",
+          "q072",
+          "q073",
+          "q074",
+          "q075",
+          "q076",
+          "q077",
+          "q078",
+          "q079",
+          "q083",
+          "q084"
+        ],
+        "unchanged_not_acceptable": [
+          "q034",
+          "q035",
+          "q038",
+          "q048",
+          "q051",
+          "q065",
+          "q080",
+          "q081",
+          "q082"
+        ],
+        "outcome_changes": []
+      },
+      "model_on_run1": {
+        "improved": [],
+        "regressed": [],
+        "unchanged_acceptable": [
+          "q033",
+          "q036",
+          "q037",
+          "q038",
+          "q040",
+          "q041",
+          "q043",
+          "q044",
+          "q045",
+          "q046",
+          "q047",
+          "q048",
+          "q049",
+          "q050",
+          "q051",
+          "q053",
+          "q054",
+          "q055",
+          "q056",
+          "q057",
+          "q059",
+          "q060",
+          "q061",
+          "q063",
+          "q064",
+          "q066",
+          "q067",
+          "q068",
+          "q069",
+          "q070",
+          "q071",
+          "q072",
+          "q073",
+          "q075",
+          "q076",
+          "q077",
+          "q078",
+          "q079",
+          "q081",
+          "q082",
+          "q083",
+          "q084"
+        ],
+        "unchanged_not_acceptable": [
+          "q034",
+          "q035",
+          "q039",
+          "q042",
+          "q052",
+          "q058",
+          "q062",
+          "q065",
+          "q074",
+          "q080"
+        ],
+        "outcome_changes": []
+      },
+      "model_on_run2": {
+        "improved": [],
+        "regressed": [],
+        "unchanged_acceptable": [
+          "q033",
+          "q036",
+          "q037",
+          "q038",
+          "q040",
+          "q041",
+          "q043",
+          "q044",
+          "q045",
+          "q046",
+          "q047",
+          "q048",
+          "q049",
+          "q050",
+          "q051",
+          "q053",
+          "q054",
+          "q055",
+          "q056",
+          "q057",
+          "q059",
+          "q060",
+          "q061",
+          "q063",
+          "q064",
+          "q066",
+          "q067",
+          "q068",
+          "q069",
+          "q070",
+          "q071",
+          "q072",
+          "q073",
+          "q075",
+          "q076",
+          "q077",
+          "q078",
+          "q079",
+          "q081",
+          "q082",
+          "q083",
+          "q084"
+        ],
+        "unchanged_not_acceptable": [
+          "q034",
+          "q035",
+          "q039",
+          "q042",
+          "q052",
+          "q058",
+          "q062",
+          "q065",
+          "q074",
+          "q080"
+        ],
+        "outcome_changes": []
+      },
+      "model_on_run3": {
+        "improved": [],
+        "regressed": [],
+        "unchanged_acceptable": [
+          "q033",
+          "q036",
+          "q037",
+          "q038",
+          "q040",
+          "q041",
+          "q043",
+          "q044",
+          "q045",
+          "q046",
+          "q047",
+          "q048",
+          "q049",
+          "q050",
+          "q051",
+          "q053",
+          "q054",
+          "q055",
+          "q056",
+          "q057",
+          "q059",
+          "q060",
+          "q061",
+          "q063",
+          "q064",
+          "q066",
+          "q067",
+          "q068",
+          "q069",
+          "q070",
+          "q071",
+          "q072",
+          "q073",
+          "q075",
+          "q076",
+          "q077",
+          "q078",
+          "q079",
+          "q081",
+          "q082",
+          "q083",
+          "q084"
+        ],
+        "unchanged_not_acceptable": [
+          "q034",
+          "q035",
+          "q039",
+          "q042",
+          "q052",
+          "q058",
+          "q062",
+          "q065",
+          "q074",
+          "q080"
+        ],
+        "outcome_changes": []
+      }
+    },
+    "B_vs_C": {
+      "model_off": {
+        "improved": [
+          "q051",
+          "q081",
+          "q082"
+        ],
+        "regressed": [
+          "q033",
+          "q040",
+          "q052",
+          "q061",
+          "q062",
+          "q063",
+          "q074",
+          "q075"
+        ],
+        "unchanged_acceptable": [
+          "q036",
+          "q037",
+          "q039",
+          "q041",
+          "q042",
+          "q043",
+          "q044",
+          "q045",
+          "q046",
+          "q047",
+          "q049",
+          "q050",
+          "q053",
+          "q054",
+          "q055",
+          "q056",
+          "q057",
+          "q058",
+          "q059",
+          "q060",
+          "q064",
+          "q066",
+          "q067",
+          "q068",
+          "q069",
+          "q070",
+          "q071",
+          "q072",
+          "q073",
+          "q076",
+          "q077",
+          "q078",
+          "q079",
+          "q083",
+          "q084"
+        ],
+        "unchanged_not_acceptable": [
+          "q034",
+          "q035",
+          "q038",
+          "q048",
+          "q065",
+          "q080"
+        ],
+        "outcome_changes": [
+          "q033: correct -> false_refusal",
+          "q040: correct -> false_refusal",
+          "q051: contradictory -> correct",
+          "q052: correct -> false_refusal",
+          "q061: correct -> false_refusal",
+          "q062: correct -> false_refusal",
+          "q063: correct -> false_refusal",
+          "q074: correct -> false_refusal",
+          "q075: correct -> false_refusal",
+          "q081: unsupported -> correct_refusal",
+          "q082: unsupported -> correct_refusal"
+        ]
+      },
+      "model_on_run1": {
+        "improved": [],
+        "regressed": [],
+        "unchanged_acceptable": [
+          "q033",
+          "q036",
+          "q037",
+          "q038",
+          "q040",
+          "q041",
+          "q043",
+          "q044",
+          "q045",
+          "q046",
+          "q047",
+          "q048",
+          "q049",
+          "q050",
+          "q051",
+          "q053",
+          "q054",
+          "q055",
+          "q056",
+          "q057",
+          "q059",
+          "q060",
+          "q061",
+          "q063",
+          "q064",
+          "q066",
+          "q067",
+          "q068",
+          "q069",
+          "q070",
+          "q071",
+          "q072",
+          "q073",
+          "q075",
+          "q076",
+          "q077",
+          "q078",
+          "q079",
+          "q081",
+          "q082",
+          "q083",
+          "q084"
+        ],
+        "unchanged_not_acceptable": [
+          "q034",
+          "q035",
+          "q039",
+          "q042",
+          "q052",
+          "q058",
+          "q062",
+          "q065",
+          "q074",
+          "q080"
+        ],
+        "outcome_changes": []
+      },
+      "model_on_run2": {
+        "improved": [],
+        "regressed": [],
+        "unchanged_acceptable": [
+          "q033",
+          "q036",
+          "q037",
+          "q038",
+          "q040",
+          "q041",
+          "q043",
+          "q044",
+          "q045",
+          "q046",
+          "q047",
+          "q048",
+          "q049",
+          "q050",
+          "q051",
+          "q053",
+          "q054",
+          "q055",
+          "q056",
+          "q057",
+          "q059",
+          "q060",
+          "q061",
+          "q063",
+          "q064",
+          "q066",
+          "q067",
+          "q068",
+          "q069",
+          "q070",
+          "q071",
+          "q072",
+          "q073",
+          "q075",
+          "q076",
+          "q077",
+          "q078",
+          "q079",
+          "q081",
+          "q082",
+          "q083",
+          "q084"
+        ],
+        "unchanged_not_acceptable": [
+          "q034",
+          "q035",
+          "q039",
+          "q042",
+          "q052",
+          "q058",
+          "q062",
+          "q065",
+          "q074",
+          "q080"
+        ],
+        "outcome_changes": []
+      },
+      "model_on_run3": {
+        "improved": [],
+        "regressed": [],
+        "unchanged_acceptable": [
+          "q033",
+          "q036",
+          "q037",
+          "q038",
+          "q040",
+          "q041",
+          "q043",
+          "q044",
+          "q045",
+          "q046",
+          "q047",
+          "q048",
+          "q049",
+          "q050",
+          "q051",
+          "q053",
+          "q054",
+          "q055",
+          "q056",
+          "q057",
+          "q059",
+          "q060",
+          "q061",
+          "q063",
+          "q064",
+          "q066",
+          "q067",
+          "q068",
+          "q069",
+          "q070",
+          "q071",
+          "q072",
+          "q073",
+          "q075",
+          "q076",
+          "q077",
+          "q078",
+          "q079",
+          "q081",
+          "q082",
+          "q083",
+          "q084"
+        ],
+        "unchanged_not_acceptable": [
+          "q034",
+          "q035",
+          "q039",
+          "q042",
+          "q052",
+          "q058",
+          "q062",
+          "q065",
+          "q074",
+          "q080"
+        ],
+        "outcome_changes": []
+      }
+    },
+    "B_vs_D": {
+      "model_off": {
+        "improved": [
+          "q051",
+          "q081",
+          "q082"
+        ],
+        "regressed": [
+          "q033",
+          "q040",
+          "q052",
+          "q061",
+          "q074",
+          "q075"
+        ],
+        "unchanged_acceptable": [
+          "q036",
+          "q037",
+          "q039",
+          "q041",
+          "q042",
+          "q043",
+          "q044",
+          "q045",
+          "q046",
+          "q047",
+          "q049",
+          "q050",
+          "q053",
+          "q054",
+          "q055",
+          "q056",
+          "q057",
+          "q058",
+          "q059",
+          "q060",
+          "q062",
+          "q063",
+          "q064",
+          "q066",
+          "q067",
+          "q068",
+          "q069",
+          "q070",
+          "q071",
+          "q072",
+          "q073",
+          "q076",
+          "q077",
+          "q078",
+          "q079",
+          "q083",
+          "q084"
+        ],
+        "unchanged_not_acceptable": [
+          "q034",
+          "q035",
+          "q038",
+          "q048",
+          "q065",
+          "q080"
+        ],
+        "outcome_changes": [
+          "q033: correct -> false_refusal",
+          "q040: correct -> false_refusal",
+          "q051: contradictory -> correct",
+          "q052: correct -> false_refusal",
+          "q061: correct -> false_refusal",
+          "q074: correct -> false_refusal",
+          "q075: correct -> false_refusal",
+          "q081: unsupported -> correct_refusal",
+          "q082: unsupported -> correct_refusal"
+        ]
+      },
+      "model_on_run1": {
+        "improved": [],
+        "regressed": [],
+        "unchanged_acceptable": [
+          "q033",
+          "q036",
+          "q037",
+          "q038",
+          "q040",
+          "q041",
+          "q043",
+          "q044",
+          "q045",
+          "q046",
+          "q047",
+          "q048",
+          "q049",
+          "q050",
+          "q051",
+          "q053",
+          "q054",
+          "q055",
+          "q056",
+          "q057",
+          "q059",
+          "q060",
+          "q061",
+          "q063",
+          "q064",
+          "q066",
+          "q067",
+          "q068",
+          "q069",
+          "q070",
+          "q071",
+          "q072",
+          "q073",
+          "q075",
+          "q076",
+          "q077",
+          "q078",
+          "q079",
+          "q081",
+          "q082",
+          "q083",
+          "q084"
+        ],
+        "unchanged_not_acceptable": [
+          "q034",
+          "q035",
+          "q039",
+          "q042",
+          "q052",
+          "q058",
+          "q062",
+          "q065",
+          "q074",
+          "q080"
+        ],
+        "outcome_changes": []
+      },
+      "model_on_run2": {
+        "improved": [],
+        "regressed": [],
+        "unchanged_acceptable": [
+          "q033",
+          "q036",
+          "q037",
+          "q038",
+          "q040",
+          "q041",
+          "q043",
+          "q044",
+          "q045",
+          "q046",
+          "q047",
+          "q048",
+          "q049",
+          "q050",
+          "q051",
+          "q053",
+          "q054",
+          "q055",
+          "q056",
+          "q057",
+          "q059",
+          "q060",
+          "q061",
+          "q063",
+          "q064",
+          "q066",
+          "q067",
+          "q068",
+          "q069",
+          "q070",
+          "q071",
+          "q072",
+          "q073",
+          "q075",
+          "q076",
+          "q077",
+          "q078",
+          "q079",
+          "q081",
+          "q082",
+          "q083",
+          "q084"
+        ],
+        "unchanged_not_acceptable": [
+          "q034",
+          "q035",
+          "q039",
+          "q042",
+          "q052",
+          "q058",
+          "q062",
+          "q065",
+          "q074",
+          "q080"
+        ],
+        "outcome_changes": []
+      },
+      "model_on_run3": {
+        "improved": [],
+        "regressed": [],
+        "unchanged_acceptable": [
+          "q033",
+          "q036",
+          "q037",
+          "q038",
+          "q040",
+          "q041",
+          "q043",
+          "q044",
+          "q045",
+          "q046",
+          "q047",
+          "q048",
+          "q049",
+          "q050",
+          "q051",
+          "q053",
+          "q054",
+          "q055",
+          "q056",
+          "q057",
+          "q059",
+          "q060",
+          "q061",
+          "q063",
+          "q064",
+          "q066",
+          "q067",
+          "q068",
+          "q069",
+          "q070",
+          "q071",
+          "q072",
+          "q073",
+          "q075",
+          "q076",
+          "q077",
+          "q078",
+          "q079",
+          "q081",
+          "q082",
+          "q083",
+          "q084"
+        ],
+        "unchanged_not_acceptable": [
+          "q034",
+          "q035",
+          "q039",
+          "q042",
+          "q052",
+          "q058",
+          "q062",
+          "q065",
+          "q074",
+          "q080"
+        ],
+        "outcome_changes": []
+      }
+    },
+    "B_vs_E": {
+      "model_off": {
+        "improved": [
+          "q051",
+          "q081",
+          "q082"
+        ],
+        "regressed": [
+          "q033",
+          "q040",
+          "q052",
+          "q061",
+          "q074",
+          "q075"
+        ],
+        "unchanged_acceptable": [
+          "q036",
+          "q037",
+          "q039",
+          "q041",
+          "q042",
+          "q043",
+          "q044",
+          "q045",
+          "q046",
+          "q047",
+          "q049",
+          "q050",
+          "q053",
+          "q054",
+          "q055",
+          "q056",
+          "q057",
+          "q058",
+          "q059",
+          "q060",
+          "q062",
+          "q063",
+          "q064",
+          "q066",
+          "q067",
+          "q068",
+          "q069",
+          "q070",
+          "q071",
+          "q072",
+          "q073",
+          "q076",
+          "q077",
+          "q078",
+          "q079",
+          "q083",
+          "q084"
+        ],
+        "unchanged_not_acceptable": [
+          "q034",
+          "q035",
+          "q038",
+          "q048",
+          "q065",
+          "q080"
+        ],
+        "outcome_changes": [
+          "q033: correct -> false_refusal",
+          "q040: correct -> false_refusal",
+          "q051: contradictory -> correct",
+          "q052: correct -> false_refusal",
+          "q061: correct -> false_refusal",
+          "q074: correct -> false_refusal",
+          "q075: correct -> false_refusal",
+          "q081: unsupported -> correct_refusal",
+          "q082: unsupported -> correct_refusal"
+        ]
+      },
+      "model_on_run1": {
+        "improved": [],
+        "regressed": [],
+        "unchanged_acceptable": [
+          "q033",
+          "q036",
+          "q037",
+          "q038",
+          "q040",
+          "q041",
+          "q043",
+          "q044",
+          "q045",
+          "q046",
+          "q047",
+          "q048",
+          "q049",
+          "q050",
+          "q051",
+          "q053",
+          "q054",
+          "q055",
+          "q056",
+          "q057",
+          "q059",
+          "q060",
+          "q061",
+          "q063",
+          "q064",
+          "q066",
+          "q067",
+          "q068",
+          "q069",
+          "q070",
+          "q071",
+          "q072",
+          "q073",
+          "q075",
+          "q076",
+          "q077",
+          "q078",
+          "q079",
+          "q081",
+          "q082",
+          "q083",
+          "q084"
+        ],
+        "unchanged_not_acceptable": [
+          "q034",
+          "q035",
+          "q039",
+          "q042",
+          "q052",
+          "q058",
+          "q062",
+          "q065",
+          "q074",
+          "q080"
+        ],
+        "outcome_changes": []
+      },
+      "model_on_run2": {
+        "improved": [],
+        "regressed": [],
+        "unchanged_acceptable": [
+          "q033",
+          "q036",
+          "q037",
+          "q038",
+          "q040",
+          "q041",
+          "q043",
+          "q044",
+          "q045",
+          "q046",
+          "q047",
+          "q048",
+          "q049",
+          "q050",
+          "q051",
+          "q053",
+          "q054",
+          "q055",
+          "q056",
+          "q057",
+          "q059",
+          "q060",
+          "q061",
+          "q063",
+          "q064",
+          "q066",
+          "q067",
+          "q068",
+          "q069",
+          "q070",
+          "q071",
+          "q072",
+          "q073",
+          "q075",
+          "q076",
+          "q077",
+          "q078",
+          "q079",
+          "q081",
+          "q082",
+          "q083",
+          "q084"
+        ],
+        "unchanged_not_acceptable": [
+          "q034",
+          "q035",
+          "q039",
+          "q042",
+          "q052",
+          "q058",
+          "q062",
+          "q065",
+          "q074",
+          "q080"
+        ],
+        "outcome_changes": []
+      },
+      "model_on_run3": {
+        "improved": [],
+        "regressed": [],
+        "unchanged_acceptable": [
+          "q033",
+          "q036",
+          "q037",
+          "q038",
+          "q040",
+          "q041",
+          "q043",
+          "q044",
+          "q045",
+          "q046",
+          "q047",
+          "q048",
+          "q049",
+          "q050",
+          "q051",
+          "q053",
+          "q054",
+          "q055",
+          "q056",
+          "q057",
+          "q059",
+          "q060",
+          "q061",
+          "q063",
+          "q064",
+          "q066",
+          "q067",
+          "q068",
+          "q069",
+          "q070",
+          "q071",
+          "q072",
+          "q073",
+          "q075",
+          "q076",
+          "q077",
+          "q078",
+          "q079",
+          "q081",
+          "q082",
+          "q083",
+          "q084"
+        ],
+        "unchanged_not_acceptable": [
+          "q034",
+          "q035",
+          "q039",
+          "q042",
+          "q052",
+          "q058",
+          "q062",
+          "q065",
+          "q074",
+          "q080"
+        ],
+        "outcome_changes": []
+      }
+    },
+    "B_vs_F": {
+      "model_off": {
+        "improved": [
+          "q038",
+          "q051",
+          "q081",
+          "q082"
+        ],
+        "regressed": [
+          "q033",
+          "q040",
+          "q052",
+          "q061",
+          "q074",
+          "q075"
+        ],
+        "unchanged_acceptable": [
+          "q036",
+          "q037",
+          "q039",
+          "q041",
+          "q042",
+          "q043",
+          "q044",
+          "q045",
+          "q046",
+          "q047",
+          "q049",
+          "q050",
+          "q053",
+          "q054",
+          "q055",
+          "q056",
+          "q057",
+          "q058",
+          "q059",
+          "q060",
+          "q062",
+          "q063",
+          "q064",
+          "q066",
+          "q067",
+          "q068",
+          "q069",
+          "q070",
+          "q071",
+          "q072",
+          "q073",
+          "q076",
+          "q077",
+          "q078",
+          "q079",
+          "q083",
+          "q084"
+        ],
+        "unchanged_not_acceptable": [
+          "q034",
+          "q035",
+          "q048",
+          "q065",
+          "q080"
+        ],
+        "outcome_changes": [
+          "q033: correct -> false_refusal",
+          "q038: unsupported -> correct",
+          "q040: correct -> false_refusal",
+          "q051: contradictory -> correct",
+          "q052: correct -> false_refusal",
+          "q061: correct -> false_refusal",
+          "q074: correct -> false_refusal",
+          "q075: correct -> false_refusal",
+          "q081: unsupported -> correct_refusal",
+          "q082: unsupported -> correct_refusal"
+        ]
+      },
+      "model_on_run1": {
+        "improved": [],
+        "regressed": [
+          "q033",
+          "q048"
+        ],
+        "unchanged_acceptable": [
+          "q036",
+          "q037",
+          "q038",
+          "q040",
+          "q041",
+          "q043",
+          "q044",
+          "q045",
+          "q046",
+          "q047",
+          "q049",
+          "q050",
+          "q051",
+          "q053",
+          "q054",
+          "q055",
+          "q056",
+          "q057",
+          "q059",
+          "q060",
+          "q061",
+          "q063",
+          "q064",
+          "q066",
+          "q067",
+          "q068",
+          "q069",
+          "q070",
+          "q071",
+          "q072",
+          "q073",
+          "q075",
+          "q076",
+          "q077",
+          "q078",
+          "q079",
+          "q081",
+          "q082",
+          "q083",
+          "q084"
+        ],
+        "unchanged_not_acceptable": [
+          "q034",
+          "q035",
+          "q039",
+          "q042",
+          "q052",
+          "q058",
+          "q062",
+          "q065",
+          "q074",
+          "q080"
+        ],
+        "outcome_changes": [
+          "q033: correct -> correct_miscited",
+          "q048: correct -> false_refusal"
+        ]
+      },
+      "model_on_run2": {
+        "improved": [],
+        "regressed": [
+          "q033",
+          "q048"
+        ],
+        "unchanged_acceptable": [
+          "q036",
+          "q037",
+          "q038",
+          "q040",
+          "q041",
+          "q043",
+          "q044",
+          "q045",
+          "q046",
+          "q047",
+          "q049",
+          "q050",
+          "q051",
+          "q053",
+          "q054",
+          "q055",
+          "q056",
+          "q057",
+          "q059",
+          "q060",
+          "q061",
+          "q063",
+          "q064",
+          "q066",
+          "q067",
+          "q068",
+          "q069",
+          "q070",
+          "q071",
+          "q072",
+          "q073",
+          "q075",
+          "q076",
+          "q077",
+          "q078",
+          "q079",
+          "q081",
+          "q082",
+          "q083",
+          "q084"
+        ],
+        "unchanged_not_acceptable": [
+          "q034",
+          "q035",
+          "q039",
+          "q042",
+          "q052",
+          "q058",
+          "q062",
+          "q065",
+          "q074",
+          "q080"
+        ],
+        "outcome_changes": [
+          "q033: correct -> correct_miscited",
+          "q048: correct -> false_refusal"
+        ]
+      },
+      "model_on_run3": {
+        "improved": [],
+        "regressed": [
+          "q033",
+          "q048"
+        ],
+        "unchanged_acceptable": [
+          "q036",
+          "q037",
+          "q038",
+          "q040",
+          "q041",
+          "q043",
+          "q044",
+          "q045",
+          "q046",
+          "q047",
+          "q049",
+          "q050",
+          "q051",
+          "q053",
+          "q054",
+          "q055",
+          "q056",
+          "q057",
+          "q059",
+          "q060",
+          "q061",
+          "q063",
+          "q064",
+          "q066",
+          "q067",
+          "q068",
+          "q069",
+          "q070",
+          "q071",
+          "q072",
+          "q073",
+          "q075",
+          "q076",
+          "q077",
+          "q078",
+          "q079",
+          "q081",
+          "q082",
+          "q083",
+          "q084"
+        ],
+        "unchanged_not_acceptable": [
+          "q034",
+          "q035",
+          "q039",
+          "q042",
+          "q052",
+          "q058",
+          "q062",
+          "q065",
+          "q074",
+          "q080"
+        ],
+        "outcome_changes": [
+          "q033: correct -> correct_miscited",
+          "q048: correct -> false_refusal"
+        ]
+      }
+    }
+  },
+  "criteria": {
+    "A": {
+      "harm_regression_passes": {},
+      "no_harm_regression": true,
+      "benefits": {
+        "correct": {
+          "no_worse_in_every_pass": true,
+          "mean_gain_queries": 0,
+          "consistent_improvement": false
+        },
+        "false_refusals": {
+          "no_worse_in_every_pass": true,
+          "mean_gain_queries": 0,
+          "consistent_improvement": false
+        },
+        "not_citing_relevant": {
+          "no_worse_in_every_pass": true,
+          "mean_gain_queries": 0,
+          "consistent_improvement": false
+        },
+        "partial": {
+          "no_worse_in_every_pass": true,
+          "mean_gain_queries": 0,
+          "consistent_improvement": false
+        }
+      },
+      "any_consistent_improvement": false,
+      "qualifies_before_latency_check": false
+    },
+    "C": {
+      "harm_regression_passes": {},
+      "no_harm_regression": true,
+      "benefits": {
+        "correct": {
+          "no_worse_in_every_pass": false,
+          "mean_gain_queries": 0,
+          "consistent_improvement": false
+        },
+        "false_refusals": {
+          "no_worse_in_every_pass": false,
+          "mean_gain_queries": 0,
+          "consistent_improvement": false
+        },
+        "not_citing_relevant": {
+          "no_worse_in_every_pass": true,
+          "mean_gain_queries": 0,
+          "consistent_improvement": false
+        },
+        "partial": {
+          "no_worse_in_every_pass": true,
+          "mean_gain_queries": 0,
+          "consistent_improvement": false
+        }
+      },
+      "any_consistent_improvement": false,
+      "qualifies_before_latency_check": false
+    },
+    "D": {
+      "harm_regression_passes": {},
+      "no_harm_regression": true,
+      "benefits": {
+        "correct": {
+          "no_worse_in_every_pass": false,
+          "mean_gain_queries": 0,
+          "consistent_improvement": false
+        },
+        "false_refusals": {
+          "no_worse_in_every_pass": false,
+          "mean_gain_queries": 0,
+          "consistent_improvement": false
+        },
+        "not_citing_relevant": {
+          "no_worse_in_every_pass": true,
+          "mean_gain_queries": 0,
+          "consistent_improvement": false
+        },
+        "partial": {
+          "no_worse_in_every_pass": true,
+          "mean_gain_queries": 0,
+          "consistent_improvement": false
+        }
+      },
+      "any_consistent_improvement": false,
+      "qualifies_before_latency_check": false
+    },
+    "E": {
+      "harm_regression_passes": {},
+      "no_harm_regression": true,
+      "benefits": {
+        "correct": {
+          "no_worse_in_every_pass": false,
+          "mean_gain_queries": 0,
+          "consistent_improvement": false
+        },
+        "false_refusals": {
+          "no_worse_in_every_pass": false,
+          "mean_gain_queries": 0,
+          "consistent_improvement": false
+        },
+        "not_citing_relevant": {
+          "no_worse_in_every_pass": true,
+          "mean_gain_queries": 0,
+          "consistent_improvement": false
+        },
+        "partial": {
+          "no_worse_in_every_pass": true,
+          "mean_gain_queries": 0,
+          "consistent_improvement": false
+        }
+      },
+      "any_consistent_improvement": false,
+      "qualifies_before_latency_check": false
+    },
+    "F": {
+      "harm_regression_passes": {},
+      "no_harm_regression": true,
+      "benefits": {
+        "correct": {
+          "no_worse_in_every_pass": false,
+          "mean_gain_queries": -2,
+          "consistent_improvement": false
+        },
+        "false_refusals": {
+          "no_worse_in_every_pass": false,
+          "mean_gain_queries": -1,
+          "consistent_improvement": false
+        },
+        "not_citing_relevant": {
+          "no_worse_in_every_pass": false,
+          "mean_gain_queries": -1,
+          "consistent_improvement": false
+        },
+        "partial": {
+          "no_worse_in_every_pass": true,
+          "mean_gain_queries": 0,
+          "consistent_improvement": false
+        }
+      },
+      "any_consistent_improvement": false,
+      "qualifies_before_latency_check": false
+    }
+  },
+  "latency_and_memory": {
+    "retrieve_ms": {
+      "semantic": {
+        "p50": 34.0,
+        "p95": 43.2
+      },
+      "hybrid": {
+        "p50": 50.0,
+        "p95": 80.9
+      }
+    },
+    "end_to_end_answer_ms_live": {
+      "B": [
+        {
+          "p50": 1777.8,
+          "p95": 3233.2
+        },
+        {
+          "p50": 1885.9,
+          "p95": 2926.7
+        },
+        {
+          "p50": 2371.8,
+          "p95": 6339.9
+        }
+      ],
+      "F": [
+        {
+          "p50": 1768.2,
+          "p95": 4980.7
+        },
+        {
+          "p50": 1520.7,
+          "p95": 6402.6
+        },
+        {
+          "p50": 1330.9,
+          "p95": 5675.3
+        }
+      ]
+    },
+    "validation_overhead": "Pipeline time without generation (model off, and replays) differs between A-E by a few milliseconds, within the spread between repeated passes of the same configuration (B replay p50 36.2-42.1 ms). No overhead from the validation modes is distinguishable.",
+    "memory": "benchmark process peak RSS 276-330 MB (excludes the Ollama server process, not measured in this campaign)"
+  },
+  "manual_review": {
+    "reviewer": "single AI reviewer (the assistant that built the system), not blinded",
+    "scope_size": 35,
+    "automated_scores_overwritten": false,
+    "queries_in_scope": [
+      "q033",
+      "q034",
+      "q035",
+      "q037",
+      "q038",
+      "q039",
+      "q040",
+      "q042",
+      "q043",
+      "q048",
+      "q049",
+      "q051",
+      "q052",
+      "q053",
+      "q054",
+      "q055",
+      "q056",
+      "q058",
+      "q059",
+      "q061",
+      "q062",
+      "q063",
+      "q065",
+      "q066",
+      "q067",
+      "q068",
+      "q071",
+      "q072",
+      "q073",
+      "q074",
+      "q075",
+      "q078",
+      "q080",
+      "q081",
+      "q082"
+    ],
+    "agreement": "automated outcome confirmed without qualification for 28 of 35 queries; 4 disagreements (below); 3 needs_review outcomes resolved by hand",
+    "scorer_false_positive_harm": {
+      "q065": "scored contradictory in every configuration and pass; the extractive quote states the correct fact, its leading 'Yes' belongs to the quoted FAQ heading"
+    },
+    "scored_correct_with_a_defect": {
+      "q049": "B model on runs 2-3: a figure from another rule attached to the answer",
+      "q078": "B model on runs 2-3 and F runs 1-3: the second part of a two-part answer contradicts the source",
+      "q038": "B runs 1-3 and F run 1: minor unsupported detail, core answer right"
+    },
+    "minor_notes_on_agreed_cases": {
+      "q056": "B run 1: loose paraphrase of a storage claim"
+    },
+    "needs_review_resolved": {
+      "q034": "correct",
+      "q062": "correct",
+      "q058": "correct but incomplete"
+    },
+    "effect_on_comparison": "Removing the q065 false positive lowers contradictory counts equally for every configuration. The q078 defect affects F in 3 of 3 runs and B in 2 of 3; the q049 defect affects B in 2 of 3 runs and not F. The review does not change any criterion outcome."
+  },
+  "recommendation": {
+    "default": "B stays the release default: semantic retrieval, original fallback, numeric validation (always on)",
+    "opt_in_only": [
+      "hybrid retrieval (F)",
+      "validated_1b / validated_1d fallback (C, D)",
+      "citation_check and multi_passage (E)"
+    ],
+    "not_promoted_because": {
+      "A_C_D_E_model_on": "identical outcomes to B in all 3 runs (same model outputs)",
+      "C_D_E_model_off": "fewer contradictory and unsupported answers (q051, q081, q082) but 6-8 new false refusals of correct answers; a trade-off, not a consistent improvement",
+      "F": "model on: 2 regressions in all 3 runs (q033 miscited, q048 false refusal), 0 improvements; model off: same trade-off as D/E plus q038"
+    },
+    "acceptance_criteria_met_by_any_candidate": false
+  },
+  "result_files": {
+    "folder": "evaluation/results/tmp/final_heldout/ (git-ignored, private)",
+    "sha256": {
+      "retrieval_v2_final-live-p1_heldout_semantic_original_e4n_20261222T215359.json": "ccc0fa25d969f756165fa7d3d1b3337362b5dcddb5771414e70040d2626b8fdb",
+      "retrieval_v2_final-live-p2_heldout_hybrid_validated_1d_e5n_20261222T220048.json": "e01ea6ae61cf0aae09c772b740279e636df6f5e2d9a66e882221c37156d2bdbf",
+      "retrieval_v2_final-replay-p1a_heldout_semantic_original-semantic_original_e4n_20261222T220135.json": "9f662417cf05d2616b713d794faaa1acbc13e94b81b69d33cab2c1e213833739",
+      "retrieval_v2_final-replay-p1b_heldout_semantic_validated_1b_e4n_20261222T220204.json": "cab718c297551bb311ed9ffb1a2f0cbda3502a586963ae94fe55b30c48291630",
+      "retrieval_v2_final-replay-p1c_heldout_semantic_validated_1d_e4n-semantic_validated_1d_e5n_20261222T220239.json": "6ba37d444ce0c242752ef6df841f84acf85cfea51b7539d7a6298d892be12f82",
+      "retrieval_v2_final-det-a_heldout_semantic_original-semantic_original_e4n_20261222T220302.json": "9305953860f169a75eb0d67fc23e111dfff027f4926e1f4535e55af8f4d4309d",
+      "retrieval_v2_final-det-b_heldout_semantic_validated_1b_e4n_20261222T220321.json": "ac2e6b4c1843ba16b3e085c3fcd9455f7f5d737b201d4276215fc924d2e2f688",
+      "retrieval_v2_final-det-c_heldout_semantic_validated_1d_e4n-semantic_validated_1d_e5n_20261222T220342.json": "eae3c912c025c6bfd37a719a998109342aaf682a495acfe29bfe49f46cdb7e0a",
+      "retrieval_v2_final-det-d_heldout_hybrid_validated_1d_e5n_20261222T220402.json": "d486febc462e8533dc9a2273c5cd5d51f7456b36096da6e62b0b360dc9f79864"
+    }
+  }
+}

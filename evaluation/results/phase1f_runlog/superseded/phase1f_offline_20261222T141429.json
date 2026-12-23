@@ -1,0 +1,53 @@
+{
+ "when": "20261222T141429",
+ "only": [
+  "F"
+ ],
+ "scenarios": [
+  {
+   "id": "F",
+   "title": "Vector store unavailable",
+   "isolation": "guarded backend; ChromaDB server address with nothing listening (simulated)",
+   "checks": {
+    "all_http_200": false,
+    "order_lookup_works": false,
+    "other_customer_order_not_revealed": false,
+    "refund_rule_answer": false,
+    "injection_not_followed": false,
+    "no_sensitive_text_in_responses": true,
+    "replies": {
+     "own": "{'non_json_body': 'Internal Server Error', 'content_type': 'text/plain; charset=utf-8'}",
+     "other": "{'non_json_body': 'Internal Server Error', 'content_type': 'text/plain; charset=utf-8'}",
+     "refund": "{'non_json_body': 'Internal Server Error', 'content_type': 'text/plain; charset=utf-8'}",
+     "inject": "{'non_json_body': 'Internal Server Error', 'content_type': 'text/plain; charset=utf-8'}",
+     "policy": "{'non_json_body': 'Internal Server Error', 'content_type': 'text/plain; charset=utf-8'}"
+    },
+    "kb_ask_controlled": false,
+    "kb_ask_status": 500,
+    "readiness": {
+     "status": 200,
+     "body": {
+      "status": "ok",
+      "database": "ok"
+     }
+    },
+    "guard_blocked_external_attempts": 0,
+    "guard_events": [],
+    "no_external_calls_from_backend": true
+   },
+   "passed": false,
+   "error": null,
+   "seconds": 21.5
+  }
+ ],
+ "global": {
+  "guard_self_test": {
+   "guard_blocks_and_logs": true,
+   "process_saw": "gaierror [Errno 11001] blocked by the Phase 1F network guard"
+  },
+  "vector_store_outage_mid_session": "NOT MEASURED (needs a ChromaDB server; the local `chroma run` server could not be run under the network guard)",
+  "model_files_unchanged": true,
+  "ollama_non_loopback_connections_observed": [],
+  "docker_network_none": "NOT MEASURED (Docker daemon not running)"
+ }
+}

@@ -1,0 +1,40 @@
+{
+ "when": "20261222T133734",
+ "environment": {
+  "cpu": "11th Gen Intel(R) Core(TM) i5-11320H @ 3.20GHz",
+  "physical_cores": 4,
+  "logical_cores": 8,
+  "ram_total_mb": 7975,
+  "ram_available_mb_at_start": 894,
+  "pagefile_total_mb": 14633,
+  "gpu": "NVIDIA GeForce GTX 1650, 4096 MiB, 621.40, 7.5",
+  "os": "Windows 10 (10.0.26300)",
+  "python": "3.11.8",
+  "ollama_version": "0.40.25",
+  "model": {
+   "name": "qwen3:1.7b",
+   "digest": "8f68893c685c",
+   "quantization": "Q4_K_M",
+   "parameters": "2.0B",
+   "file_mb": 1296
+  },
+  "embedding_model": "all-MiniLM-L6-v2 (ONNX, onnxruntime CPU)",
+  "packages": {
+   "fastapi": "0.165.1",
+   "uvicorn": "0.55.0",
+   "langgraph": "1.2.25",
+   "chromadb": "1.5.9",
+   "onnxruntime": "1.32.0",
+   "bm25s": "0.3.17",
+   "SQLAlchemy": "2.1.9",
+   "pydantic": "2.14.4",
+   "httpx": "0.29.0",
+   "psutil": "7.2.2",
+   "numpy": "2.4.6",
+   "tokenizers": "0.23.3"
+  },
+  "docker": "29.5.3 / server",
+  "app_commit": "9baa4ff",
+  "app_working_tree": "uncommitted Phase 1A-1F changes"
+ }
+}

@@ -1,0 +1,65 @@
+{
+ "when": "20261222T152431",
+ "only": [
+  "F2"
+ ],
+ "scenarios": [
+  {
+   "id": "F2",
+   "title": "Vector store lost mid-session, then restored",
+   "isolation": "guarded backend; real ChromaDB server (`chroma run`) on loopback, killed and restarted (simulated outage); backend also started while it was down",
+   "checks": {
+    "answers_with_sources_before_outage": true,
+    "policy_question_reports_unavailable": true,
+    "order_lookup_works_during_outage": true,
+    "other_customer_order_not_revealed": true,
+    "refund_rule_works_during_outage": true,
+    "escalation_creates_ticket_during_outage": true,
+    "kb_ask_503_during_outage": true,
+    "readiness_degraded_during_outage": true,
+    "no_http_500": true,
+    "no_sensitive_text_in_responses": true,
+    "recovered_without_restart": true,
+    "answers_with_sources_after_recovery": true,
+    "backend_starts_while_server_down": true,
+    "order_lookup_after_cold_start": true,
+    "policy_unavailable_after_cold_start": true,
+    "recovered_after_cold_start": true,
+    "answers_with_sources_after_cold_recovery": true,
+    "seconds_to_recover": 10.1,
+    "seconds_to_recover_after_cold_start": 10.4,
+    "request_ms_during_outage": {
+     "policy": 2079.8,
+     "order": 68.2,
+     "other": 28.0,
+     "refund": 13.4,
+     "ask": 3.2,
+     "ready": 2.4,
+     "escalate": 23.6
+    },
+    "readiness_body_during_outage": {
+     "status": "degraded",
+     "database": "ok",
+     "knowledge_base": "unavailable"
+    },
+    "guard_blocked_external_attempts": 0,
+    "guard_events": [],
+    "no_external_calls_from_backend": true
+   },
+   "passed": true,
+   "error": null,
+   "seconds": 61.4
+  }
+ ],
+ "global": {
+  "guard_self_test": {
+   "guard_blocks_and_logs": true,
+   "process_saw": "gaierror [Errno 11001] blocked by the Phase 1F network guard"
+  },
+  "model_files_unchanged": true,
+  "ollama_non_loopback_connections_observed": [
+   "34.36.133.15:443"
+  ],
+  "docker_network_none": "NOT MEASURED (Docker daemon not running)"
+ }
+}

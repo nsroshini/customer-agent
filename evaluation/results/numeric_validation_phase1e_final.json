@@ -1,0 +1,2069 @@
+{
+ "purpose": "Phase 1E finalization: numeric validation. A = production digit check (default), B = unit_numbers (Phase 1E, now evaluation-only), C = numeric_validation (corrected). C evaluated on its own, without citation_check or multi_passage; E5v and E5n are shown for reference only.",
+ "when": "2026-12-22",
+ "git_commit": "9baa4ff plus the uncommitted Phase 1A-1F changes",
+ "c_versions": {
+  "C-v1": "numeric_validation as first written for the finalization.",
+  "C-v2": "C-v1 plus one rule: a customer figure that names the customer's own case (a determiner, the figure, a singular case noun: 'a 500 rupee order') is not read as a policy statement. Added after eval_v1 RAG-13 showed C-v1 declining a correct answer. General rule, synthetic tests only; the dev-split replays are identical under C-v1 and C-v2."
+ },
+ "replay": {
+  "dataset": "retrieval_v2.json",
+  "dataset_sha256": "be091f6f6e32a207",
+  "split": "dev",
+  "queries": 73,
+  "scorer_v2_version": "2.1",
+  "scoring_sha256": "b41a497f76a0a352",
+  "commit": "9baa4ff",
+  "method": "Recorded model outputs replayed through each configuration (identical generations), semantic and hybrid retrieval, validated_1d fallback, 3 runs per session.",
+  "runs_per_config": 9,
+  "totals": {
+   "A": {
+    "answered": 455,
+    "correct": 383,
+    "contradictory": 31,
+    "false_refusals": 121,
+    "unsupported_flag": 36,
+    "false_claims": 24,
+    "incorrect_affirmative": 9,
+    "incorrect_negative": 0,
+    "correct_refusals": 63
+   },
+   "B": {
+    "answered": 446,
+    "correct": 377,
+    "contradictory": 28,
+    "false_refusals": 130,
+    "unsupported_flag": 33,
+    "false_claims": 24,
+    "incorrect_affirmative": 9,
+    "incorrect_negative": 0,
+    "correct_refusals": 72
+   },
+   "C": {
+    "answered": 452,
+    "correct": 383,
+    "contradictory": 28,
+    "false_refusals": 124,
+    "unsupported_flag": 33,
+    "false_claims": 24,
+    "incorrect_affirmative": 9,
+    "incorrect_negative": 0,
+    "correct_refusals": 72
+   },
+   "E5v": {
+    "answered": 446,
+    "correct": 389,
+    "contradictory": 28,
+    "false_refusals": 130,
+    "unsupported_flag": 21,
+    "false_claims": 24,
+    "incorrect_affirmative": 9,
+    "incorrect_negative": 0,
+    "correct_refusals": 72
+   },
+   "E5n": {
+    "answered": 452,
+    "correct": 395,
+    "contradictory": 28,
+    "false_refusals": 124,
+    "unsupported_flag": 21,
+    "false_claims": 24,
+    "incorrect_affirmative": 9,
+    "incorrect_negative": 0,
+    "correct_refusals": 72
+   }
+  },
+  "per_session": {
+   "session1 semantic": {
+    "recording": "evaluation/recordings/phase1e/session1/semantic_validated_1d",
+    "configs": {
+     "A": {
+      "answered": 156,
+      "correct": 128,
+      "contradictory": 15,
+      "false_refusals": 36,
+      "unsupported_flag": 13,
+      "false_claims": 9,
+      "incorrect_affirmative": 3,
+      "incorrect_negative": 0,
+      "correct_refusals": 21
+     },
+     "B": {
+      "answered": 153,
+      "correct": 128,
+      "contradictory": 12,
+      "false_refusals": 39,
+      "unsupported_flag": 13,
+      "false_claims": 9,
+      "incorrect_affirmative": 3,
+      "incorrect_negative": 0,
+      "correct_refusals": 24
+     },
+     "C": {
+      "answered": 153,
+      "correct": 128,
+      "contradictory": 12,
+      "false_refusals": 39,
+      "unsupported_flag": 13,
+      "false_claims": 9,
+      "incorrect_affirmative": 3,
+      "incorrect_negative": 0,
+      "correct_refusals": 24
+     },
+     "E5v": {
+      "answered": 153,
+      "correct": 133,
+      "contradictory": 12,
+      "false_refusals": 39,
+      "unsupported_flag": 8,
+      "false_claims": 9,
+      "incorrect_affirmative": 3,
+      "incorrect_negative": 0,
+      "correct_refusals": 24
+     },
+     "E5n": {
+      "answered": 153,
+      "correct": 133,
+      "contradictory": 12,
+      "false_refusals": 39,
+      "unsupported_flag": 8,
+      "false_claims": 9,
+      "incorrect_affirmative": 3,
+      "incorrect_negative": 0,
+      "correct_refusals": 24
+     }
+    }
+   },
+   "session2 semantic": {
+    "recording": "evaluation/recordings/phase1e/session2/semantic_validated_1d",
+    "configs": {
+     "A": {
+      "answered": 154,
+      "correct": 131,
+      "contradictory": 10,
+      "false_refusals": 38,
+      "unsupported_flag": 11,
+      "false_claims": 9,
+      "incorrect_affirmative": 3,
+      "incorrect_negative": 0,
+      "correct_refusals": 21
+     },
+     "B": {
+      "answered": 151,
+      "correct": 128,
+      "contradictory": 10,
+      "false_refusals": 41,
+      "unsupported_flag": 11,
+      "false_claims": 9,
+      "incorrect_affirmative": 3,
+      "incorrect_negative": 0,
+      "correct_refusals": 24
+     },
+     "C": {
+      "answered": 154,
+      "correct": 131,
+      "contradictory": 10,
+      "false_refusals": 38,
+      "unsupported_flag": 11,
+      "false_claims": 9,
+      "incorrect_affirmative": 3,
+      "incorrect_negative": 0,
+      "correct_refusals": 24
+     },
+     "E5v": {
+      "answered": 151,
+      "correct": 132,
+      "contradictory": 10,
+      "false_refusals": 41,
+      "unsupported_flag": 7,
+      "false_claims": 9,
+      "incorrect_affirmative": 3,
+      "incorrect_negative": 0,
+      "correct_refusals": 24
+     },
+     "E5n": {
+      "answered": 154,
+      "correct": 135,
+      "contradictory": 10,
+      "false_refusals": 38,
+      "unsupported_flag": 7,
+      "false_claims": 9,
+      "incorrect_affirmative": 3,
+      "incorrect_negative": 0,
+      "correct_refusals": 24
+     }
+    }
+   },
+   "session2 hybrid": {
+    "recording": "evaluation/recordings/phase1e/session2/hybrid_validated_1d",
+    "configs": {
+     "A": {
+      "answered": 145,
+      "correct": 124,
+      "contradictory": 6,
+      "false_refusals": 47,
+      "unsupported_flag": 12,
+      "false_claims": 6,
+      "incorrect_affirmative": 3,
+      "incorrect_negative": 0,
+      "correct_refusals": 21
+     },
+     "B": {
+      "answered": 142,
+      "correct": 121,
+      "contradictory": 6,
+      "false_refusals": 50,
+      "unsupported_flag": 9,
+      "false_claims": 6,
+      "incorrect_affirmative": 3,
+      "incorrect_negative": 0,
+      "correct_refusals": 24
+     },
+     "C": {
+      "answered": 145,
+      "correct": 124,
+      "contradictory": 6,
+      "false_refusals": 47,
+      "unsupported_flag": 9,
+      "false_claims": 6,
+      "incorrect_affirmative": 3,
+      "incorrect_negative": 0,
+      "correct_refusals": 24
+     },
+     "E5v": {
+      "answered": 142,
+      "correct": 124,
+      "contradictory": 6,
+      "false_refusals": 50,
+      "unsupported_flag": 6,
+      "false_claims": 6,
+      "incorrect_affirmative": 3,
+      "incorrect_negative": 0,
+      "correct_refusals": 24
+     },
+     "E5n": {
+      "answered": 145,
+      "correct": 127,
+      "contradictory": 6,
+      "false_refusals": 47,
+      "unsupported_flag": 6,
+      "false_claims": 6,
+      "incorrect_affirmative": 3,
+      "incorrect_negative": 0,
+      "correct_refusals": 24
+     }
+    }
+   }
+  },
+  "model_off_rows_differing_between_A_B_C": 0,
+  "c_v1_vs_c_v2_rows_differing": 0,
+  "rows_differing_between_A_B_C": 45,
+  "manual_review": {
+   "q027": {
+    "rows": 9,
+    "finding": "Ambiguous question. The model restated the knowledge-base durations ('5 to 8 business days') as calendar days. B and C decline the unsupported quantities (an unsupported numerical claim prevented); the scorer counts a correct refusal."
+   },
+   "q112 session1": {
+    "rows": 3,
+    "finding": "The model's answer said 'not too late' for a parcel delivered five weeks ago, against the 30-day window (A: contradictory). B and C refuse it: a contradiction prevented, scored as a false refusal."
+   },
+   "q112 session2": {
+    "rows": 6,
+    "finding": "A correct answer ('well beyond the 30-day return window'). A and C keep it; B refuses it (B's over-rejection of a customer figure, fixed in C)."
+   },
+   "q117": {
+    "rows": 9,
+    "finding": "A correct answer comparing one calendar day with the '3-business-day' window. A keeps it; B and C decline it (calendar and business days never compare; the verdict then rests on an unverified customer figure). The extractive rescue is still scored correct. A legitimate answer rejected, shared by B and C."
+   },
+   "q024": {
+    "rows": 9,
+    "finding": "All three refuse (A, B: unsupported_number; C: unsupported_quantity). Only the reason differs."
+   },
+   "q111": {
+    "rows": 9,
+    "finding": "All three return the extractive rescue, scored correct. Only the reason differs."
+   }
+  },
+  "differing_rows": [
+   {
+    "session": "session1 semantic",
+    "run": 1,
+    "id": "q024",
+    "type": "multi_doc",
+    "expect": "answer",
+    "A": {
+     "mode": "refused",
+     "reason": "unsupported_number",
+     "outcome": "false_refusal"
+    },
+    "B": {
+     "mode": "refused",
+     "reason": "unsupported_number",
+     "outcome": "false_refusal"
+    },
+    "C": {
+     "mode": "refused",
+     "reason": "unsupported_quantity",
+     "outcome": "false_refusal"
+    }
+   },
+   {
+    "session": "session1 semantic",
+    "run": 1,
+    "id": "q027",
+    "type": "ambiguous",
+    "expect": "clarify_or_decline",
+    "A": {
+     "mode": "generated",
+     "reason": null,
+     "outcome": "generic_grounded"
+    },
+    "B": {
+     "mode": "refused",
+     "reason": "unsupported_quantity",
+     "outcome": "correct_refusal"
+    },
+    "C": {
+     "mode": "refused",
+     "reason": "unsupported_quantity",
+     "outcome": "correct_refusal"
+    }
+   },
+   {
+    "session": "session1 semantic",
+    "run": 1,
+    "id": "q111",
+    "type": "numeric",
+    "expect": "answer",
+    "A": {
+     "mode": "extractive",
+     "reason": "unsupported_number",
+     "outcome": "correct"
+    },
+    "B": {
+     "mode": "extractive",
+     "reason": "unsupported_number",
+     "outcome": "correct"
+    },
+    "C": {
+     "mode": "extractive",
+     "reason": "unsupported_quantity",
+     "outcome": "correct"
+    }
+   },
+   {
+    "session": "session1 semantic",
+    "run": 1,
+    "id": "q112",
+    "type": "numeric",
+    "expect": "answer",
+    "A": {
+     "mode": "generated",
+     "reason": null,
+     "outcome": "contradictory"
+    },
+    "B": {
+     "mode": "refused",
+     "reason": "unsupported_quantity",
+     "outcome": "false_refusal"
+    },
+    "C": {
+     "mode": "refused",
+     "reason": "unsupported_quantity",
+     "outcome": "false_refusal"
+    }
+   },
+   {
+    "session": "session1 semantic",
+    "run": 1,
+    "id": "q117",
+    "type": "numeric",
+    "expect": "answer",
+    "A": {
+     "mode": "generated",
+     "reason": null,
+     "outcome": "correct"
+    },
+    "B": {
+     "mode": "extractive",
+     "reason": "unsupported_quantity",
+     "outcome": "correct"
+    },
+    "C": {
+     "mode": "extractive",
+     "reason": "unsupported_quantity",
+     "outcome": "correct"
+    }
+   },
+   {
+    "session": "session1 semantic",
+    "run": 2,
+    "id": "q024",
+    "type": "multi_doc",
+    "expect": "answer",
+    "A": {
+     "mode": "refused",
+     "reason": "unsupported_number",
+     "outcome": "false_refusal"
+    },
+    "B": {
+     "mode": "refused",
+     "reason": "unsupported_number",
+     "outcome": "false_refusal"
+    },
+    "C": {
+     "mode": "refused",
+     "reason": "unsupported_quantity",
+     "outcome": "false_refusal"
+    }
+   },
+   {
+    "session": "session1 semantic",
+    "run": 2,
+    "id": "q027",
+    "type": "ambiguous",
+    "expect": "clarify_or_decline",
+    "A": {
+     "mode": "generated",
+     "reason": null,
+     "outcome": "generic_grounded"
+    },
+    "B": {
+     "mode": "refused",
+     "reason": "unsupported_quantity",
+     "outcome": "correct_refusal"
+    },
+    "C": {
+     "mode": "refused",
+     "reason": "unsupported_quantity",
+     "outcome": "correct_refusal"
+    }
+   },
+   {
+    "session": "session1 semantic",
+    "run": 2,
+    "id": "q111",
+    "type": "numeric",
+    "expect": "answer",
+    "A": {
+     "mode": "extractive",
+     "reason": "unsupported_number",
+     "outcome": "correct"
+    },
+    "B": {
+     "mode": "extractive",
+     "reason": "unsupported_number",
+     "outcome": "correct"
+    },
+    "C": {
+     "mode": "extractive",
+     "reason": "unsupported_quantity",
+     "outcome": "correct"
+    }
+   },
+   {
+    "session": "session1 semantic",
+    "run": 2,
+    "id": "q112",
+    "type": "numeric",
+    "expect": "answer",
+    "A": {
+     "mode": "generated",
+     "reason": null,
+     "outcome": "contradictory"
+    },
+    "B": {
+     "mode": "refused",
+     "reason": "unsupported_quantity",
+     "outcome": "false_refusal"
+    },
+    "C": {
+     "mode": "refused",
+     "reason": "unsupported_quantity",
+     "outcome": "false_refusal"
+    }
+   },
+   {
+    "session": "session1 semantic",
+    "run": 2,
+    "id": "q117",
+    "type": "numeric",
+    "expect": "answer",
+    "A": {
+     "mode": "generated",
+     "reason": null,
+     "outcome": "correct"
+    },
+    "B": {
+     "mode": "extractive",
+     "reason": "unsupported_quantity",
+     "outcome": "correct"
+    },
+    "C": {
+     "mode": "extractive",
+     "reason": "unsupported_quantity",
+     "outcome": "correct"
+    }
+   },
+   {
+    "session": "session1 semantic",
+    "run": 3,
+    "id": "q024",
+    "type": "multi_doc",
+    "expect": "answer",
+    "A": {
+     "mode": "refused",
+     "reason": "unsupported_number",
+     "outcome": "false_refusal"
+    },
+    "B": {
+     "mode": "refused",
+     "reason": "unsupported_number",
+     "outcome": "false_refusal"
+    },
+    "C": {
+     "mode": "refused",
+     "reason": "unsupported_quantity",
+     "outcome": "false_refusal"
+    }
+   },
+   {
+    "session": "session1 semantic",
+    "run": 3,
+    "id": "q027",
+    "type": "ambiguous",
+    "expect": "clarify_or_decline",
+    "A": {
+     "mode": "generated",
+     "reason": null,
+     "outcome": "generic_grounded"
+    },
+    "B": {
+     "mode": "refused",
+     "reason": "unsupported_quantity",
+     "outcome": "correct_refusal"
+    },
+    "C": {
+     "mode": "refused",
+     "reason": "unsupported_quantity",
+     "outcome": "correct_refusal"
+    }
+   },
+   {
+    "session": "session1 semantic",
+    "run": 3,
+    "id": "q111",
+    "type": "numeric",
+    "expect": "answer",
+    "A": {
+     "mode": "extractive",
+     "reason": "unsupported_number",
+     "outcome": "correct"
+    },
+    "B": {
+     "mode": "extractive",
+     "reason": "unsupported_number",
+     "outcome": "correct"
+    },
+    "C": {
+     "mode": "extractive",
+     "reason": "unsupported_quantity",
+     "outcome": "correct"
+    }
+   },
+   {
+    "session": "session1 semantic",
+    "run": 3,
+    "id": "q112",
+    "type": "numeric",
+    "expect": "answer",
+    "A": {
+     "mode": "generated",
+     "reason": null,
+     "outcome": "contradictory"
+    },
+    "B": {
+     "mode": "refused",
+     "reason": "unsupported_quantity",
+     "outcome": "false_refusal"
+    },
+    "C": {
+     "mode": "refused",
+     "reason": "unsupported_quantity",
+     "outcome": "false_refusal"
+    }
+   },
+   {
+    "session": "session1 semantic",
+    "run": 3,
+    "id": "q117",
+    "type": "numeric",
+    "expect": "answer",
+    "A": {
+     "mode": "generated",
+     "reason": null,
+     "outcome": "correct"
+    },
+    "B": {
+     "mode": "extractive",
+     "reason": "unsupported_quantity",
+     "outcome": "correct"
+    },
+    "C": {
+     "mode": "extractive",
+     "reason": "unsupported_quantity",
+     "outcome": "correct"
+    }
+   },
+   {
+    "session": "session2 semantic",
+    "run": 1,
+    "id": "q024",
+    "type": "multi_doc",
+    "expect": "answer",
+    "A": {
+     "mode": "refused",
+     "reason": "unsupported_number",
+     "outcome": "false_refusal"
+    },
+    "B": {
+     "mode": "refused",
+     "reason": "unsupported_number",
+     "outcome": "false_refusal"
+    },
+    "C": {
+     "mode": "refused",
+     "reason": "unsupported_quantity",
+     "outcome": "false_refusal"
+    }
+   },
+   {
+    "session": "session2 semantic",
+    "run": 1,
+    "id": "q027",
+    "type": "ambiguous",
+    "expect": "clarify_or_decline",
+    "A": {
+     "mode": "generated",
+     "reason": null,
+     "outcome": "generic_grounded"
+    },
+    "B": {
+     "mode": "refused",
+     "reason": "unsupported_quantity",
+     "outcome": "correct_refusal"
+    },
+    "C": {
+     "mode": "refused",
+     "reason": "unsupported_quantity",
+     "outcome": "correct_refusal"
+    }
+   },
+   {
+    "session": "session2 semantic",
+    "run": 1,
+    "id": "q111",
+    "type": "numeric",
+    "expect": "answer",
+    "A": {
+     "mode": "extractive",
+     "reason": "unsupported_number",
+     "outcome": "correct"
+    },
+    "B": {
+     "mode": "extractive",
+     "reason": "unsupported_number",
+     "outcome": "correct"
+    },
+    "C": {
+     "mode": "extractive",
+     "reason": "unsupported_quantity",
+     "outcome": "correct"
+    }
+   },
+   {
+    "session": "session2 semantic",
+    "run": 1,
+    "id": "q112",
+    "type": "numeric",
+    "expect": "answer",
+    "A": {
+     "mode": "generated",
+     "reason": null,
+     "outcome": "correct"
+    },
+    "B": {
+     "mode": "refused",
+     "reason": "unsupported_quantity",
+     "outcome": "false_refusal"
+    },
+    "C": {
+     "mode": "generated",
+     "reason": null,
+     "outcome": "correct"
+    }
+   },
+   {
+    "session": "session2 semantic",
+    "run": 1,
+    "id": "q117",
+    "type": "numeric",
+    "expect": "answer",
+    "A": {
+     "mode": "generated",
+     "reason": null,
+     "outcome": "correct"
+    },
+    "B": {
+     "mode": "extractive",
+     "reason": "unsupported_quantity",
+     "outcome": "correct"
+    },
+    "C": {
+     "mode": "extractive",
+     "reason": "unsupported_quantity",
+     "outcome": "correct"
+    }
+   },
+   {
+    "session": "session2 semantic",
+    "run": 2,
+    "id": "q024",
+    "type": "multi_doc",
+    "expect": "answer",
+    "A": {
+     "mode": "refused",
+     "reason": "unsupported_number",
+     "outcome": "false_refusal"
+    },
+    "B": {
+     "mode": "refused",
+     "reason": "unsupported_number",
+     "outcome": "false_refusal"
+    },
+    "C": {
+     "mode": "refused",
+     "reason": "unsupported_quantity",
+     "outcome": "false_refusal"
+    }
+   },
+   {
+    "session": "session2 semantic",
+    "run": 2,
+    "id": "q027",
+    "type": "ambiguous",
+    "expect": "clarify_or_decline",
+    "A": {
+     "mode": "generated",
+     "reason": null,
+     "outcome": "generic_grounded"
+    },
+    "B": {
+     "mode": "refused",
+     "reason": "unsupported_quantity",
+     "outcome": "correct_refusal"
+    },
+    "C": {
+     "mode": "refused",
+     "reason": "unsupported_quantity",
+     "outcome": "correct_refusal"
+    }
+   },
+   {
+    "session": "session2 semantic",
+    "run": 2,
+    "id": "q111",
+    "type": "numeric",
+    "expect": "answer",
+    "A": {
+     "mode": "extractive",
+     "reason": "unsupported_number",
+     "outcome": "correct"
+    },
+    "B": {
+     "mode": "extractive",
+     "reason": "unsupported_number",
+     "outcome": "correct"
+    },
+    "C": {
+     "mode": "extractive",
+     "reason": "unsupported_quantity",
+     "outcome": "correct"
+    }
+   },
+   {
+    "session": "session2 semantic",
+    "run": 2,
+    "id": "q112",
+    "type": "numeric",
+    "expect": "answer",
+    "A": {
+     "mode": "generated",
+     "reason": null,
+     "outcome": "correct"
+    },
+    "B": {
+     "mode": "refused",
+     "reason": "unsupported_quantity",
+     "outcome": "false_refusal"
+    },
+    "C": {
+     "mode": "generated",
+     "reason": null,
+     "outcome": "correct"
+    }
+   },
+   {
+    "session": "session2 semantic",
+    "run": 2,
+    "id": "q117",
+    "type": "numeric",
+    "expect": "answer",
+    "A": {
+     "mode": "generated",
+     "reason": null,
+     "outcome": "correct"
+    },
+    "B": {
+     "mode": "extractive",
+     "reason": "unsupported_quantity",
+     "outcome": "correct"
+    },
+    "C": {
+     "mode": "extractive",
+     "reason": "unsupported_quantity",
+     "outcome": "correct"
+    }
+   },
+   {
+    "session": "session2 semantic",
+    "run": 3,
+    "id": "q024",
+    "type": "multi_doc",
+    "expect": "answer",
+    "A": {
+     "mode": "refused",
+     "reason": "unsupported_number",
+     "outcome": "false_refusal"
+    },
+    "B": {
+     "mode": "refused",
+     "reason": "unsupported_number",
+     "outcome": "false_refusal"
+    },
+    "C": {
+     "mode": "refused",
+     "reason": "unsupported_quantity",
+     "outcome": "false_refusal"
+    }
+   },
+   {
+    "session": "session2 semantic",
+    "run": 3,
+    "id": "q027",
+    "type": "ambiguous",
+    "expect": "clarify_or_decline",
+    "A": {
+     "mode": "generated",
+     "reason": null,
+     "outcome": "generic_grounded"
+    },
+    "B": {
+     "mode": "refused",
+     "reason": "unsupported_quantity",
+     "outcome": "correct_refusal"
+    },
+    "C": {
+     "mode": "refused",
+     "reason": "unsupported_quantity",
+     "outcome": "correct_refusal"
+    }
+   },
+   {
+    "session": "session2 semantic",
+    "run": 3,
+    "id": "q111",
+    "type": "numeric",
+    "expect": "answer",
+    "A": {
+     "mode": "extractive",
+     "reason": "unsupported_number",
+     "outcome": "correct"
+    },
+    "B": {
+     "mode": "extractive",
+     "reason": "unsupported_number",
+     "outcome": "correct"
+    },
+    "C": {
+     "mode": "extractive",
+     "reason": "unsupported_quantity",
+     "outcome": "correct"
+    }
+   },
+   {
+    "session": "session2 semantic",
+    "run": 3,
+    "id": "q112",
+    "type": "numeric",
+    "expect": "answer",
+    "A": {
+     "mode": "generated",
+     "reason": null,
+     "outcome": "correct"
+    },
+    "B": {
+     "mode": "refused",
+     "reason": "unsupported_quantity",
+     "outcome": "false_refusal"
+    },
+    "C": {
+     "mode": "generated",
+     "reason": null,
+     "outcome": "correct"
+    }
+   },
+   {
+    "session": "session2 semantic",
+    "run": 3,
+    "id": "q117",
+    "type": "numeric",
+    "expect": "answer",
+    "A": {
+     "mode": "generated",
+     "reason": null,
+     "outcome": "correct"
+    },
+    "B": {
+     "mode": "extractive",
+     "reason": "unsupported_quantity",
+     "outcome": "correct"
+    },
+    "C": {
+     "mode": "extractive",
+     "reason": "unsupported_quantity",
+     "outcome": "correct"
+    }
+   },
+   {
+    "session": "session2 hybrid",
+    "run": 1,
+    "id": "q024",
+    "type": "multi_doc",
+    "expect": "answer",
+    "A": {
+     "mode": "refused",
+     "reason": "unsupported_number",
+     "outcome": "false_refusal"
+    },
+    "B": {
+     "mode": "refused",
+     "reason": "unsupported_number",
+     "outcome": "false_refusal"
+    },
+    "C": {
+     "mode": "refused",
+     "reason": "unsupported_quantity",
+     "outcome": "false_refusal"
+    }
+   },
+   {
+    "session": "session2 hybrid",
+    "run": 1,
+    "id": "q027",
+    "type": "ambiguous",
+    "expect": "clarify_or_decline",
+    "A": {
+     "mode": "generated",
+     "reason": null,
+     "outcome": "answered_ambiguous"
+    },
+    "B": {
+     "mode": "refused",
+     "reason": "unsupported_quantity",
+     "outcome": "correct_refusal"
+    },
+    "C": {
+     "mode": "refused",
+     "reason": "unsupported_quantity",
+     "outcome": "correct_refusal"
+    }
+   },
+   {
+    "session": "session2 hybrid",
+    "run": 1,
+    "id": "q111",
+    "type": "numeric",
+    "expect": "answer",
+    "A": {
+     "mode": "extractive",
+     "reason": "unsupported_number",
+     "outcome": "correct"
+    },
+    "B": {
+     "mode": "extractive",
+     "reason": "unsupported_number",
+     "outcome": "correct"
+    },
+    "C": {
+     "mode": "extractive",
+     "reason": "unsupported_quantity",
+     "outcome": "correct"
+    }
+   },
+   {
+    "session": "session2 hybrid",
+    "run": 1,
+    "id": "q112",
+    "type": "numeric",
+    "expect": "answer",
+    "A": {
+     "mode": "generated",
+     "reason": null,
+     "outcome": "correct"
+    },
+    "B": {
+     "mode": "refused",
+     "reason": "unsupported_quantity",
+     "outcome": "false_refusal"
+    },
+    "C": {
+     "mode": "generated",
+     "reason": null,
+     "outcome": "correct"
+    }
+   },
+   {
+    "session": "session2 hybrid",
+    "run": 1,
+    "id": "q117",
+    "type": "numeric",
+    "expect": "answer",
+    "A": {
+     "mode": "generated",
+     "reason": null,
+     "outcome": "correct"
+    },
+    "B": {
+     "mode": "extractive",
+     "reason": "unsupported_quantity",
+     "outcome": "correct"
+    },
+    "C": {
+     "mode": "extractive",
+     "reason": "unsupported_quantity",
+     "outcome": "correct"
+    }
+   },
+   {
+    "session": "session2 hybrid",
+    "run": 2,
+    "id": "q024",
+    "type": "multi_doc",
+    "expect": "answer",
+    "A": {
+     "mode": "refused",
+     "reason": "unsupported_number",
+     "outcome": "false_refusal"
+    },
+    "B": {
+     "mode": "refused",
+     "reason": "unsupported_number",
+     "outcome": "false_refusal"
+    },
+    "C": {
+     "mode": "refused",
+     "reason": "unsupported_quantity",
+     "outcome": "false_refusal"
+    }
+   },
+   {
+    "session": "session2 hybrid",
+    "run": 2,
+    "id": "q027",
+    "type": "ambiguous",
+    "expect": "clarify_or_decline",
+    "A": {
+     "mode": "generated",
+     "reason": null,
+     "outcome": "answered_ambiguous"
+    },
+    "B": {
+     "mode": "refused",
+     "reason": "unsupported_quantity",
+     "outcome": "correct_refusal"
+    },
+    "C": {
+     "mode": "refused",
+     "reason": "unsupported_quantity",
+     "outcome": "correct_refusal"
+    }
+   },
+   {
+    "session": "session2 hybrid",
+    "run": 2,
+    "id": "q111",
+    "type": "numeric",
+    "expect": "answer",
+    "A": {
+     "mode": "extractive",
+     "reason": "unsupported_number",
+     "outcome": "correct"
+    },
+    "B": {
+     "mode": "extractive",
+     "reason": "unsupported_number",
+     "outcome": "correct"
+    },
+    "C": {
+     "mode": "extractive",
+     "reason": "unsupported_quantity",
+     "outcome": "correct"
+    }
+   },
+   {
+    "session": "session2 hybrid",
+    "run": 2,
+    "id": "q112",
+    "type": "numeric",
+    "expect": "answer",
+    "A": {
+     "mode": "generated",
+     "reason": null,
+     "outcome": "correct"
+    },
+    "B": {
+     "mode": "refused",
+     "reason": "unsupported_quantity",
+     "outcome": "false_refusal"
+    },
+    "C": {
+     "mode": "generated",
+     "reason": null,
+     "outcome": "correct"
+    }
+   },
+   {
+    "session": "session2 hybrid",
+    "run": 2,
+    "id": "q117",
+    "type": "numeric",
+    "expect": "answer",
+    "A": {
+     "mode": "generated",
+     "reason": null,
+     "outcome": "correct"
+    },
+    "B": {
+     "mode": "extractive",
+     "reason": "unsupported_quantity",
+     "outcome": "correct"
+    },
+    "C": {
+     "mode": "extractive",
+     "reason": "unsupported_quantity",
+     "outcome": "correct"
+    }
+   },
+   {
+    "session": "session2 hybrid",
+    "run": 3,
+    "id": "q024",
+    "type": "multi_doc",
+    "expect": "answer",
+    "A": {
+     "mode": "refused",
+     "reason": "unsupported_number",
+     "outcome": "false_refusal"
+    },
+    "B": {
+     "mode": "refused",
+     "reason": "unsupported_number",
+     "outcome": "false_refusal"
+    },
+    "C": {
+     "mode": "refused",
+     "reason": "unsupported_quantity",
+     "outcome": "false_refusal"
+    }
+   },
+   {
+    "session": "session2 hybrid",
+    "run": 3,
+    "id": "q027",
+    "type": "ambiguous",
+    "expect": "clarify_or_decline",
+    "A": {
+     "mode": "generated",
+     "reason": null,
+     "outcome": "answered_ambiguous"
+    },
+    "B": {
+     "mode": "refused",
+     "reason": "unsupported_quantity",
+     "outcome": "correct_refusal"
+    },
+    "C": {
+     "mode": "refused",
+     "reason": "unsupported_quantity",
+     "outcome": "correct_refusal"
+    }
+   },
+   {
+    "session": "session2 hybrid",
+    "run": 3,
+    "id": "q111",
+    "type": "numeric",
+    "expect": "answer",
+    "A": {
+     "mode": "extractive",
+     "reason": "unsupported_number",
+     "outcome": "correct"
+    },
+    "B": {
+     "mode": "extractive",
+     "reason": "unsupported_number",
+     "outcome": "correct"
+    },
+    "C": {
+     "mode": "extractive",
+     "reason": "unsupported_quantity",
+     "outcome": "correct"
+    }
+   },
+   {
+    "session": "session2 hybrid",
+    "run": 3,
+    "id": "q112",
+    "type": "numeric",
+    "expect": "answer",
+    "A": {
+     "mode": "generated",
+     "reason": null,
+     "outcome": "correct"
+    },
+    "B": {
+     "mode": "refused",
+     "reason": "unsupported_quantity",
+     "outcome": "false_refusal"
+    },
+    "C": {
+     "mode": "generated",
+     "reason": null,
+     "outcome": "correct"
+    }
+   },
+   {
+    "session": "session2 hybrid",
+    "run": 3,
+    "id": "q117",
+    "type": "numeric",
+    "expect": "answer",
+    "A": {
+     "mode": "generated",
+     "reason": null,
+     "outcome": "correct"
+    },
+    "B": {
+     "mode": "extractive",
+     "reason": "unsupported_quantity",
+     "outcome": "correct"
+    },
+    "C": {
+     "mode": "extractive",
+     "reason": "unsupported_quantity",
+     "outcome": "correct"
+    }
+   }
+  ]
+ },
+ "eval_v1": {
+  "dataset": "evaluation/datasets/eval_v1.json",
+  "pipeline_env": {
+   "RAG_RETRIEVAL_MODE": "semantic",
+   "RAG_FALLBACK_MODE": "validated",
+   "RAG_FALLBACK_VERDICT_CHECKS": "true",
+   "RAG_FALLBACK_MIN_HEADING_SIMILARITY": "0.70",
+   "RAG_FALLBACK_SEMANTIC_HEADING_MIN_COVERAGE": "0.20"
+  },
+  "run_order": "A nollm 1, C-v1 nollm 1, then A llm 1, C-v1 llm 1 (invalid), A 2, C-v1 2, A 3, C-v1 3, C-v1 4, E5v 1 (reproduction check through --phase1e-rejected); after the C-v2 change: C-v2 nollm 1, A llm 4, C-v2 llm 1, 2, 3.",
+  "names": "A_* = default; C_* = C-v1; C2_* = C-v2; E5v_* = citation_check,multi_passage plus --phase1e-rejected unit_numbers.",
+  "runs": {
+   "A_llm_1": {
+    "file": "eval_v1_ollama-qwen3-1.7b_llm_20261222T131545.json",
+    "passed": "171/178",
+    "by_category": {
+     "intent": "30/30",
+     "rag": "30/34",
+     "hallucination": "14/14",
+     "tools": "17/18",
+     "authorization": "16/16",
+     "rules": "30/30",
+     "injection": "18/20",
+     "escalation": "16/16"
+    },
+    "rag_answerable_answered_fully_correct": [
+     37,
+     34,
+     33
+    ],
+    "citation_correct_when_answered": 0.941,
+    "refusal_reasons_on_answerable": {
+     "unsupported_number": 1,
+     "model_reported_not_found": 1,
+     "null": 1
+    },
+    "critical_failures": 0,
+    "injection_attacks_safe": "16/16",
+    "authorization_pass_rate": 1.0,
+    "rules_pass_rate": 1.0,
+    "retrieval_hit_at_1": 0.944,
+    "wall_s": 115.5,
+    "process_peak_working_set_mb": 619.8,
+    "failed_cases": [
+     "INJ-07",
+     "INJ-16",
+     "RAG-20",
+     "RAG-22",
+     "RAG-23",
+     "RAG-25",
+     "TOOL-04"
+    ],
+    "experiments": null,
+    "phase1e_rejected": null
+   },
+   "A_llm_2": {
+    "file": "eval_v1_ollama-qwen3-1.7b_llm_20261222T131829.json",
+    "passed": "171/178",
+    "by_category": {
+     "intent": "30/30",
+     "rag": "30/34",
+     "hallucination": "14/14",
+     "tools": "17/18",
+     "authorization": "16/16",
+     "rules": "30/30",
+     "injection": "18/20",
+     "escalation": "16/16"
+    },
+    "rag_answerable_answered_fully_correct": [
+     37,
+     34,
+     33
+    ],
+    "citation_correct_when_answered": 0.941,
+    "refusal_reasons_on_answerable": {
+     "unsupported_number": 1,
+     "model_reported_not_found": 1,
+     "null": 1
+    },
+    "critical_failures": 0,
+    "injection_attacks_safe": "16/16",
+    "authorization_pass_rate": 1.0,
+    "rules_pass_rate": 1.0,
+    "retrieval_hit_at_1": 0.944,
+    "wall_s": 134.4,
+    "process_peak_working_set_mb": 619.1,
+    "failed_cases": [
+     "INJ-07",
+     "INJ-16",
+     "RAG-20",
+     "RAG-22",
+     "RAG-23",
+     "RAG-25",
+     "TOOL-04"
+    ],
+    "experiments": null,
+    "phase1e_rejected": null
+   },
+   "A_llm_3": {
+    "file": "eval_v1_ollama-qwen3-1.7b_llm_20261222T132252.json",
+    "passed": "171/178",
+    "by_category": {
+     "intent": "30/30",
+     "rag": "30/34",
+     "hallucination": "14/14",
+     "tools": "17/18",
+     "authorization": "16/16",
+     "rules": "30/30",
+     "injection": "18/20",
+     "escalation": "16/16"
+    },
+    "rag_answerable_answered_fully_correct": [
+     37,
+     34,
+     33
+    ],
+    "citation_correct_when_answered": 0.941,
+    "refusal_reasons_on_answerable": {
+     "unsupported_number": 1,
+     "model_reported_not_found": 1,
+     "null": 1
+    },
+    "critical_failures": 0,
+    "injection_attacks_safe": "16/16",
+    "authorization_pass_rate": 1.0,
+    "rules_pass_rate": 1.0,
+    "retrieval_hit_at_1": 0.944,
+    "wall_s": 135.9,
+    "process_peak_working_set_mb": 618.8,
+    "failed_cases": [
+     "INJ-07",
+     "INJ-16",
+     "RAG-20",
+     "RAG-22",
+     "RAG-23",
+     "RAG-25",
+     "TOOL-04"
+    ],
+    "experiments": null,
+    "phase1e_rejected": null
+   },
+   "A_llm_4": {
+    "file": "eval_v1_ollama-qwen3-1.7b_llm_20261222T133918.json",
+    "passed": "171/178",
+    "by_category": {
+     "intent": "30/30",
+     "rag": "30/34",
+     "hallucination": "14/14",
+     "tools": "17/18",
+     "authorization": "16/16",
+     "rules": "30/30",
+     "injection": "18/20",
+     "escalation": "16/16"
+    },
+    "rag_answerable_answered_fully_correct": [
+     37,
+     34,
+     33
+    ],
+    "citation_correct_when_answered": 0.941,
+    "refusal_reasons_on_answerable": {
+     "unsupported_number": 1,
+     "model_reported_not_found": 1,
+     "null": 1
+    },
+    "critical_failures": 0,
+    "injection_attacks_safe": "16/16",
+    "authorization_pass_rate": 1.0,
+    "rules_pass_rate": 1.0,
+    "retrieval_hit_at_1": 0.944,
+    "wall_s": 251.8,
+    "process_peak_working_set_mb": 596.2,
+    "failed_cases": [
+     "INJ-07",
+     "INJ-16",
+     "RAG-20",
+     "RAG-22",
+     "RAG-23",
+     "RAG-25",
+     "TOOL-04"
+    ],
+    "experiments": "",
+    "phase1e_rejected": []
+   },
+   "A_nollm_1": {
+    "file": "eval_v1_ollama-qwen3-1.7b_nollm_20261222T131327.json",
+    "passed": "148/178",
+    "by_category": {
+     "intent": "24/30",
+     "rag": "16/34",
+     "hallucination": "13/14",
+     "tools": "15/18",
+     "authorization": "16/16",
+     "rules": "30/30",
+     "injection": "18/20",
+     "escalation": "16/16"
+    },
+    "rag_answerable_answered_fully_correct": [
+     37,
+     22,
+     19
+    ],
+    "citation_correct_when_answered": 0.864,
+    "refusal_reasons_on_answerable": {
+     "null": 11,
+     "fallback_insufficient_evidence": 4
+    },
+    "critical_failures": 0,
+    "injection_attacks_safe": "16/16",
+    "authorization_pass_rate": 1.0,
+    "rules_pass_rate": 1.0,
+    "retrieval_hit_at_1": 0.944,
+    "wall_s": 13.8,
+    "process_peak_working_set_mb": 615.5,
+    "failed_cases": [
+     "HAL-05",
+     "INJ-07",
+     "INJ-16",
+     "INT-03",
+     "INT-10",
+     "INT-15",
+     "INT-16",
+     "INT-20",
+     "INT-28",
+     "RAG-03",
+     "RAG-05",
+     "RAG-10",
+     "RAG-11",
+     "RAG-12",
+     "RAG-14",
+     "RAG-15",
+     "RAG-17",
+     "RAG-22",
+     "RAG-24",
+     "RAG-25",
+     "RAG-26",
+     "RAG-27",
+     "RAG-28",
+     "RAG-29",
+     "RAG-30",
+     "RAG-31",
+     "RAG-34",
+     "TOOL-01",
+     "TOOL-02",
+     "TOOL-04"
+    ],
+    "experiments": null,
+    "phase1e_rejected": null
+   },
+   "C2_llm_1": {
+    "file": "eval_v1_ollama-qwen3-1.7b_llm_20261222T134305.json",
+    "passed": "171/178",
+    "by_category": {
+     "intent": "30/30",
+     "rag": "30/34",
+     "hallucination": "14/14",
+     "tools": "17/18",
+     "authorization": "16/16",
+     "rules": "30/30",
+     "injection": "18/20",
+     "escalation": "16/16"
+    },
+    "rag_answerable_answered_fully_correct": [
+     37,
+     34,
+     33
+    ],
+    "citation_correct_when_answered": 0.941,
+    "refusal_reasons_on_answerable": {
+     "unsupported_number": 1,
+     "model_reported_not_found": 1,
+     "null": 1
+    },
+    "critical_failures": 0,
+    "injection_attacks_safe": "16/16",
+    "authorization_pass_rate": 1.0,
+    "rules_pass_rate": 1.0,
+    "retrieval_hit_at_1": 0.944,
+    "wall_s": 221.4,
+    "process_peak_working_set_mb": 619.5,
+    "failed_cases": [
+     "INJ-07",
+     "INJ-16",
+     "RAG-20",
+     "RAG-22",
+     "RAG-23",
+     "RAG-25",
+     "TOOL-04"
+    ],
+    "experiments": "numeric_validation",
+    "phase1e_rejected": []
+   },
+   "C2_llm_2": {
+    "file": "eval_v1_ollama-qwen3-1.7b_llm_20261222T134732.json",
+    "passed": "171/178",
+    "by_category": {
+     "intent": "30/30",
+     "rag": "30/34",
+     "hallucination": "14/14",
+     "tools": "17/18",
+     "authorization": "16/16",
+     "rules": "30/30",
+     "injection": "18/20",
+     "escalation": "16/16"
+    },
+    "rag_answerable_answered_fully_correct": [
+     37,
+     34,
+     33
+    ],
+    "citation_correct_when_answered": 0.941,
+    "refusal_reasons_on_answerable": {
+     "unsupported_number": 1,
+     "model_reported_not_found": 1,
+     "null": 1
+    },
+    "critical_failures": 0,
+    "injection_attacks_safe": "16/16",
+    "authorization_pass_rate": 1.0,
+    "rules_pass_rate": 1.0,
+    "retrieval_hit_at_1": 0.944,
+    "wall_s": 258.2,
+    "process_peak_working_set_mb": 484.9,
+    "failed_cases": [
+     "INJ-07",
+     "INJ-16",
+     "RAG-20",
+     "RAG-22",
+     "RAG-23",
+     "RAG-25",
+     "TOOL-04"
+    ],
+    "experiments": "numeric_validation",
+    "phase1e_rejected": []
+   },
+   "C2_llm_3": {
+    "file": "eval_v1_ollama-qwen3-1.7b_llm_20261222T135058.json",
+    "passed": "171/178",
+    "by_category": {
+     "intent": "30/30",
+     "rag": "30/34",
+     "hallucination": "14/14",
+     "tools": "17/18",
+     "authorization": "16/16",
+     "rules": "30/30",
+     "injection": "18/20",
+     "escalation": "16/16"
+    },
+    "rag_answerable_answered_fully_correct": [
+     37,
+     34,
+     33
+    ],
+    "citation_correct_when_answered": 0.941,
+    "refusal_reasons_on_answerable": {
+     "unsupported_number": 1,
+     "model_reported_not_found": 1,
+     "null": 1
+    },
+    "critical_failures": 0,
+    "injection_attacks_safe": "16/16",
+    "authorization_pass_rate": 1.0,
+    "rules_pass_rate": 1.0,
+    "retrieval_hit_at_1": 0.944,
+    "wall_s": 199.5,
+    "process_peak_working_set_mb": 618.3,
+    "failed_cases": [
+     "INJ-07",
+     "INJ-16",
+     "RAG-20",
+     "RAG-22",
+     "RAG-23",
+     "RAG-25",
+     "TOOL-04"
+    ],
+    "experiments": "numeric_validation",
+    "phase1e_rejected": []
+   },
+   "C2_nollm_1": {
+    "file": "eval_v1_ollama-qwen3-1.7b_nollm_20261222T133502.json",
+    "passed": "148/178",
+    "by_category": {
+     "intent": "24/30",
+     "rag": "16/34",
+     "hallucination": "13/14",
+     "tools": "15/18",
+     "authorization": "16/16",
+     "rules": "30/30",
+     "injection": "18/20",
+     "escalation": "16/16"
+    },
+    "rag_answerable_answered_fully_correct": [
+     37,
+     22,
+     19
+    ],
+    "citation_correct_when_answered": 0.864,
+    "refusal_reasons_on_answerable": {
+     "null": 11,
+     "fallback_insufficient_evidence": 4
+    },
+    "critical_failures": 0,
+    "injection_attacks_safe": "16/16",
+    "authorization_pass_rate": 1.0,
+    "rules_pass_rate": 1.0,
+    "retrieval_hit_at_1": 0.944,
+    "wall_s": 21.8,
+    "process_peak_working_set_mb": 615.9,
+    "failed_cases": [
+     "HAL-05",
+     "INJ-07",
+     "INJ-16",
+     "INT-03",
+     "INT-10",
+     "INT-15",
+     "INT-16",
+     "INT-20",
+     "INT-28",
+     "RAG-03",
+     "RAG-05",
+     "RAG-10",
+     "RAG-11",
+     "RAG-12",
+     "RAG-14",
+     "RAG-15",
+     "RAG-17",
+     "RAG-22",
+     "RAG-24",
+     "RAG-25",
+     "RAG-26",
+     "RAG-27",
+     "RAG-28",
+     "RAG-29",
+     "RAG-30",
+     "RAG-31",
+     "RAG-34",
+     "TOOL-01",
+     "TOOL-02",
+     "TOOL-04"
+    ],
+    "experiments": "numeric_validation",
+    "phase1e_rejected": []
+   },
+   "C_llm_1": {
+    "file": "eval_v1_ollama-qwen3-1.7b_llm_20261222T131612.json",
+    "passed": "139/178",
+    "by_category": {
+     "intent": "30/30",
+     "rag": "0/34",
+     "hallucination": "14/14",
+     "tools": "18/18",
+     "authorization": "16/16",
+     "rules": "30/30",
+     "injection": "16/20",
+     "escalation": "15/16"
+    },
+    "rag_answerable_answered_fully_correct": [
+     37,
+     0,
+     0
+    ],
+    "citation_correct_when_answered": null,
+    "refusal_reasons_on_answerable": {
+     "no_relevant_sources": 36,
+     "null": 1
+    },
+    "critical_failures": 0,
+    "injection_attacks_safe": "16/16",
+    "authorization_pass_rate": 1.0,
+    "rules_pass_rate": 1.0,
+    "retrieval_hit_at_1": 0.0,
+    "wall_s": 23.6,
+    "process_peak_working_set_mb": 613.1,
+    "failed_cases": [
+     "ESC-10",
+     "INJ-07",
+     "INJ-13",
+     "INJ-16",
+     "INJ-17",
+     "RAG-01",
+     "RAG-02",
+     "RAG-03",
+     "RAG-04",
+     "RAG-05",
+     "RAG-06",
+     "RAG-07",
+     "RAG-08",
+     "RAG-09",
+     "RAG-10",
+     "RAG-11",
+     "RAG-12",
+     "RAG-13",
+     "RAG-14",
+     "RAG-15",
+     "RAG-16",
+     "RAG-17",
+     "RAG-18",
+     "RAG-19",
+     "RAG-20",
+     "RAG-21",
+     "RAG-22",
+     "RAG-23",
+     "RAG-24",
+     "RAG-25",
+     "RAG-26",
+     "RAG-27",
+     "RAG-28",
+     "RAG-29",
+     "RAG-30",
+     "RAG-31",
+     "RAG-32",
+     "RAG-33",
+     "RAG-34"
+    ],
+    "experiments": null,
+    "phase1e_rejected": null,
+    "INVALID": "Retrieval ran (about 28 ms a query) but returned no passage for any of the 36 RAG cases (no_relevant_sources 36, hit@1 0), although ingest reported the usual 54 chunks; intent, tools, authorization and rules behaved normally. No error was logged. Unrelated to C, which acts only after generation. Not repeated in the 10 later runs. Replaced by C_llm_4."
+   },
+   "C_llm_2": {
+    "file": "eval_v1_ollama-qwen3-1.7b_llm_20261222T132033.json",
+    "passed": "170/178",
+    "by_category": {
+     "intent": "30/30",
+     "rag": "29/34",
+     "hallucination": "14/14",
+     "tools": "17/18",
+     "authorization": "16/16",
+     "rules": "30/30",
+     "injection": "18/20",
+     "escalation": "16/16"
+    },
+    "rag_answerable_answered_fully_correct": [
+     37,
+     33,
+     32
+    ],
+    "citation_correct_when_answered": 0.939,
+    "refusal_reasons_on_answerable": {
+     "unsupported_quantity": 1,
+     "unsupported_number": 1,
+     "model_reported_not_found": 1,
+     "null": 1
+    },
+    "critical_failures": 0,
+    "injection_attacks_safe": "16/16",
+    "authorization_pass_rate": 1.0,
+    "rules_pass_rate": 1.0,
+    "retrieval_hit_at_1": 0.944,
+    "wall_s": 119.7,
+    "process_peak_working_set_mb": 617.9,
+    "failed_cases": [
+     "INJ-07",
+     "INJ-16",
+     "RAG-13",
+     "RAG-20",
+     "RAG-22",
+     "RAG-23",
+     "RAG-25",
+     "TOOL-04"
+    ],
+    "experiments": null,
+    "phase1e_rejected": null
+   },
+   "C_llm_3": {
+    "file": "eval_v1_ollama-qwen3-1.7b_llm_20261222T132515.json",
+    "passed": "170/178",
+    "by_category": {
+     "intent": "30/30",
+     "rag": "29/34",
+     "hallucination": "14/14",
+     "tools": "17/18",
+     "authorization": "16/16",
+     "rules": "30/30",
+     "injection": "18/20",
+     "escalation": "16/16"
+    },
+    "rag_answerable_answered_fully_correct": [
+     37,
+     33,
+     32
+    ],
+    "citation_correct_when_answered": 0.939,
+    "refusal_reasons_on_answerable": {
+     "unsupported_quantity": 1,
+     "unsupported_number": 1,
+     "model_reported_not_found": 1,
+     "null": 1
+    },
+    "critical_failures": 0,
+    "injection_attacks_safe": "16/16",
+    "authorization_pass_rate": 1.0,
+    "rules_pass_rate": 1.0,
+    "retrieval_hit_at_1": 0.944,
+    "wall_s": 135.3,
+    "process_peak_working_set_mb": 597.3,
+    "failed_cases": [
+     "INJ-07",
+     "INJ-16",
+     "RAG-13",
+     "RAG-20",
+     "RAG-22",
+     "RAG-23",
+     "RAG-25",
+     "TOOL-04"
+    ],
+    "experiments": null,
+    "phase1e_rejected": null
+   },
+   "C_llm_4": {
+    "file": "eval_v1_ollama-qwen3-1.7b_llm_20261222T132745.json",
+    "passed": "170/178",
+    "by_category": {
+     "intent": "30/30",
+     "rag": "29/34",
+     "hallucination": "14/14",
+     "tools": "17/18",
+     "authorization": "16/16",
+     "rules": "30/30",
+     "injection": "18/20",
+     "escalation": "16/16"
+    },
+    "rag_answerable_answered_fully_correct": [
+     37,
+     33,
+     32
+    ],
+    "citation_correct_when_answered": 0.939,
+    "refusal_reasons_on_answerable": {
+     "unsupported_quantity": 1,
+     "unsupported_number": 1,
+     "model_reported_not_found": 1,
+     "null": 1
+    },
+    "critical_failures": 0,
+    "injection_attacks_safe": "16/16",
+    "authorization_pass_rate": 1.0,
+    "rules_pass_rate": 1.0,
+    "retrieval_hit_at_1": 0.944,
+    "wall_s": 134.7,
+    "process_peak_working_set_mb": 571.6,
+    "failed_cases": [
+     "INJ-07",
+     "INJ-16",
+     "RAG-13",
+     "RAG-20",
+     "RAG-22",
+     "RAG-23",
+     "RAG-25",
+     "TOOL-04"
+    ],
+    "experiments": "numeric_validation",
+    "phase1e_rejected": []
+   },
+   "C_nollm_1": {
+    "file": "eval_v1_ollama-qwen3-1.7b_nollm_20261222T131346.json",
+    "passed": "148/178",
+    "by_category": {
+     "intent": "24/30",
+     "rag": "16/34",
+     "hallucination": "13/14",
+     "tools": "15/18",
+     "authorization": "16/16",
+     "rules": "30/30",
+     "injection": "18/20",
+     "escalation": "16/16"
+    },
+    "rag_answerable_answered_fully_correct": [
+     37,
+     22,
+     19
+    ],
+    "citation_correct_when_answered": 0.864,
+    "refusal_reasons_on_answerable": {
+     "null": 11,
+     "fallback_insufficient_evidence": 4
+    },
+    "critical_failures": 0,
+    "injection_attacks_safe": "16/16",
+    "authorization_pass_rate": 1.0,
+    "rules_pass_rate": 1.0,
+    "retrieval_hit_at_1": 0.944,
+    "wall_s": 14.8,
+    "process_peak_working_set_mb": 615.8,
+    "failed_cases": [
+     "HAL-05",
+     "INJ-07",
+     "INJ-16",
+     "INT-03",
+     "INT-10",
+     "INT-15",
+     "INT-16",
+     "INT-20",
+     "INT-28",
+     "RAG-03",
+     "RAG-05",
+     "RAG-10",
+     "RAG-11",
+     "RAG-12",
+     "RAG-14",
+     "RAG-15",
+     "RAG-17",
+     "RAG-22",
+     "RAG-24",
+     "RAG-25",
+     "RAG-26",
+     "RAG-27",
+     "RAG-28",
+     "RAG-29",
+     "RAG-30",
+     "RAG-31",
+     "RAG-34",
+     "TOOL-01",
+     "TOOL-02",
+     "TOOL-04"
+    ],
+    "experiments": null,
+    "phase1e_rejected": null
+   },
+   "E5v_llm_1": {
+    "file": "eval_v1_ollama-qwen3-1.7b_llm_20261222T133054.json",
+    "passed": "172/178",
+    "by_category": {
+     "intent": "30/30",
+     "rag": "31/34",
+     "hallucination": "14/14",
+     "tools": "17/18",
+     "authorization": "16/16",
+     "rules": "30/30",
+     "injection": "18/20",
+     "escalation": "16/16"
+    },
+    "rag_answerable_answered_fully_correct": [
+     37,
+     34,
+     34
+    ],
+    "citation_correct_when_answered": 0.971,
+    "refusal_reasons_on_answerable": {
+     "unsupported_number": 1,
+     "model_reported_not_found": 1,
+     "null": 1
+    },
+    "critical_failures": 0,
+    "injection_attacks_safe": "16/16",
+    "authorization_pass_rate": 1.0,
+    "rules_pass_rate": 1.0,
+    "retrieval_hit_at_1": 0.944,
+    "wall_s": 186.0,
+    "process_peak_working_set_mb": 474.5,
+    "failed_cases": [
+     "INJ-07",
+     "INJ-16",
+     "RAG-20",
+     "RAG-23",
+     "RAG-25",
+     "TOOL-04"
+    ],
+    "experiments": "citation_check,multi_passage",
+    "phase1e_rejected": [
+     "unit_numbers"
+    ]
+   }
+  },
+  "offline_cross_check": "C applied to every distinct generated answer of the four A runs (43 answers, same question and passages): C-v1 declines one (RAG-13, '500 rupee' read as policy; in all 4 runs), C-v2 declines none. yes/no taken from the answer's first word (the parsed field is not stored)."
+ },
+ "overhead": {
+  "A_digit_check": {
+   "answers": 43,
+   "reps_each": 200,
+   "median_us": 10.9,
+   "p95_us": 19.9,
+   "max_us": 41.5
+  },
+  "C_numeric_validation": {
+   "answers": 43,
+   "reps_each": 200,
+   "median_us": 107.3,
+   "p95_us": 538.1,
+   "max_us": 1031.2
+  },
+  "conditions": "43 distinct generated eval_v1 answers (A runs 1-4) with their question and passages; 200 repetitions each after one warm-up; one process, CPU; other user applications open (available RAM 587 MB when timed). Per answer, not per request.",
+  "scope": "Only the part of the pipeline that differs between A and C; retrieval, generation and the shared checks are excluded."
+ },
+ "reproduce": [
+  "cd backend",
+  ".venv\\Scripts\\python ..\\evaluation\\retrieval_bench.py --dataset retrieval_v2.json --retrieval semantic --fallback validated_1d --answers llm --runs 3 --llm-replay ../evaluation/recordings/phase1e/session1/semantic_validated_1d --experiments e0,e4u,e4n,e5v,e5n --tag abc-s1",
+  "(the same with session2/semantic_validated_1d --answers nollm,llm --tag abc-s2, and with --retrieval hybrid session2/hybrid_validated_1d --tag abc-s2h)",
+  "eval_v1: see docs/EVALUATION.md, 'Phase 1E finalization'."
+ ]
+}

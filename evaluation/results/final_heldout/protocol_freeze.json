@@ -1,0 +1,115 @@
+{
+ "frozen_at": "2026-12-22T16:16:20+00:00",
+ "git_head": "9baa4ff6a0493d83d615eef99eb2a4a43449a20d",
+ "working_tree": {
+  "modified_tracked": 23,
+  "untracked": 80
+ },
+ "uncommitted_source_fingerprint": {
+  "method": "sha256 over sorted lines '<path>\\t<sha256 of file bytes>\\n' for every modified or untracked file outside docs/, evaluation/results/, evaluation/recordings/ and *.md",
+  "sha256": "1f4810f08eb0d439bc827a87c8d28918b6ae9261f8fd0e4eeae29a180e4ade84",
+  "files": {
+   ".env.example": "01214244fec1353bb5006365c464ad6ce914400e485aaa9c65f27c87fb97501d",
+   "backend/app/agent/graph.py": "2416bc69690e6ed395074c02105420a740f017fce5122098ffa8971139ca8714",
+   "backend/app/api/health.py": "45be4bf3c4860147e07ab4dbef14b88114835f39e143d5a7e2fbdac5b68e49b9",
+   "backend/app/api/kb.py": "132edc177bb2fe1af384d767dd87766db2daa49610238283cf6972d51d93f30b",
+   "backend/app/core/config.py": "91da4235be61bc78db3dcd323ab69b0d64a837f4452a2a3085f43dd893aa46f9",
+   "backend/app/main.py": "318ba8000fbad483593a359df8601528c609182876e9b0961bf6545f052ece31",
+   "backend/app/rag/answer.py": "de839828cbdda9b7c0f4803c6389509ec157663899eb63d38d4c5759cca2a5c9",
+   "backend/app/rag/answer_checks.py": "7ae1c86df257a562b0a6aa4e37308b5f25194fff4d0a3a6a7b6adf73b997c424",
+   "backend/app/rag/lexical.py": "f4ab12a39d2930d3e391d13af0c7c61d184922096fc8993409e9c0e4f4050c44",
+   "backend/app/rag/numeric_validation.py": "d13c2f26be787b0d4cd337ebb61897ea77f885fadaf8d40520b742edfdc450e3",
+   "backend/app/rag/retriever.py": "bf95d2d06ec895b81ddb76cb74bb88754aad4bfa3ada7ad44ecfd0b224cd7472",
+   "backend/app/rag/store.py": "84ddc9b1c2a83d5c90f8ecf53b2ba8318d73f882256b134c1a55594f9abae822",
+   "backend/requirements.txt": "015c9bce1078648df77c9adf65763fc866965aeb544d9d9d9a50af02c912daa2",
+   "backend/tests/conftest.py": "29983b09ab4b883578b1e68d91c56545caa90b26cd9af4928dedeebad8643564",
+   "backend/tests/rag_experiment_helpers.py": "06ef5738df6e09bd648a42c52d117b5ab62abcb834cb0d02d9f43585bc2a4edb",
+   "backend/tests/test_answer_scoring.py": "3d13a760a9985806ff88b51f87d3fc0fb737792a70526d4c29b422dccee77506",
+   "backend/tests/test_audit_chain_and_lockout.py": "8535f3be12afd393cfe9223f175ca7d7ce3819f9cbe670554e9b7ba419b3c545",
+   "backend/tests/test_bench_replay.py": "3dad4cada535fc56a38572d121c20305c4aecc8bf0c773940bdd80f9b1d84b94",
+   "backend/tests/test_health.py": "612870e6f83a1293e7c408420e4f9dac3dad0737c4b27e80bdad529fddfad0b6",
+   "backend/tests/test_numeric_validation.py": "e29eb30180e318a7bf0265b6795eb065a54f822434cf655ba8471690b1ed9e15",
+   "backend/tests/test_phase1e_rejected.py": "078fd578586345c4f1e050706e0c88475627c9c631d71977b5b528856421d1a3",
+   "backend/tests/test_rag_answer_experiments.py": "f10fa5589fbd1f5b41f5e578743abc98aa1c394721b784248bf760e12934faaf",
+   "backend/tests/test_rag_fallback_checks.py": "1958dd0d75792f3a17a94a997e7aa424f9e51d7a34e764de1f2ac3090c38e009",
+   "backend/tests/test_rag_hybrid.py": "0770e86cd2427eb7e773d21cf97b3e6e52deaa75f4ebd60c1bb20ae428c087e8",
+   "backend/tests/test_rag_pipeline.py": "45b1387a6fff667513bf1df23559c95e67b2d65c56242bdcf268df198fa8baea",
+   "backend/tests/test_remediation.py": "70bdfe74a4ab1ee310ff8cbb712b10b77ba0fb7e4f87842e31bc3909e7f42cf0",
+   "backend/tests/test_retrieval_datasets.py": "953d7b00b3effda19e49c2899766d7c0b5a02557d5620f9964d0778c1f03ecce",
+   "backend/tests/test_staff_admin_api.py": "5c3fe9d2f55cb22b1480e92b1536446b6039863cf26f70e674034f3a2907f44b",
+   "backend/tests/test_vector_store_outage.py": "fd68498435cd436ed9540ad0c615261e940994a93e7a45bb0a8da588c181ffe5",
+   "docker/entrypoint.sh": "f3f5c4f14952de8aafe87a0f29ae2a5d22e3f801e424153a3de2284d6f8df239",
+   "evaluation/answer_scoring.py": "b41a497f76a0a352a7706206f81b350de438d43dca2e59d8309f2685f31a3469",
+   "evaluation/datasets/retrieval_v1.json": "fa896c89aebaf40ab655187f12d4d84798875a2966fd47d70f94cd0a3c6cfba3",
+   "evaluation/datasets/retrieval_v2.json": "be091f6f6e32a20739b6a7fece710e01749d7b4f04f7d58c1356aacc17193404",
+   "evaluation/fallback_calibration.py": "71ff7b8386bfaabe5cbd81c4083142c16196109a0665759cbe25a74b5740f3c4",
+   "evaluation/phase1e_rejected.py": "cc27f7043de582c403aff2ca6c9719679ff1c6f2a2dd0b73653e33cb50f00731",
+   "evaluation/phase1f_bench.py": "d7dc49fa17932f61aef5b2e1063a594b8faf87e2804812e56559741002aad2dd",
+   "evaluation/preflight.py": "aa01f1f00f25f42d9ca16fa5e351567e8f35fc2512e6225d5e41f1c47b122d3a",
+   "evaluation/retrieval_bench.py": "c83c49d24cdfaba207422196084171ce2a6e0de20a1eca45c6024e1cd75a65a8",
+   "evaluation/run_eval.py": "3ae1cbed010eaafb16995010ea8f29e54e42a165d6c393b36b7bb2f87a7ecd6e"
+  }
+ },
+ "dataset": {
+  "file": "evaluation/datasets/retrieval_v2.json",
+  "sha256": "be091f6f6e32a20739b6a7fece710e01749d7b4f04f7d58c1356aacc17193404",
+  "version": 2,
+  "frozen": "2026-12-22",
+  "split_counts": {
+   "dev": 73,
+   "heldout": 52
+  },
+  "chunk_labels": 52
+ },
+ "scorer": {
+  "version": "2.1",
+  "answer_scoring.py_sha256": "b41a497f76a0a352a7706206f81b350de438d43dca2e59d8309f2685f31a3469",
+  "retrieval_bench.py_sha256": "c83c49d24cdfaba207422196084171ce2a6e0de20a1eca45c6024e1cd75a65a8",
+  "preflight.py_sha256": "aa01f1f00f25f42d9ca16fa5e351567e8f35fc2512e6225d5e41f1c47b122d3a",
+  "phase1e_rejected.py_sha256": "cc27f7043de582c403aff2ca6c9719679ff1c6f2a2dd0b73653e33cb50f00731"
+ },
+ "corpus": {
+  "dir": "data/sample_documents",
+  "files": {
+   "customer_service_guidelines.md": "55e4f62368400f576f2e82e6d379fd206bb966a00c886efab85ad7108d53f37a",
+   "faq.md": "711c4cee83481c726cb99bcac649836689e0b162384bc64b6c073fa92d307c32",
+   "payments_and_orders.md": "e206f31d7ce6d497b985e8905a1f0d128074449c1ad356df47838f09a7f9998c",
+   "privacy_and_account.md": "dae0efdb8e769b0a37c10ba2ea8029bb4915fdbab88e20d8ff4b403c1289a05f",
+   "product_care.md": "3f1805ccf267b5a4d475136d606c90eaee06970cb265b074aed45384715cace3",
+   "returns_and_refunds.md": "4530cb4c5a0feaea96b398f81eb5e4000bf067d2eec121992a741409e86a3eee",
+   "shipping_and_delivery.md": "30a456c14c4b1e3e0b9215df5750cd49a34cd00abc47acebb817fa8fc44ea7af",
+   "warranty.md": "d92113884e83cdea6b7480fa0d05d2486f8a2433b2888ac24af804b895edbfed"
+  }
+ },
+ "embedding_model": {
+  "name": "all-MiniLM-L6-v2 (ONNX, onnxruntime)",
+  "model.onnx_sha256": "4f148ba8ae9c2c7fbee4af2b132db8d06c6a6545b47fc83bbb98c3d22b8393e6"
+ },
+ "prompts": {
+  "rag SYSTEM_PROMPT sha256": "3ab33035d22cbdac8f077e365a94e07e7590e47b8504bf0404bc913b84d85b55",
+  "answer.py_sha256": "de839828cbdda9b7c0f4803c6389509ec157663899eb63d38d4c5759cca2a5c9",
+  "numeric_validation.py_sha256 (C-v2)": "d13c2f26be787b0d4cd337ebb61897ea77f885fadaf8d40520b742edfdc450e3"
+ },
+ "settings_defaults": {
+  "llm_provider": "ollama",
+  "llm_model": "qwen3:1.7b",
+  "llm_temperature": 0.2,
+  "llm_num_ctx": 4096,
+  "rag_top_k": 4,
+  "rag_min_score": 0.35,
+  "rag_score_margin": 0.15,
+  "rag_chunk_max_words": 120,
+  "rag_min_grounding": 0.5,
+  "rag_retrieval_mode": "semantic",
+  "rag_candidate_pool": 10,
+  "rag_rrf_k": 60,
+  "rag_fallback_mode": "original",
+  "rag_fallback_min_cosine": 0.5,
+  "rag_fallback_min_coverage": 0.35,
+  "rag_fallback_min_heading_coverage": 0.5,
+  "rag_fallback_verdict_checks": false,
+  "rag_fallback_min_heading_similarity": 0.0,
+  "rag_fallback_semantic_heading_min_coverage": 0.25,
+  "rag_experiments": ""
+ }
+}

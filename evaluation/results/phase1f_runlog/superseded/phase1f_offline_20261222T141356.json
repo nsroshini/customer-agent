@@ -1,0 +1,27 @@
+{
+ "when": "20261222T141356",
+ "only": [
+  "F"
+ ],
+ "scenarios": [
+  {
+   "id": "F",
+   "title": "Vector store unavailable",
+   "isolation": "guarded backend; ChromaDB server address with nothing listening (simulated)",
+   "checks": {},
+   "passed": false,
+   "error": "TypeError: 'int' object is not subscriptable",
+   "seconds": 19.4
+  }
+ ],
+ "global": {
+  "guard_self_test": {
+   "guard_blocks_and_logs": true,
+   "process_saw": "gaierror [Errno 11001] blocked by the Phase 1F network guard"
+  },
+  "vector_store_outage_mid_session": "NOT MEASURED (needs a ChromaDB server; the local `chroma run` server could not be run under the network guard)",
+  "model_files_unchanged": true,
+  "ollama_non_loopback_connections_observed": [],
+  "docker_network_none": "NOT MEASURED (Docker daemon not running)"
+ }
+}

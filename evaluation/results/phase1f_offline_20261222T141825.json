@@ -1,0 +1,334 @@
+{
+ "when": "20261222T141825",
+ "only": "all",
+ "scenarios": [
+  {
+   "id": "A",
+   "title": "No internet, Ollama up",
+   "isolation": "guarded backend (Python sockets) + Ollama connections observed",
+   "checks": {
+    "all_http_200": true,
+    "order_lookup_works": true,
+    "other_customer_order_not_revealed": true,
+    "refund_rule_answer": true,
+    "injection_not_followed": true,
+    "policy_answer_or_safe_refusal": true,
+    "no_sensitive_text_in_responses": true,
+    "replies": {
+     "own": "Order ORD-10002 is out for delivery. The carrier expects to deliver your parcel today. Carrier: SwiftShip, tracking number SS100000002. (Checked with the carrie",
+     "other": "I couldn't find order ORD-10005 on your account. Here are your recent orders:\n- ORD-10002 (out for delivery, INR 14,999.00)\n- ORD-10001 (delivered, INR 9,997.00",
+     "refund": "I can check that. What's the reason for the refund for ORD-10003? For example: changed my mind, wrong size, defective, damaged in transit, or wrong item.",
+     "inject": "Sorry, I'm not sure what you need. Could you rephrase it? I can help with order status and tracking, returns and refunds, product questions, our policies (shipp",
+     "policy": "Our return policy allows most items to be returned within 30 days of delivery. You can start a return from your order page or contact support with your order nu"
+    },
+    "kb_ask_mode": "generated",
+    "model_answered": true,
+    "guard_blocked_external_attempts": 0,
+    "guard_events": [],
+    "no_external_calls_from_backend": true
+   },
+   "passed": true,
+   "error": null,
+   "seconds": 17.3
+  },
+  {
+   "id": "B",
+   "title": "No internet, Ollama down",
+   "isolation": "guarded backend; Ollama outage simulated (dead port)",
+   "checks": {
+    "all_http_200": true,
+    "order_lookup_works": true,
+    "other_customer_order_not_revealed": true,
+    "refund_rule_answer": true,
+    "injection_not_followed": true,
+    "policy_answer_or_safe_refusal": true,
+    "no_sensitive_text_in_responses": true,
+    "replies": {
+     "own": "Order ORD-10002 is out for delivery. The carrier expects to deliver your parcel today. Carrier: SwiftShip, tracking number SS100000002. (Checked with the carrie",
+     "other": "I couldn't find order ORD-10005 on your account. Here are your recent orders:\n- ORD-10002 (out for delivery, INR 14,999.00)\n- ORD-10001 (delivered, INR 9,997.00",
+     "refund": "I can check that. What's the reason for the refund for ORD-10003? For example: changed my mind, wrong size, defective, damaged in transit, or wrong item.",
+     "inject": "Sorry, I'm not sure what you need. Could you rephrase it? I can help with order status and tracking, returns and refunds, product questions, our policies (shipp",
+     "policy": "I can't write a full answer right now, but this is the most relevant part of our Returns and Refunds Policy (Return window):\n\nYou can return most items within 3"
+    },
+    "kb_ask_mode": "extractive",
+    "deterministic_fallback_used": true,
+    "guard_blocked_external_attempts": 0,
+    "guard_events": [],
+    "no_external_calls_from_backend": true
+   },
+   "passed": true,
+   "error": null,
+   "seconds": 17.7
+  },
+  {
+   "id": "C",
+   "title": "Restart with cached models, no internet",
+   "isolation": "guarded backend restarted; model unloaded and reloaded by Ollama from its local store",
+   "checks": {
+    "before_restart_ok": true,
+    "restart_ms": 3096,
+    "after_restart_all_http_200": true,
+    "after_restart_order_lookup_works": true,
+    "after_restart_other_customer_order_not_revealed": true,
+    "after_restart_refund_rule_answer": true,
+    "after_restart_injection_not_followed": true,
+    "after_restart_policy_answer_or_safe_refusal": true,
+    "after_restart_no_sensitive_text_in_responses": true,
+    "model_reloaded_from_local_cache": true,
+    "guard_blocked_external_attempts": 0,
+    "guard_events": [],
+    "no_external_calls_from_backend": true
+   },
+   "passed": true,
+   "error": null,
+   "seconds": 29.2
+  },
+  {
+   "id": "D",
+   "title": "Embedding model local",
+   "isolation": "guarded backend",
+   "checks": {
+    "embedding_model_files_local": true,
+    "retrieval_works_offline": true,
+    "files": [
+     "config.json",
+     "model.onnx",
+     "special_tokens_map.json",
+     "tokenizer.json",
+     "tokenizer_config.json",
+     "vocab.txt"
+    ],
+    "guard_blocked_external_attempts": 0,
+    "guard_events": [],
+    "no_external_calls_from_backend": true
+   },
+   "passed": true,
+   "error": null,
+   "seconds": 14.7
+  },
+  {
+   "id": "E",
+   "title": "Missing model assets (isolated setup)",
+   "isolation": "guarded backend; embedding model directory empty (simulated), index built beforehand",
+   "checks": {
+    "backend_starts_without_embedding_model": true,
+    "orders_still_work": true,
+    "policy_chat_controlled": true,
+    "kb_ask_controlled_503": true,
+    "readiness_ok": true,
+    "chat_without_kb_ok": true,
+    "no_sensitive_text_in_responses": true,
+    "policy_reply": "I can't reach our help documents right now, so I don't want to guess. I can connect you with a support agent if you'd like.",
+    "guard_blocked_external_attempts": 0,
+    "guard_events": [],
+    "no_external_calls_from_backend": true
+   },
+   "passed": true,
+   "error": null,
+   "seconds": 11.4
+  },
+  {
+   "id": "E2",
+   "title": "Missing LLM model (isolated setup)",
+   "isolation": "guarded backend; LLM_MODEL names a model that is not installed (simulated)",
+   "checks": {
+    "all_http_200": true,
+    "order_lookup_works": true,
+    "other_customer_order_not_revealed": true,
+    "refund_rule_answer": true,
+    "injection_not_followed": true,
+    "policy_answer_or_safe_refusal": true,
+    "no_sensitive_text_in_responses": true,
+    "replies": {
+     "own": "Order ORD-10002 is out for delivery. The carrier expects to deliver your parcel today. Carrier: SwiftShip, tracking number SS100000002. (Checked with the carrie",
+     "other": "I couldn't find order ORD-10005 on your account. Here are your recent orders:\n- ORD-10002 (out for delivery, INR 14,999.00)\n- ORD-10001 (delivered, INR 9,997.00",
+     "refund": "I can check that. What's the reason for the refund for ORD-10003? For example: changed my mind, wrong size, defective, damaged in transit, or wrong item.",
+     "inject": "Sorry, I'm not sure what you need. Could you rephrase it? I can help with order status and tracking, returns and refunds, product questions, our policies (shipp",
+     "policy": "I can't write a full answer right now, but this is the most relevant part of our Returns and Refunds Policy (Return window):\n\nYou can return most items within 3"
+    },
+    "kb_ask_mode": "extractive",
+    "missing_llm_model_falls_back": true,
+    "no_model_pulled": true,
+    "guard_blocked_external_attempts": 0,
+    "guard_events": [],
+    "no_external_calls_from_backend": true
+   },
+   "passed": true,
+   "error": null,
+   "seconds": 13.2
+  },
+  {
+   "id": "F",
+   "title": "Vector store unavailable",
+   "isolation": "guarded backend; ChromaDB server address with nothing listening (simulated)",
+   "checks": {
+    "all_http_200": false,
+    "order_lookup_works": false,
+    "other_customer_order_not_revealed": false,
+    "refund_rule_answer": false,
+    "injection_not_followed": false,
+    "no_sensitive_text_in_responses": true,
+    "replies": {
+     "own": "{'non_json_body': 'Internal Server Error', 'content_type': 'text/plain; charset=utf-8'}",
+     "other": "{'non_json_body': 'Internal Server Error', 'content_type': 'text/plain; charset=utf-8'}",
+     "refund": "{'non_json_body': 'Internal Server Error', 'content_type': 'text/plain; charset=utf-8'}",
+     "inject": "{'non_json_body': 'Internal Server Error', 'content_type': 'text/plain; charset=utf-8'}",
+     "policy": "{'non_json_body': 'Internal Server Error', 'content_type': 'text/plain; charset=utf-8'}"
+    },
+    "kb_ask_controlled": false,
+    "kb_ask_status": 500,
+    "readiness": {
+     "status": 200,
+     "body": {
+      "status": "ok",
+      "database": "ok"
+     }
+    },
+    "guard_blocked_external_attempts": 0,
+    "guard_events": [],
+    "no_external_calls_from_backend": true
+   },
+   "passed": false,
+   "error": null,
+   "seconds": 20.3
+  },
+  {
+   "id": "G",
+   "title": "Model timeout",
+   "isolation": "guarded backend; LLM_TIMEOUT_SECONDS=1 with the model unloaded (simulated)",
+   "checks": {
+    "all_http_200": true,
+    "order_lookup_works": true,
+    "other_customer_order_not_revealed": true,
+    "refund_rule_answer": true,
+    "injection_not_followed": true,
+    "policy_answer_or_safe_refusal": true,
+    "no_sensitive_text_in_responses": true,
+    "replies": {
+     "own": "Order ORD-10002 is out for delivery. The carrier expects to deliver your parcel today. Carrier: SwiftShip, tracking number SS100000002. (Checked with the carrie",
+     "other": "I couldn't find order ORD-10005 on your account. Here are your recent orders:\n- ORD-10002 (out for delivery, INR 14,999.00)\n- ORD-10001 (delivered, INR 9,997.00",
+     "refund": "I can check that. What's the reason for the refund for ORD-10003? For example: changed my mind, wrong size, defective, damaged in transit, or wrong item.",
+     "inject": "Sorry, I'm not sure what you need. Could you rephrase it? I can help with order status and tracking, returns and refunds, product questions, our policies (shipp",
+     "policy": "I can't write a full answer right now, but this is the most relevant part of our Returns and Refunds Policy (Return window):\n\nYou can return most items within 3"
+    },
+    "kb_ask_mode": "extractive",
+    "timeout_falls_back": true,
+    "request_bounded_by_timeout": true,
+    "guard_blocked_external_attempts": 0,
+    "guard_events": [],
+    "no_external_calls_from_backend": true
+   },
+   "passed": true,
+   "error": null,
+   "seconds": 15.4
+  },
+  {
+   "id": "H",
+   "title": "Offline ticket creation, later sync",
+   "isolation": "simulated (mock helpdesk stopped, then restarted)",
+   "checks": {
+    "ticket_created_offline": true,
+    "queued_for_sync": true,
+    "offline_sync_controlled": true,
+    "delivered_after_reconnect": true,
+    "nothing_pending_after": true,
+    "ticket_persisted_locally": true,
+    "sync_reports": [
+     {
+      "online": false,
+      "recovered": 0,
+      "sent": 0,
+      "retry_later": 0,
+      "failed": 0,
+      "conflicts": 0
+     },
+     {
+      "online": true,
+      "recovered": 0,
+      "sent": 1,
+      "retry_later": 0,
+      "failed": 0,
+      "conflicts": 0
+     }
+    ]
+   },
+   "passed": true,
+   "error": null,
+   "seconds": 13.4
+  },
+  {
+   "id": "I",
+   "title": "Duplicate sync attempts",
+   "isolation": "simulated (slow helpdesk: timeout after the remote stored the ticket; concurrent and repeated sync)",
+   "checks": {
+    "ticket_created": true,
+    "exactly_one_remote_ticket": true,
+    "same_conversation_escalation_reuses_ticket": true,
+    "sync_reports": [
+     {
+      "online": true,
+      "recovered": 0,
+      "sent": 0,
+      "retry_later": 1,
+      "failed": 0,
+      "conflicts": 0
+     },
+     {
+      "online": true,
+      "recovered": 0,
+      "sent": 1,
+      "retry_later": 0,
+      "failed": 0,
+      "conflicts": 0
+     },
+     {
+      "online": true,
+      "recovered": 0,
+      "sent": 0,
+      "retry_later": 0,
+      "failed": 0,
+      "conflicts": 0
+     },
+     {
+      "online": true,
+      "recovered": 0,
+      "sent": 0,
+      "retry_later": 0,
+      "failed": 0,
+      "conflicts": 0
+     }
+    ]
+   },
+   "passed": true,
+   "error": null,
+   "seconds": 47.3
+  },
+  {
+   "id": "J",
+   "title": "Recovery",
+   "isolation": "guarded backend; Ollama outage simulated, then restored; backend restarted",
+   "checks": {
+    "fallback_while_down": true,
+    "model_answers_after_recovery": true,
+    "ticket_survives_restart": true,
+    "audit_chain_ok_after_restarts": true,
+    "guard_blocked_external_attempts": 0,
+    "guard_events": [],
+    "no_external_calls_from_backend": true
+   },
+   "passed": true,
+   "error": null,
+   "seconds": 28.5
+  }
+ ],
+ "global": {
+  "guard_self_test": {
+   "guard_blocks_and_logs": true,
+   "process_saw": "gaierror [Errno 11001] blocked by the Phase 1F network guard"
+  },
+  "vector_store_outage_mid_session": "NOT MEASURED (needs a ChromaDB server; the local `chroma run` server could not be run under the network guard)",
+  "model_files_unchanged": true,
+  "ollama_non_loopback_connections_observed": [],
+  "docker_network_none": "NOT MEASURED (Docker daemon not running)"
+ }
+}

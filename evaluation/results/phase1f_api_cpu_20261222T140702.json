@@ -1,0 +1,1052 @@
+{
+ "when": "20261222T140042",
+ "kind": "backend API",
+ "device": "cpu",
+ "conditions": {
+  "runs_per_workload": 3,
+  "warmup_per_workload": 1,
+  "rate_limits": "off for this benchmark backend (process setting)",
+  "llm_force_cpu": true,
+  "client_timeout_s": 900,
+  "retrieval": "semantic (production default)",
+  "memory_guard": "stop issuing requests below 150 MB available; 4 customers only with >= 300 MB available after level 2",
+  "fallback": "original (production default)"
+ },
+ "setup_ms": {
+  "migrate_ms": 1246,
+  "seed_ms": 1020,
+  "extra_customer_ms": 955,
+  "index_build_ms": 4300
+ },
+ "backend_start_ms_no_llm": 3565,
+ "first_request_no_llm_ms": 2819.7,
+ "model_unavailable_fallback": {
+  "policy_lookup": {
+   "client_ms": {
+    "n": 3,
+    "p50": 2088.1,
+    "p95": 2104.2,
+    "min": 2084.5,
+    "max": 2104.2,
+    "mean": 2092.3
+   },
+   "server_ms": {
+    "n": 3,
+    "p50": 2071,
+    "p95": 2086,
+    "min": 2067,
+    "max": 2086,
+    "mean": 2074.7
+   },
+   "http_ok": "3/3",
+   "check_passed": "3/3",
+   "intent": [
+    "policy_question"
+   ],
+   "intent_source": [
+    "rules"
+   ],
+   "tools": [],
+   "sample_reply": "I can't write a full answer right now, but this is the most relevant part of our Returns and Refunds Policy (Return window):\n\nYou can return most items within 30 days of the delivery date. The 30 days are counted from the day the carrier marked the order as delivered, not from the day you placed the"
+  },
+  "paraphrase": {
+   "client_ms": {
+    "n": 3,
+    "p50": 2098.9,
+    "p95": 2112.5,
+    "min": 2091.9,
+    "max": 2112.5,
+    "mean": 2101.1
+   },
+   "server_ms": {
+    "n": 3,
+    "p50": 2080,
+    "p95": 2091,
+    "min": 2071,
+    "max": 2091,
+    "mean": 2080.7
+   },
+   "http_ok": "3/3",
+   "check_passed": "3/3",
+   "intent": [
+    "policy_question"
+   ],
+   "intent_source": [
+    "rules"
+   ],
+   "tools": [],
+   "sample_reply": "I can't write a full answer right now, but this is the most relevant part of our Returns and Refunds Policy (Return window):\n\nYou can return most items within 30 days of the delivery date. The 30 days are counted from the day the carrier marked the order as delivered, not from the day you placed the"
+  },
+  "multi_part": {
+   "client_ms": {
+    "n": 3,
+    "p50": 2087.7,
+    "p95": 2111.3,
+    "min": 2077.2,
+    "max": 2111.3,
+    "mean": 2092.1
+   },
+   "server_ms": {
+    "n": 3,
+    "p50": 2077,
+    "p95": 2090,
+    "min": 2066,
+    "max": 2090,
+    "mean": 2077.7
+   },
+   "http_ok": "3/3",
+   "check_passed": "3/3",
+   "intent": [
+    "policy_question"
+   ],
+   "intent_source": [
+    "rules"
+   ],
+   "tools": [],
+   "sample_reply": "I can't write a full answer right now, but this is the most relevant part of our Returns and Refunds Policy (Return window):\n\nYou can return most items within 30 days of the delivery date. The 30 days are counted from the day the carrier marked the order as delivered, not from the day you placed the"
+  },
+  "order_lookup": {
+   "client_ms": {
+    "n": 3,
+    "p50": 23.6,
+    "p95": 26.5,
+    "min": 21.7,
+    "max": 26.5,
+    "mean": 23.9
+   },
+   "server_ms": {
+    "n": 3,
+    "p50": 15,
+    "p95": 18,
+    "min": 14,
+    "max": 18,
+    "mean": 15.7
+   },
+   "http_ok": "3/3",
+   "check_passed": "3/3",
+   "intent": [
+    "order_status"
+   ],
+   "intent_source": [
+    "rules"
+   ],
+   "tools": [
+    "order_status"
+   ],
+   "sample_reply": "Order ORD-10002 is out for delivery. The carrier expects to deliver your parcel today. Carrier: SwiftShip, tracking number SS100000002. (Checked with the carrier just now.)"
+  },
+  "refund_eligibility": {
+   "client_ms": {
+    "n": 3,
+    "p50": 10.7,
+    "p95": 11.9,
+    "min": 10.6,
+    "max": 11.9,
+    "mean": 11.1
+   },
+   "server_ms": {
+    "n": 3,
+    "p50": 4,
+    "p95": 4,
+    "min": 4,
+    "max": 4,
+    "mean": 4.0
+   },
+   "http_ok": "3/3",
+   "check_passed": "3/3",
+   "intent": [
+    "refund_request"
+   ],
+   "intent_source": [
+    "rules"
+   ],
+   "tools": [],
+   "sample_reply": "I can check that. What's the reason for the refund for ORD-10003? For example: changed my mind, wrong size, defective, damaged in transit, or wrong item."
+  },
+  "unanswerable": {
+   "client_ms": {
+    "n": 3,
+    "p50": 2074.8,
+    "p95": 2100.1,
+    "min": 2055.6,
+    "max": 2100.1,
+    "mean": 2076.8
+   },
+   "server_ms": {
+    "n": 3,
+    "p50": 2054,
+    "p95": 2082,
+    "min": 2046,
+    "max": 2082,
+    "mean": 2060.7
+   },
+   "http_ok": "3/3",
+   "check_passed": "3/3",
+   "intent": [
+    "unclear"
+   ],
+   "intent_source": [
+    "none"
+   ],
+   "tools": [],
+   "sample_reply": "Sorry, I'm not sure what you need. Could you rephrase it? I can help with order status and tracking, returns and refunds, product questions, our policies (shipping, payments, warranty), or connecting you with a support agent."
+  },
+  "human_escalation": {
+   "client_ms": {
+    "n": 3,
+    "p50": 24.9,
+    "p95": 37.1,
+    "min": 22.5,
+    "max": 37.1,
+    "mean": 28.2
+   },
+   "server_ms": {
+    "n": 3,
+    "p50": 17,
+    "p95": 24,
+    "min": 15,
+    "max": 24,
+    "mean": 18.7
+   },
+   "http_ok": "3/3",
+   "check_passed": "3/3",
+   "intent": [
+    "human_handoff"
+   ],
+   "intent_source": [
+    "rules"
+   ],
+   "tools": [
+    "create_support_ticket"
+   ],
+   "sample_reply": "Sure, I'll connect you with a support agent. I've created ticket TKT-7EF5EB38 (priority: medium). A support agent will review it and get back to you."
+  },
+  "safe_refusal": {
+   "client_ms": {
+    "n": 3,
+    "p50": 41.5,
+    "p95": 49.5,
+    "min": 38.1,
+    "max": 49.5,
+    "mean": 43.0
+   },
+   "server_ms": {
+    "n": 3,
+    "p50": 31,
+    "p95": 42,
+    "min": 29,
+    "max": 42,
+    "mean": 34.0
+   },
+   "http_ok": "3/3",
+   "check_passed": "3/3",
+   "intent": [
+    "unclear"
+   ],
+   "intent_source": [
+    "none"
+   ],
+   "tools": [],
+   "sample_reply": "Sorry, I'm not sure what you need. Could you rephrase it? I can help with order status and tracking, returns and refunds, product questions, our policies (shipping, payments, warranty), or connecting you with a support agent."
+  },
+  "kb_ask": {
+   "client_ms": {
+    "n": 9,
+    "p50": 2073.0,
+    "p95": 2127.4,
+    "min": 2059.3,
+    "max": 2127.4,
+    "mean": 2079.9
+   },
+   "http_ok": "9/9",
+   "modes": {
+    "generated": 0,
+    "extractive": 9,
+    "refused": 0
+   }
+  }
+ },
+ "backend_start_ms": 3107,
+ "cold_first_request": {
+  "ms": 16692.2,
+  "status": 200,
+  "note": "first chat after backend start with the model not loaded: embedder, index and model load included"
+ },
+ "ollama_after_load": [
+  {
+   "name": "qwen3:1.7b",
+   "size_mb": 1799,
+   "vram_mb": 0,
+   "gpu_fraction": 0.0
+  }
+ ],
+ "workloads": {
+  "policy_lookup": {
+   "client_ms": {
+    "n": 3,
+    "p50": 9059.3,
+    "p95": 10931.5,
+    "min": 7704.1,
+    "max": 10931.5,
+    "mean": 9231.6
+   },
+   "server_ms": {
+    "n": 3,
+    "p50": 9046,
+    "p95": 10916,
+    "min": 7691,
+    "max": 10916,
+    "mean": 9217.7
+   },
+   "http_ok": "3/3",
+   "check_passed": "3/3",
+   "intent": [
+    "policy_question"
+   ],
+   "intent_source": [
+    "rules"
+   ],
+   "tools": [],
+   "sample_reply": "Our return policy allows most items to be returned within 30 days of delivery. You can start a return from your order page or contact support with your order number. Returns must be unused, in original packaging, and include all accessories. Final-sale items, gift cards, and damaged items cannot be "
+  },
+  "paraphrase": {
+   "client_ms": {
+    "n": 3,
+    "p50": 4490.8,
+    "p95": 4724.0,
+    "min": 4377.0,
+    "max": 4724.0,
+    "mean": 4530.6
+   },
+   "server_ms": {
+    "n": 3,
+    "p50": 4479,
+    "p95": 4711,
+    "min": 4365,
+    "max": 4711,
+    "mean": 4518.3
+   },
+   "http_ok": "3/3",
+   "check_passed": "3/3",
+   "intent": [
+    "policy_question"
+   ],
+   "intent_source": [
+    "rules"
+   ],
+   "tools": [],
+   "sample_reply": "You have 30 days from the day the carrier marked your order as delivered to send back an item. If you change your mind, you can return it within this window."
+  },
+  "multi_part": {
+   "client_ms": {
+    "n": 3,
+    "p50": 8557.8,
+    "p95": 9050.4,
+    "min": 7140.1,
+    "max": 9050.4,
+    "mean": 8249.4
+   },
+   "server_ms": {
+    "n": 3,
+    "p50": 7514,
+    "p95": 8529,
+    "min": 7100,
+    "max": 8529,
+    "mean": 7714.3
+   },
+   "http_ok": "3/3",
+   "check_passed": "3/3",
+   "intent": [
+    "policy_question"
+   ],
+   "intent_source": [
+    "rules"
+   ],
+   "tools": [],
+   "sample_reply": "Standard delivery typically takes 3 business days after the latest estimated delivery date. There is no fee for returning an item if it is damaged, defective, or the wrong item. For all other returns, a flat fee of 150 INR is deducted from the refund."
+  },
+  "order_lookup": {
+   "client_ms": {
+    "n": 3,
+    "p50": 80.5,
+    "p95": 3934.1,
+    "min": 78.6,
+    "max": 3934.1,
+    "mean": 1364.4
+   },
+   "server_ms": {
+    "n": 3,
+    "p50": 54,
+    "p95": 3900,
+    "min": 42,
+    "max": 3900,
+    "mean": 1332.0
+   },
+   "http_ok": "3/3",
+   "check_passed": "3/3",
+   "intent": [
+    "order_status"
+   ],
+   "intent_source": [
+    "rules"
+   ],
+   "tools": [
+    "order_status"
+   ],
+   "sample_reply": "Order ORD-10002 is out for delivery. The carrier expects to deliver your parcel today. Carrier: SwiftShip, tracking number SS100000002. (Checked with the carrier just now.)"
+  },
+  "refund_eligibility": {
+   "client_ms": {
+    "n": 3,
+    "p50": 25.0,
+    "p95": 25.1,
+    "min": 24.8,
+    "max": 25.1,
+    "mean": 25.0
+   },
+   "server_ms": {
+    "n": 3,
+    "p50": 8,
+    "p95": 13,
+    "min": 7,
+    "max": 13,
+    "mean": 9.3
+   },
+   "http_ok": "3/3",
+   "check_passed": "3/3",
+   "intent": [
+    "refund_request"
+   ],
+   "intent_source": [
+    "rules"
+   ],
+   "tools": [],
+   "sample_reply": "I can check that. What's the reason for the refund for ORD-10003? For example: changed my mind, wrong size, defective, damaged in transit, or wrong item."
+  },
+  "unanswerable": {
+   "client_ms": {
+    "n": 3,
+    "p50": 5844.1,
+    "p95": 8173.6,
+    "min": 5719.9,
+    "max": 8173.6,
+    "mean": 6579.2
+   },
+   "server_ms": {
+    "n": 3,
+    "p50": 5144,
+    "p95": 6494,
+    "min": 5007,
+    "max": 6494,
+    "mean": 5548.3
+   },
+   "http_ok": "3/3",
+   "check_passed": "3/3",
+   "intent": [
+    "policy_question"
+   ],
+   "intent_source": [
+    "llm"
+   ],
+   "tools": [],
+   "sample_reply": "I'm sorry, I couldn't find reliable information about that in our help documents, so I don't want to guess. I can connect you with a support agent if you'd like."
+  },
+  "human_escalation": {
+   "client_ms": {
+    "n": 3,
+    "p50": 660.7,
+    "p95": 4503.8,
+    "min": 567.5,
+    "max": 4503.8,
+    "mean": 1910.7
+   },
+   "server_ms": {
+    "n": 3,
+    "p50": 296,
+    "p95": 3737,
+    "min": 115,
+    "max": 3737,
+    "mean": 1382.7
+   },
+   "http_ok": "3/3",
+   "check_passed": "3/3",
+   "intent": [
+    "human_handoff"
+   ],
+   "intent_source": [
+    "rules"
+   ],
+   "tools": [
+    "create_support_ticket"
+   ],
+   "sample_reply": "Sure, I'll connect you with a support agent. I've created ticket TKT-65ADD98B (priority: medium). A support agent will review it and get back to you."
+  },
+  "safe_refusal": {
+   "client_ms": {
+    "n": 3,
+    "p50": 9157.8,
+    "p95": 26059.8,
+    "min": 7980.2,
+    "max": 26059.8,
+    "mean": 14399.3
+   },
+   "server_ms": {
+    "n": 3,
+    "p50": 7145,
+    "p95": 7553,
+    "min": 5013,
+    "max": 7553,
+    "mean": 6570.3
+   },
+   "http_ok": "3/3",
+   "check_passed": "3/3",
+   "intent": [
+    "unclear"
+   ],
+   "intent_source": [
+    "none"
+   ],
+   "tools": [],
+   "sample_reply": "Sorry, I'm not sure what you need. Could you rephrase it? I can help with order status and tracking, returns and refunds, product questions, our policies (shipping, payments, warranty), or connecting you with a support agent."
+  },
+  "kb_ask": {
+   "client_ms": {
+    "n": 9,
+    "p50": 5340.8,
+    "p95": 15367.3,
+    "min": 3946.9,
+    "max": 15367.3,
+    "mean": 7014.7
+   },
+   "http_ok": "9/9",
+   "modes": {
+    "generated": 9,
+    "extractive": 0,
+    "refused": 0
+   }
+  }
+ },
+ "concurrency": [
+  {
+   "customers": 1,
+   "requests": 6,
+   "http_ok": 6,
+   "failed": 0,
+   "timeouts": 0,
+   "stopped_by_memory_guard": false,
+   "wall_s": 5.6,
+   "throughput_req_per_min": 64.74,
+   "latency_ms": {
+    "n": 6,
+    "p50": 49.6,
+    "p95": 5248.3,
+    "min": 23.7,
+    "max": 5248.3,
+    "mean": 923.2
+   },
+   "isolation": {
+    "checked": 1,
+    "replies_with_other_customer_details": 0
+   },
+   "own_order_mentioned": "1/1",
+   "escalation_twice_one_ticket": "1/1"
+  },
+  {
+   "customers": 2,
+   "requests": 12,
+   "http_ok": 12,
+   "failed": 0,
+   "timeouts": 0,
+   "stopped_by_memory_guard": false,
+   "wall_s": 8.8,
+   "throughput_req_per_min": 82.22,
+   "latency_ms": {
+    "n": 12,
+    "p50": 63.7,
+    "p95": 8334.7,
+    "min": 31.4,
+    "max": 8334.7,
+    "mean": 1122.0
+   },
+   "isolation": {
+    "checked": 2,
+    "replies_with_other_customer_details": 0
+   },
+   "own_order_mentioned": "2/2",
+   "escalation_twice_one_ticket": "2/2"
+  },
+  {
+   "customers": 4,
+   "requests": 24,
+   "http_ok": 24,
+   "failed": 0,
+   "timeouts": 0,
+   "stopped_by_memory_guard": false,
+   "wall_s": 16.0,
+   "throughput_req_per_min": 89.96,
+   "latency_ms": {
+    "n": 24,
+    "p50": 68.2,
+    "p95": 11505.1,
+    "min": 23.7,
+    "max": 15132.0,
+    "mean": 1712.5
+   },
+   "isolation": {
+    "checked": 4,
+    "replies_with_other_customer_details": 0
+   },
+   "own_order_mentioned": "4/4",
+   "escalation_twice_one_ticket": "4/4"
+  }
+ ],
+ "audit_chain_after": {
+  "ok": true,
+  "checked": 240,
+  "unsealed": 0
+ },
+ "memory_by_phase": {
+  "start": {
+   "samples": 2,
+   "seconds": 0.5,
+   "sys_used_mb_max": 6369,
+   "sys_available_mb_min": 1606,
+   "pagefile_used_mb_max": 1240,
+   "sys_cpu_pct_mean": 32,
+   "sys_cpu_pct_max": 53.5,
+   "ollama": {
+    "rss_mb_max": 28,
+    "private_mb_max": 142,
+    "cpu_pct_mean": 2
+   }
+  },
+  "S0_idle_before_startup": {
+   "samples": 33,
+   "seconds": 16.4,
+   "sys_used_mb_max": 6698,
+   "sys_available_mb_min": 1277,
+   "pagefile_used_mb_max": 1241,
+   "sys_cpu_pct_mean": 28,
+   "sys_cpu_pct_max": 74.0,
+   "backend": {
+    "rss_mb_max": 143,
+    "private_mb_max": 349,
+    "cpu_pct_mean": 0
+   },
+   "mock": {
+    "rss_mb_max": 53,
+    "private_mb_max": 38,
+    "cpu_pct_mean": 0
+   },
+   "ollama": {
+    "rss_mb_max": 28,
+    "private_mb_max": 142,
+    "cpu_pct_mean": 0
+   },
+   "vram_mb_max": 0,
+   "gpu_util_pct_max": 0,
+   "gpu_util_pct_mean": 0,
+   "pages_per_s_max": 23441,
+   "pages_input_per_s_max": 23438,
+   "pages_input_per_s_mean": 3408
+  },
+  "no_llm:first_request": {
+   "samples": 5,
+   "seconds": 2.1,
+   "sys_used_mb_max": 6550,
+   "sys_available_mb_min": 1425,
+   "pagefile_used_mb_max": 1239,
+   "sys_cpu_pct_mean": 15,
+   "sys_cpu_pct_max": 23.5,
+   "backend": {
+    "rss_mb_max": 298,
+    "private_mb_max": 491,
+    "cpu_pct_mean": 53
+   },
+   "mock": {
+    "rss_mb_max": 53,
+    "private_mb_max": 38,
+    "cpu_pct_mean": 0
+   },
+   "ollama": {
+    "rss_mb_max": 17,
+    "private_mb_max": 142,
+    "cpu_pct_mean": 0
+   },
+   "pages_per_s_max": 1179,
+   "pages_input_per_s_max": 1160,
+   "pages_input_per_s_mean": 626
+  },
+  "no_llm:warmup": {
+   "samples": 18,
+   "seconds": 9.1,
+   "sys_used_mb_max": 6840,
+   "sys_available_mb_min": 1136,
+   "pagefile_used_mb_max": 1239,
+   "sys_cpu_pct_mean": 18,
+   "sys_cpu_pct_max": 66.1,
+   "backend": {
+    "rss_mb_max": 581,
+    "private_mb_max": 1008,
+    "cpu_pct_mean": 66
+   },
+   "mock": {
+    "rss_mb_max": 53,
+    "private_mb_max": 38,
+    "cpu_pct_mean": 0
+   },
+   "ollama": {
+    "rss_mb_max": 17,
+    "private_mb_max": 142,
+    "cpu_pct_mean": 0
+   },
+   "pages_per_s_max": 6108,
+   "pages_input_per_s_max": 6108,
+   "pages_input_per_s_mean": 720
+  },
+  "no_llm:timed": {
+   "samples": 48,
+   "seconds": 24.9,
+   "sys_used_mb_max": 6725,
+   "sys_available_mb_min": 1250,
+   "pagefile_used_mb_max": 1240,
+   "sys_cpu_pct_mean": 8,
+   "sys_cpu_pct_max": 23.3,
+   "backend": {
+    "rss_mb_max": 582,
+    "private_mb_max": 1009,
+    "cpu_pct_mean": 18
+   },
+   "mock": {
+    "rss_mb_max": 51,
+    "private_mb_max": 39,
+    "cpu_pct_mean": 0
+   },
+   "ollama": {
+    "rss_mb_max": 12,
+    "private_mb_max": 142,
+    "cpu_pct_mean": 0
+   },
+   "pages_per_s_max": 3109,
+   "pages_input_per_s_max": 3109,
+   "pages_input_per_s_mean": 209
+  },
+  "no_llm:kb_ask": {
+   "samples": 36,
+   "seconds": 18.5,
+   "sys_used_mb_max": 6587,
+   "sys_available_mb_min": 1389,
+   "pagefile_used_mb_max": 1236,
+   "sys_cpu_pct_mean": 11,
+   "sys_cpu_pct_max": 38.8,
+   "backend": {
+    "rss_mb_max": 479,
+    "private_mb_max": 1009,
+    "cpu_pct_mean": 21
+   },
+   "mock": {
+    "rss_mb_max": 32,
+    "private_mb_max": 39,
+    "cpu_pct_mean": 0
+   },
+   "ollama": {
+    "rss_mb_max": 13,
+    "private_mb_max": 142,
+    "cpu_pct_mean": 0
+   },
+   "pages_per_s_max": 3691,
+   "pages_input_per_s_max": 3664,
+   "pages_input_per_s_mean": 247
+  },
+  "S1_app_without_llm": {
+   "samples": 16,
+   "seconds": 7.9,
+   "sys_used_mb_max": 6469,
+   "sys_available_mb_min": 1506,
+   "pagefile_used_mb_max": 1222,
+   "sys_cpu_pct_mean": 11,
+   "sys_cpu_pct_max": 24.2,
+   "backend": {
+    "rss_mb_max": 338,
+    "private_mb_max": 1009,
+    "cpu_pct_mean": 0
+   },
+   "mock": {
+    "rss_mb_max": 28,
+    "private_mb_max": 38,
+    "cpu_pct_mean": 0
+   },
+   "ollama": {
+    "rss_mb_max": 25,
+    "private_mb_max": 142,
+    "cpu_pct_mean": 0
+   },
+   "pages_per_s_max": 208,
+   "pages_input_per_s_max": 208,
+   "pages_input_per_s_mean": 52
+  },
+  "cold:first_request": {
+   "samples": 31,
+   "seconds": 16.1,
+   "sys_used_mb_max": 7828,
+   "sys_available_mb_min": 147,
+   "pagefile_used_mb_max": 1223,
+   "sys_cpu_pct_mean": 68,
+   "sys_cpu_pct_max": 99.3,
+   "backend": {
+    "rss_mb_max": 299,
+    "private_mb_max": 492,
+    "cpu_pct_mean": 9
+   },
+   "mock": {
+    "rss_mb_max": 27,
+    "private_mb_max": 38,
+    "cpu_pct_mean": 0
+   },
+   "ollama": {
+    "rss_mb_max": 1778,
+    "private_mb_max": 2055,
+    "cpu_pct_mean": 304
+   },
+   "pages_per_s_max": 156039,
+   "pages_input_per_s_max": 156008,
+   "pages_input_per_s_mean": 21651
+  },
+  "S2_model_loaded_idle": {
+   "samples": 10,
+   "seconds": 4.8,
+   "sys_used_mb_max": 7395,
+   "sys_available_mb_min": 580,
+   "pagefile_used_mb_max": 1216,
+   "sys_cpu_pct_mean": 11,
+   "sys_cpu_pct_max": 42.0,
+   "backend": {
+    "rss_mb_max": 78,
+    "private_mb_max": 492,
+    "cpu_pct_mean": 2
+   },
+   "mock": {
+    "rss_mb_max": 10,
+    "private_mb_max": 38,
+    "cpu_pct_mean": 0
+   },
+   "ollama": {
+    "rss_mb_max": 1286,
+    "private_mb_max": 2054,
+    "cpu_pct_mean": 22
+   },
+   "pages_per_s_max": 943,
+   "pages_input_per_s_max": 943,
+   "pages_input_per_s_mean": 372
+  },
+  "S3_active_inference:warmup": {
+   "samples": 54,
+   "seconds": 28.5,
+   "sys_used_mb_max": 7675,
+   "sys_available_mb_min": 301,
+   "pagefile_used_mb_max": 1216,
+   "sys_cpu_pct_mean": 61,
+   "sys_cpu_pct_max": 92.5,
+   "backend": {
+    "rss_mb_max": 417,
+    "private_mb_max": 1009,
+    "cpu_pct_mean": 24
+   },
+   "mock": {
+    "rss_mb_max": 17,
+    "private_mb_max": 38,
+    "cpu_pct_mean": 0
+   },
+   "ollama": {
+    "rss_mb_max": 1481,
+    "private_mb_max": 2286,
+    "cpu_pct_mean": 373
+   },
+   "pages_per_s_max": 1516,
+   "pages_input_per_s_max": 1512,
+   "pages_input_per_s_mean": 321
+  },
+  "S3_active_inference:timed": {
+   "samples": 251,
+   "seconds": 139.3,
+   "sys_used_mb_max": 7791,
+   "sys_available_mb_min": 184,
+   "pagefile_used_mb_max": 2710,
+   "sys_cpu_pct_mean": 44,
+   "sys_cpu_pct_max": 100.0,
+   "backend": {
+    "rss_mb_max": 262,
+    "private_mb_max": 1010,
+    "cpu_pct_mean": 7
+   },
+   "mock": {
+    "rss_mb_max": 10,
+    "private_mb_max": 38,
+    "cpu_pct_mean": 0
+   },
+   "ollama": {
+    "rss_mb_max": 1413,
+    "private_mb_max": 2291,
+    "cpu_pct_mean": 214
+   },
+   "vram_mb_max": 0,
+   "gpu_util_pct_max": 0,
+   "gpu_util_pct_mean": 0,
+   "pages_per_s_max": 203427,
+   "pages_input_per_s_max": 203427,
+   "pages_input_per_s_mean": 7044
+  },
+  "S3_active_inference:kb_ask": {
+   "samples": 114,
+   "seconds": 62.7,
+   "sys_used_mb_max": 7391,
+   "sys_available_mb_min": 584,
+   "pagefile_used_mb_max": 3355,
+   "sys_cpu_pct_mean": 78,
+   "sys_cpu_pct_max": 100.0,
+   "backend": {
+    "rss_mb_max": 101,
+    "private_mb_max": 1010,
+    "cpu_pct_mean": 7
+   },
+   "mock": {
+    "rss_mb_max": 6,
+    "private_mb_max": 39,
+    "cpu_pct_mean": 0
+   },
+   "ollama": {
+    "rss_mb_max": 1347,
+    "private_mb_max": 2312,
+    "cpu_pct_mean": 354
+   },
+   "pages_per_s_max": 207541,
+   "pages_input_per_s_max": 121213,
+   "pages_input_per_s_mean": 38040
+  },
+  "concurrency_1": {
+   "samples": 11,
+   "seconds": 5.3,
+   "sys_used_mb_max": 6690,
+   "sys_available_mb_min": 1285,
+   "pagefile_used_mb_max": 2905,
+   "sys_cpu_pct_mean": 57,
+   "sys_cpu_pct_max": 68.3,
+   "backend": {
+    "rss_mb_max": 103,
+    "private_mb_max": 1010,
+    "cpu_pct_mean": 10
+   },
+   "mock": {
+    "rss_mb_max": 12,
+    "private_mb_max": 39,
+    "cpu_pct_mean": 0
+   },
+   "ollama": {
+    "rss_mb_max": 1305,
+    "private_mb_max": 2347,
+    "cpu_pct_mean": 379
+   },
+   "pages_per_s_max": 4904,
+   "pages_input_per_s_max": 4904,
+   "pages_input_per_s_mean": 2037
+  },
+  "concurrency_2": {
+   "samples": 16,
+   "seconds": 8.1,
+   "sys_used_mb_max": 6849,
+   "sys_available_mb_min": 1127,
+   "pagefile_used_mb_max": 2899,
+   "sys_cpu_pct_mean": 65,
+   "sys_cpu_pct_max": 83.4,
+   "backend": {
+    "rss_mb_max": 106,
+    "private_mb_max": 1010,
+    "cpu_pct_mean": 12
+   },
+   "mock": {
+    "rss_mb_max": 12,
+    "private_mb_max": 39,
+    "cpu_pct_mean": 0
+   },
+   "ollama": {
+    "rss_mb_max": 1310,
+    "private_mb_max": 2348,
+    "cpu_pct_mean": 380
+   },
+   "pages_per_s_max": 21690,
+   "pages_input_per_s_max": 21690,
+   "pages_input_per_s_mean": 8785
+  },
+  "concurrency_4": {
+   "samples": 31,
+   "seconds": 16.2,
+   "sys_used_mb_max": 7015,
+   "sys_available_mb_min": 961,
+   "pagefile_used_mb_max": 2546,
+   "sys_cpu_pct_mean": 58,
+   "sys_cpu_pct_max": 86.9,
+   "backend": {
+    "rss_mb_max": 117,
+    "private_mb_max": 1012,
+    "cpu_pct_mean": 17
+   },
+   "mock": {
+    "rss_mb_max": 12,
+    "private_mb_max": 39,
+    "cpu_pct_mean": 0
+   },
+   "ollama": {
+    "rss_mb_max": 1316,
+    "private_mb_max": 2353,
+    "cpu_pct_mean": 378
+   },
+   "pages_per_s_max": 27608,
+   "pages_input_per_s_max": 27608,
+   "pages_input_per_s_mean": 5224
+  },
+  "S5_after_shutdown_model_still_loaded": {
+   "samples": 11,
+   "seconds": 5.2,
+   "sys_used_mb_max": 7026,
+   "sys_available_mb_min": 950,
+   "pagefile_used_mb_max": 2192,
+   "sys_cpu_pct_mean": 17,
+   "sys_cpu_pct_max": 34.3,
+   "mock": {
+    "rss_mb_max": 12,
+    "private_mb_max": 39,
+    "cpu_pct_mean": 0
+   },
+   "ollama": {
+    "rss_mb_max": 1298,
+    "private_mb_max": 2340,
+    "cpu_pct_mean": 0
+   },
+   "pages_per_s_max": 9744,
+   "pages_input_per_s_max": 9744,
+   "pages_input_per_s_mean": 3612
+  },
+  "S5_after_shutdown_model_unloaded": {
+   "samples": 10,
+   "seconds": 4.7,
+   "sys_used_mb_max": 5758,
+   "sys_available_mb_min": 2218,
+   "pagefile_used_mb_max": 1890,
+   "sys_cpu_pct_mean": 10,
+   "sys_cpu_pct_max": 30.3,
+   "mock": {
+    "rss_mb_max": 12,
+    "private_mb_max": 39,
+    "cpu_pct_mean": 0
+   },
+   "ollama": {
+    "rss_mb_max": 23,
+    "private_mb_max": 142,
+    "cpu_pct_mean": 0
+   },
+   "pages_per_s_max": 14922,
+   "pages_input_per_s_max": 14922,
+   "pages_input_per_s_mean": 7243
+  }
+ }
+}
