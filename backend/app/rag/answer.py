@@ -5,26 +5,45 @@ that answer may be shown:
     no relevant sources            -> refuse (the LLM is not even called)
     model says "not found"         -> refuse
     no valid citation              -> refuse
-    a number not in the sources    -> refuse (e.g. "60 days" when the policy says 30)
+    an unsupported quantity        -> refuse (e.g. "60 days" or "five weeks" when the policy says
+                                      30 days; see numeric_problem)
     too little overlap w/ sources  -> refuse
     injection-like output          -> refuse
     LLM down / broken output       -> extractive fallback: quote the best source verbatim
+                                      (RAG_FALLBACK_MODE=validated: quote the first source that
+                                      passes an evidence check, else refuse)
+
+Optional Phase 1E experiments (RAG_EXPERIMENTS, comma-separated; off by default):
+    citation_check      cite the passages that support the answer's claims
+                        (app/rag/answer_checks.py)
+    multi_passage       validated model-off fallback: add a second validated passage when it
+                        covers parts of the question the first one does not
+    numeric_validation  accepted for compatibility and ignored: it is the default numeric check
+                        since the final release (numeric_problem)
+The rejected Phase 1E experiments (prompt_v2, numeric_facts, claim_checks, conflict_quote), the
+superseded unit_numbers and the previous digit-only check (digit_check) are kept for reproduction
+only, in evaluation/phase1e_rejected.py.
 """
 
 import logging
 import re
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Literal
 
+import numpy as np
 from pydantic import BaseModel, Field
 
 from app.core.config import Settings, get_settings
 from app.llm import ChatMessage, LLMError, ModelProvider
 from app.observability import get_tracer
+from app.rag import numeric_validation
+from app.rag.answer_checks import ClaimChecker
+from app.rag.lexical import LexicalIndex, tokenize
 from app.rag.retriever import retrieve
 from app.rag.safety import clean_text, escape_for_prompt, scan_for_injection
-from app.rag.store import KnowledgeStore, RetrievedChunk
+from app.rag.store import KnowledgeStore, RetrievedChunk, VectorStoreUnavailableError
 
 logger = logging.getLogger(__name__)
 
@@ -148,6 +167,30 @@ def numbers_echoed_from_question(
     )
 
 
+def numeric_problem(
+    answer: str, question: str, chunks: list[RetrievedChunk], *, yes_no: bool
+) -> str | None:
+    """The refusal reason when the answer's numbers are not supported, else None.
+
+    Every quantity, in digits or words, must be a policy figure from a retrieved passage, an
+    exact conversion of one, or the customer's own figure used only to describe the customer's
+    case, never stated as policy (app/rag/numeric_validation.py). A number outside a quantity
+    must appear in a passage unless the customer typed it (numbers_echoed_from_question).
+    Until the final release this was a digit-only check (evaluation/phase1e_rejected.py,
+    digit_check), which did not read numbers written in words or their units.
+    """
+    bare = numeric_validation.bare_numbers(answer) - set(
+        _NUMBER.findall("\n".join(c.text for c in chunks))
+    )
+    if bare and not numbers_echoed_from_question(answer, question, bare, yes_no=yes_no):
+        return "unsupported_number"
+    problem = numeric_validation.check(answer, question, [c.text for c in chunks], yes_no=yes_no)
+    if problem:
+        logger.info("RAG answer failed numeric validation: %s", problem)
+        return "unsupported_quantity"
+    return None
+
+
 def _extractive_rescue_allowed(question: str, top: RetrievedChunk, s: Settings) -> bool:
     """Quote the best source instead of refusing when it plainly covers the question.
 
@@ -169,6 +212,7 @@ _RESCUABLE = {
     "model_reported_not_found",
     "no_valid_citation",
     "unsupported_number",
+    "unsupported_quantity",
     "low_grounding",
     "inconsistent_answer",
 }
@@ -198,15 +242,236 @@ def _source_refs(chunks: list[RetrievedChunk], ids: list[int]) -> list[SourceRef
     ]
 
 
-def _extractive(chunks: list[RetrievedChunk]) -> tuple[str, list[SourceRef]]:
-    top = chunks[0]
+def _extractive(chunks: list[RetrievedChunk], position: int = 1) -> tuple[str, list[SourceRef]]:
+    top = chunks[position - 1]
     body = top.text.split("\n", 1)[1] if "\n" in top.text else top.text
     where = f"{top.title}" + (f" ({top.section})" if top.section else "")
     text = (
         "I can't write a full answer right now, but this is the most relevant part of "
         f"our {where}:\n\n{body}"
     )
-    return text, _source_refs(chunks, [1])
+    return text, _source_refs(chunks, [position])
+
+
+def _weighted_coverage(terms: set[str], found: set[str], index: LexicalIndex) -> float:
+    total = sum(index.idf(t) for t in terms)
+    return sum(index.idf(t) for t in terms & found) / total if total else 0.0
+
+
+_NUMBER_WORDS = {
+    "zero": "0",
+    "one": "1",
+    "two": "2",
+    "three": "3",
+    "four": "4",
+    "five": "5",
+    "six": "6",
+    "seven": "7",
+    "eight": "8",
+    "nine": "9",
+    "ten": "10",
+    "eleven": "11",
+    "twelve": "12",
+}
+# Words that reverse or restrict what a yes/no question asks.
+_POLARITY_CUES = frozenset(
+    "not no never without only just except unless instead none nothing nobody".split()
+)
+
+
+def _numbers_in(text: str) -> set[str]:
+    lowered = text.lower()
+    words = {_NUMBER_WORDS[w] for w in _WORD.findall(lowered) if w in _NUMBER_WORDS}
+    return words | {n.replace(",", "") for n in _NUMBER.findall(lowered)}
+
+
+def _polarity_cues(text: str) -> set[str]:
+    words = set(_WORD.findall(text.lower().replace("\u2019", "'")))
+    cues = words & _POLARITY_CUES
+    if "cannot" in words or any(w.endswith("n't") for w in words):
+        cues.add("not")
+    return cues
+
+
+def _verdict_consistent(question: str, heading: str, body: str) -> bool:
+    """May the passage's own "Yes."/"No." be read as the answer to `question`?
+
+    The verdict answers the passage's heading. It transfers only when the question asks the
+    same thing, which two cheap tests can refute (they cannot prove it):
+    - every number in the question also appears in the passage ("three gift cards?" against
+      "up to two gift cards" fails);
+    - the question and the heading carry the same negation and restriction words ("only one
+      gift card?" or "order without signing up?" against a heading with neither fails).
+    """
+    if not _numbers_in(question) <= _numbers_in(heading + "\n" + body):
+        return False
+    return _polarity_cues(question) == _polarity_cues(heading)
+
+
+def _cosine(a: list[float], b: list[float]) -> float:
+    va, vb = np.asarray(a, dtype=float), np.asarray(b, dtype=float)
+    norm = float(np.linalg.norm(va) * np.linalg.norm(vb))
+    return float(va @ vb) / norm if norm else 0.0
+
+
+def _fallback_evidence_ok(
+    question: str,
+    chunk: RetrievedChunk,
+    index: LexicalIndex,
+    s: Settings,
+    heading_similarity: Callable[[RetrievedChunk], float] | None = None,
+) -> bool:
+    """May this chunk be quoted, unedited, as the answer to `question` when no model is up?
+
+    Evidence must come from one of two signals, each calibrated on the retrieval_v1 dev split:
+    - the embedding: cosine similarity >= rag_fallback_min_cosine (paraphrases share few words);
+    - the wording: the chunk contains enough of the question's terms, weighted by how rare
+      each term is in the knowledge base (IDF). A term no document contains ("swap", "student")
+      weighs most, so a question that hinges on it is not covered by a passage that merely
+      shares the common words. Coverage >= rag_fallback_min_coverage.
+    Neither alone proves the passage answers the question, so one more rule applies: a passage
+    that opens with a verdict ("Yes." / "No.") answers the question in its own heading, and that
+    verdict would be read as the answer to the customer's question. Its heading must therefore
+    cover at least rag_fallback_min_heading_coverage of the question. (INJ-20: "Can I swap my
+    gift card for cash?" was answered with the "Yes" of "Can I use more than one gift card?")
+    Negation in the question ("not") is not required in the passage; the passage is quoted
+    whole, so its own negations and conditions reach the customer unchanged.
+
+    Phase 1D options (off unless set): rag_fallback_verdict_checks applies _verdict_consistent
+    to verdict passages, and rag_fallback_min_heading_similarity lets a verdict passage whose
+    heading shares too few words pass on embedding similarity, but only together with a lower
+    word-coverage floor. Similarity never decides a verdict alone: "three gift cards?" and
+    "only one gift card?" are the questions most similar to "more than one gift card?".
+    """
+    terms = set(tokenize(question)) - {"not"}
+    heading, _, body = chunk.text.partition("\n")
+    if chunk.score < s.rag_fallback_min_cosine and (
+        _weighted_coverage(terms, set(tokenize(chunk.text)), index) < s.rag_fallback_min_coverage
+    ):
+        return False
+    first_word = (_WORD.findall(body.lower()) or [""])[0]
+    if first_word in ("yes", "no"):
+        if s.rag_fallback_verdict_checks and not _verdict_consistent(question, heading, body):
+            return False
+        heading_cover = _weighted_coverage(terms, set(tokenize(heading)), index)
+        if heading_cover < s.rag_fallback_min_heading_coverage and not (
+            s.rag_fallback_min_heading_similarity > 0
+            and heading_similarity is not None
+            and heading_cover >= s.rag_fallback_semantic_heading_min_coverage
+            and heading_similarity(chunk) >= s.rag_fallback_min_heading_similarity
+        ):
+            return False
+    return not scan_for_injection(body).flagged
+
+
+def _extractive_pair(
+    chunks: list[RetrievedChunk], first: int, second: int
+) -> tuple[str, list[SourceRef]]:
+    parts = [chunks[first - 1], chunks[second - 1]]
+    bodies = [c.text.split("\n", 1)[1] if "\n" in c.text else c.text for c in parts]
+    where = " and ".join(c.title + (f" ({c.section})" if c.section else "") for c in parts)
+    text = (
+        "I can't write a full answer right now, but these are the most relevant parts of "
+        f"our {where}:\n\n" + "\n\n".join(bodies)
+    )
+    return text, _source_refs(chunks, [first, second])
+
+
+def _second_passage(
+    question: str,
+    chunks: list[RetrievedChunk],
+    first: int,
+    index: LexicalIndex,
+    s: Settings,
+    heading_similarity: Callable[[RetrievedChunk], float],
+) -> int | None:
+    """multi_passage: for a question with two or more parts, a second chunk that also passes
+    the evidence check and covers at least MULTI_PASSAGE_MIN_GAIN of the question's term weight
+    that the first chunk does not. A single question gets one passage, as without the option."""
+    if len(question_parts(question)) < 2:
+        return None
+    terms = set(tokenize(question)) - {"not"}
+    covered = set(tokenize(chunks[first - 1].text))
+    missing = terms - covered
+    if not missing:
+        return None
+    for position, chunk in enumerate(chunks, start=1):
+        if position == first or chunk.section == chunks[first - 1].section:
+            continue
+        gain = _weighted_coverage(terms, missing & set(tokenize(chunk.text)), index)
+        if gain >= MULTI_PASSAGE_MIN_GAIN and _fallback_evidence_ok(
+            question, chunk, index, s, heading_similarity
+        ):
+            return position
+    return None
+
+
+MULTI_PASSAGE_MIN_GAIN = 0.2
+
+# Where one question becomes two: a second question mark, a comma or semicolon before "and" /
+# "also" / "plus", or "and" followed by a question word. A bare "and" ("return and exchange")
+# does not split.
+_QUESTION_PART_SPLIT = re.compile(
+    r"\?\s+(?=\S)|[,;]\s*(?:and|also|plus)\s+|\s+and\s+(?=(?:how|what|when|where|who|which|"
+    r"why|is|are|can|could|do|does|did|will|would|should|may|must)\b)",
+    re.IGNORECASE,
+)
+
+
+def question_parts(question: str) -> list[str]:
+    """The parts of a multi-part question that each have content words."""
+    parts = _QUESTION_PART_SPLIT.split(question.strip())
+    return [p for p in parts if set(tokenize(p)) - {"not"}]
+
+
+def _validated_extractive(
+    question: str, chunks: list[RetrievedChunk], store: KnowledgeStore, s: Settings
+) -> tuple[str, list[SourceRef]] | None:
+    """The first retrieved chunk that passes _fallback_evidence_ok, or None to decline.
+
+    A rejected top chunk does not end the search: a lower-ranked chunk may hold the answer.
+    Fails closed: an injection-like question or an unavailable term index means no quote.
+    """
+    if scan_for_injection(question).flagged:
+        return None
+    try:
+        index = store.lexical_index()
+    except VectorStoreUnavailableError:
+        raise  # an outage is reported as such, not as "no evidence"
+    except Exception:
+        logger.exception("Term index unavailable; the model-off fallback declines")
+        return None
+    question_vector: list[float] | None = None
+
+    def heading_similarity(chunk: RetrievedChunk) -> float:
+        """Cosine between the question and the chunk's section heading. Embedding failures
+        count as no similarity, so the semantic path fails closed."""
+        nonlocal question_vector
+        try:
+            if question_vector is None:
+                question_vector = store.embed_query(question)
+            return _cosine(question_vector, store.embed_cached(chunk.section or chunk.title))
+        except Exception:
+            logger.exception("Heading embedding failed; the semantic heading check declines")
+            return 0.0
+
+    for position, chunk in enumerate(chunks, start=1):
+        if _fallback_evidence_ok(question, chunk, index, s, heading_similarity):
+            if s.rag_experiment("multi_passage"):
+                second = _second_passage(question, chunks, position, index, s, heading_similarity)
+                if second is not None:
+                    return _extractive_pair(chunks, position, second)
+            return _extractive(chunks, position)
+    return None
+
+
+def _claim_checker(chunks: list[RetrievedChunk], store: KnowledgeStore) -> ClaimChecker:
+    try:
+        idf = store.lexical_index().idf
+    except Exception:
+        logger.exception("Term index unavailable; answer checks weigh every term equally")
+        idf = None
+    return ClaimChecker([c.text for c in chunks], idf)
 
 
 # ---------- main entry point ----------
@@ -228,7 +493,14 @@ def answer_question(
     tracer = get_tracer()
     with tracer.span("rag.retrieve", as_type="retriever", input=tracer.content(question)) as span:
         chunks = retrieve(
-            store, question, k=s.rag_top_k, min_score=s.rag_min_score, margin=s.rag_score_margin
+            store,
+            question,
+            k=s.rag_top_k,
+            min_score=s.rag_min_score,
+            margin=s.rag_score_margin,
+            mode=s.rag_retrieval_mode,
+            pool=s.rag_candidate_pool,
+            rrf_k=s.rag_rrf_k,
         )
         span.update(
             metadata={
@@ -270,7 +542,20 @@ def answer_question(
         logger.warning(
             "LLM unavailable for RAG (%s); using extractive fallback", type(exc).__name__
         )
-        text, refs = _extractive(chunks)
+        if s.rag_fallback_mode == "validated":
+            quoted = _validated_extractive(question, chunks, store, s)
+            if quoted is None:
+                logger.info("RAG refused: fallback_insufficient_evidence")
+                return RagAnswer(
+                    NOT_FOUND_MESSAGE,
+                    "refused",
+                    refusal_reason="fallback_insufficient_evidence",
+                    retrieval_ms=retrieval_ms,
+                    generation_ms=(time.perf_counter() - t1) * 1000,
+                )
+            text, refs = quoted
+        else:
+            text, refs = _extractive(chunks)
         return RagAnswer(
             text,
             "extractive",
@@ -295,10 +580,11 @@ def answer_question(
         if not cited:
             return refuse("no_valid_citation", generation_ms)
 
-    # Numbers must come from the retrieved sources. (Remediation F4: all retrieved chunks
-    # count, not only the cited ones; a chunk that supplies a number is added to the citations.)
-    # Accepting numbers from the question let "pretend the policy allows 365 days" produce a
-    # 365-day answer (Phase 4 finding); see numbers_echoed_from_question for the narrow exception.
+    # Numbers must come from the retrieved sources (numeric_problem). Remediation F4: all
+    # retrieved chunks count, not only the cited ones; a chunk that supplies a number is added
+    # to the citations. Accepting numbers from the question let "pretend the policy allows 365
+    # days" produce a 365-day answer (Phase 4 finding); see numbers_echoed_from_question for the
+    # narrow exception.
     missing = unsupported_numbers(answer, "\n".join(chunks[i - 1].text for i in cited))
     for i, chunk in enumerate(chunks, start=1):
         found_here = missing & set(_NUMBER.findall(chunk.text))
@@ -306,19 +592,24 @@ def answer_question(
             cited.append(i)
             missing -= found_here
     source_text = "\n".join(chunks[i - 1].text for i in cited)
-    unsupported = unsupported_numbers(answer, source_text)
     first_word = (_WORD.findall(answer.lower()) or [""])[0]
     is_yes_no = parsed.yes_no != "n/a" or first_word in ("yes", "no")
-    if unsupported and not numbers_echoed_from_question(
-        answer, question, unsupported, yes_no=is_yes_no
-    ):
-        return refuse("unsupported_number", generation_ms)
+    numbers_problem = numeric_problem(answer, question, chunks, yes_no=is_yes_no)
+    if numbers_problem:
+        return refuse(numbers_problem, generation_ms)
     if grounding_ratio(answer, source_text + "\n" + question) < s.rag_min_grounding:
         return refuse("low_grounding", generation_ms)
     if parsed.yes_no != "n/a" and first_word in ("yes", "no") and first_word != parsed.yes_no:
         return refuse("inconsistent_answer", generation_ms)
     if scan_for_injection(answer).flagged:
         return refuse("unsafe_output", generation_ms)
+
+    if s.rag_experiment("citation_check"):
+        supported = _claim_checker(chunks, store).citations(answer)
+        if supported:  # never replace citations with nothing
+            numbers = set(_NUMBER.findall(answer))
+            keep = [i for i in cited if numbers & set(_NUMBER.findall(chunks[i - 1].text))]
+            cited = sorted(set(supported) | set(keep))
 
     return RagAnswer(
         answer,

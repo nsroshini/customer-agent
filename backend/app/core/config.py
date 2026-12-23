@@ -3,13 +3,22 @@
 import hmac
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import Field, SecretStr, ValidationError, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # backend/app/core/config.py -> repo root is three levels above app/
 REPO_ROOT = Path(__file__).resolve().parents[3]
+
+# Opt-in answer-quality experiments (Phase 1E); see app/rag/answer.py for what each one does.
+# numeric_validation is the default numeric check since the final release; the name is still
+# accepted (and ignored) so that existing RAG_EXPERIMENTS values keep working.
+RAG_EXPERIMENT_NAMES = frozenset({"citation_check", "numeric_validation", "multi_passage"})
+# Rejected or superseded in Phase 1E; reproducible only through evaluation/phase1e_rejected.py.
+_REMOVED_RAG_EXPERIMENTS = frozenset(
+    {"prompt_v2", "numeric_facts", "unit_numbers", "claim_checks", "conflict_quote"}
+)
 
 
 class Settings(BaseSettings):
@@ -119,6 +128,25 @@ class Settings(BaseSettings):
     def _blank_optional(cls, value: object) -> object:
         return None if isinstance(value, str) and not value.strip() else value
 
+    @field_validator("rag_experiments")
+    @classmethod
+    def _known_experiments(cls, value: str) -> str:
+        names = {n.strip() for n in value.split(",") if n.strip()}
+        removed = names & _REMOVED_RAG_EXPERIMENTS
+        if removed:
+            raise ValueError(
+                f"RAG experiments {sorted(removed)} were removed after Phase 1E "
+                "(see evaluation/phase1e_rejected.py)"
+            )
+        unknown = names - RAG_EXPERIMENT_NAMES
+        if unknown:
+            raise ValueError(f"unknown RAG experiments: {sorted(unknown)}")
+        return ",".join(sorted(names))
+
+    def rag_experiment(self, name: str) -> bool:
+        """Is the named Phase 1E experiment switched on?"""
+        return name in self.rag_experiments.split(",")
+
     # --- Retrieval-augmented generation (knowledge base) ---
     kb_docs_dir: Path = REPO_ROOT / "data" / "sample_documents"
     kb_upload_dir: Path = REPO_ROOT / "data" / "kb_uploads"  # admin uploads (git-ignored)
@@ -138,6 +166,31 @@ class Settings(BaseSettings):
     rag_chunk_max_words: int = Field(default=120, ge=30, le=180)
     # Share of an answer's content words that must appear in its cited sources.
     rag_min_grounding: float = Field(default=0.5, ge=0.0, le=1.0)
+    # Ranking mode: semantic (default, unchanged), bm25 or hybrid (RRF of both). The cosine
+    # floor and margin above stay the evidence gate in every mode. See docs/ARCHITECTURE.md.
+    rag_retrieval_mode: Literal["semantic", "bm25", "hybrid"] = "semantic"
+    # bm25/hybrid: candidates taken from each ranker before fusion and the top-k cut.
+    rag_candidate_pool: int = Field(default=10, ge=1, le=100)
+    rag_rrf_k: int = Field(default=60, ge=1, le=1000)
+    # Model-off fallback: "original" quotes the top chunk; "validated" quotes the first chunk
+    # that passes the evidence check in app/rag/answer.py, or declines. Thresholds were
+    # calibrated on the retrieval_v1 dev split only (docs/EVALUATION.md).
+    rag_fallback_mode: Literal["original", "validated"] = "original"
+    rag_fallback_min_cosine: float = Field(default=0.50, ge=0.0, le=1.0)
+    rag_fallback_min_coverage: float = Field(default=0.35, ge=0.0, le=1.0)
+    rag_fallback_min_heading_coverage: float = Field(default=0.50, ge=0.0, le=1.0)
+    # Validated fallback, Phase 1D (retrieval_v2 dev). A "Yes."/"No." passage is quoted only if
+    # the question has no number the passage lacks and the same negation/restriction words
+    # ("not", "without", "only", ...) as the passage's heading.
+    rag_fallback_verdict_checks: bool = False
+    # A verdict passage whose heading misses rag_fallback_min_heading_coverage may still pass
+    # when the heading's embedding is this similar to the question (0 = off) and the heading
+    # covers at least rag_fallback_semantic_heading_min_coverage of the question's terms.
+    rag_fallback_min_heading_similarity: float = Field(default=0.0, ge=0.0, le=1.0)
+    rag_fallback_semantic_heading_min_coverage: float = Field(default=0.25, ge=0.0, le=1.0)
+    # Optional Phase 1E answer-quality experiments, off by default: comma-separated names from
+    # RAG_EXPERIMENT_NAMES (described in app/rag/answer.py). Unknown names fail at startup.
+    rag_experiments: str = ""
     kb_max_file_bytes: int = Field(default=1_000_000, ge=1_000)
 
     # --- Remote services and offline sync (Phase 8) ---

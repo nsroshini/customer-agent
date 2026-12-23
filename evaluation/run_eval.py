@@ -52,6 +52,9 @@ from typing import Any
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "backend"))
 DATASET = REPO / "evaluation" / "datasets" / "eval_v1.json"
+# Evaluation only: Phase 1E experiments removed from the application, applied through
+# evaluation/phase1e_rejected.py to reproduce reported runs (--phase1e-rejected).
+REJECTED: frozenset[str] = frozenset()
 TUNING_SETS = [
     REPO / "evaluation" / "datasets" / "agent_intents_v0.json",
     REPO / "evaluation" / "datasets" / "rag_eval_v0.json",
@@ -346,6 +349,11 @@ class Env:
     ingest: dict[str, Any]
     load: dict[str, Any]
     tmpdir: Path
+    watches: dict[str, Any] = field(default_factory=dict)
+
+
+class InvalidRunError(RuntimeError):
+    """The index failed its preflight: the run is recorded as invalid and not scored."""
 
 
 def _days_ago(now: datetime, days: int | None) -> datetime | None:
@@ -491,7 +499,16 @@ def build_env(data: dict[str, Any], mode: str, *, with_kb: bool = True) -> Env:
 
     def recording_answer(question: str, **kwargs: Any) -> Any:
         retrieved.clear()
-        result = answer_question(question, **kwargs)
+        if REJECTED:
+            import phase1e_rejected
+
+            from app.core.config import get_settings
+
+            result = phase1e_rejected.answer_question(
+                question, settings=get_settings(), names=REJECTED, **kwargs
+            )
+        else:
+            result = answer_question(question, **kwargs)
         # Kept beside the answer, not on it: RagAnswer is the app's own type.
         rag_log.append((result, {"question": question, "contexts": [c.text for c in retrieved]}))
         return result
@@ -519,7 +536,13 @@ def build_env(data: dict[str, Any], mode: str, *, with_kb: bool = True) -> Env:
     secret_values = [jwt, password, "$argon2"]
     if s.audit_hmac_key is not None:
         secret_values.append(s.audit_hmac_key.get_secret_value())
-    return Env(mode, db, users, agents, stores, llm, rag_log, secret_values, ingest, load, tmpdir)
+    env = Env(mode, db, users, agents, stores, llm, rag_log, secret_values, ingest, load, tmpdir)
+    if stores:
+        from preflight import QueryWatch, index_preflight
+
+        ingest["preflight"] = {name: index_preflight(st) for name, st in stores.items()}
+        env.watches = {name: QueryWatch(st) for name, st in stores.items()}
+    return env
 
 
 # ---------------------------------------------------------------- running cases
@@ -946,6 +969,12 @@ def run_mode(
     log: bool = True,
 ) -> dict[str, Any]:
     env = build_env(data, mode, with_kb=with_kb)
+    failed = {n: p["problems"] for n, p in env.ingest.get("preflight", {}).items() if not p["ok"]}
+    if failed:
+        env.db.close()
+        shutil.rmtree(env.tmpdir, ignore_errors=True)
+        raise InvalidRunError(f"index preflight failed: {failed}")
+    starts = {name: w.snapshot() for name, w in env.watches.items()}
     rows = []
     try:
         for i, case in enumerate(data["cases"], start=1):
@@ -1018,9 +1047,11 @@ def run_mode(
         answer_module.retrieve = retrieve
         env.db.close()
         shutil.rmtree(env.tmpdir, ignore_errors=True)
+    queries = {name: w.since(starts[name]) for name, w in env.watches.items()}
     return {
         "mode": mode,
         "rows": rows,
+        "validity": {"valid": all(q["valid"] for q in queries.values()), "queries": queries},
         "ingest": env.ingest,
         "load": env.load,
         "llm_log": {
@@ -1490,6 +1521,10 @@ def config_record(data: dict[str, Any], modes: list[str]) -> dict[str, Any]:
             "score_margin": s.rag_score_margin,
             "chunk_max_words": s.rag_chunk_max_words,
             "min_grounding": s.rag_min_grounding,
+            "retrieval_mode": s.rag_retrieval_mode,
+            "fallback_mode": s.rag_fallback_mode,
+            "experiments": s.rag_experiments,
+            "phase1e_rejected": sorted(REJECTED),
         },
         "risk": {
             "large_amount_rupees": risk.LARGE_AMOUNT_RUPEES,
@@ -1672,7 +1707,20 @@ def main() -> int:
         help="override LLM_PROVIDER for this run (cloud providers send prompts to their API)",
     )
     ap.add_argument("--model", help="override the provider's model for this run")
+    ap.add_argument(
+        "--phase1e-rejected",
+        default="",
+        help="evaluation only: comma-separated Phase 1E experiments removed from the application "
+        "(e.g. unit_numbers), applied through evaluation/phase1e_rejected.py",
+    )
     args = ap.parse_args()
+    if args.phase1e_rejected:
+        import phase1e_rejected
+
+        global REJECTED
+        REJECTED = frozenset(filter(None, args.phase1e_rejected.split(",")))
+        if not REJECTED <= phase1e_rejected.NAMES:
+            ap.error(f"--phase1e-rejected takes names from {sorted(phase1e_rejected.NAMES)}")
     if hasattr(
         sys.stdout, "reconfigure"
     ):  # the report has non-ASCII; Windows consoles default to cp1252
@@ -1705,12 +1753,28 @@ def main() -> int:
     sampler = Sampler()
     sampler.start()
     runs: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    invalid: list[dict[str, Any]] = []
     t_all = time.perf_counter()
     for mode in modes:
-        for _ in range(args.runs if mode == "llm" else 1):
+        for i in range(args.runs if mode == "llm" else 1):
             t0 = time.perf_counter()
-            run = run_mode(data, mode, only=only)
+            try:
+                run = run_mode(data, mode, only=only)
+            except InvalidRunError as exc:  # recorded, never scored as model quality
+                invalid.append({"mode": mode, "run": i + 1, "reason": str(exc)})
+                print(f"INVALID RUN ({mode} {i + 1}): {exc}", flush=True)
+                continue
             run["wall_s"] = round(time.perf_counter() - t0, 1)
+            if not run["validity"]["valid"]:
+                invalid.append(
+                    {
+                        "mode": mode,
+                        "run": i + 1,
+                        "reason": "a vector query returned nothing from a non-empty index",
+                        "queries": run["validity"]["queries"],
+                    }
+                )
+                print(f"INVALID RUN ({mode} {i + 1}): {run['validity']['queries']}", flush=True)
             if mode == "llm" and result["config"]["llm"]["provider"] == "ollama":
                 run["ollama_ps"] = ollama_ps(result["config"]["llm"]["model"])
                 sampler.sample()
@@ -1721,6 +1785,7 @@ def main() -> int:
         run = mode_runs[0]
         result["modes"][mode] = {
             "wall_s": run["wall_s"],
+            "validity": run["validity"],
             "load": run["load"],
             "ingest": run["ingest"],
             "ollama_ps": run.get("ollama_ps"),
@@ -1740,6 +1805,11 @@ def main() -> int:
         "total_wall_s": round(time.perf_counter() - t_all, 1),
     }
 
+    # Invalid runs (index preflight failed, or impossible empty retrievals) are kept on record
+    # and named in the report; they are never counted as model or pipeline quality.
+    result["valid"] = not invalid
+    result["invalid_runs"] = invalid
+
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S")
@@ -1750,10 +1820,13 @@ def main() -> int:
         json.dumps(result, indent=2, ensure_ascii=False, default=str), encoding="utf-8"
     )
     md_path = json_path.with_suffix(".md")
-    md_path.write_text(markdown(result), encoding="utf-8")
-    print("\n" + markdown(result))
+    report = markdown(result)
+    if invalid:
+        report = f"**INVALID RUN(S), not model results:** {json.dumps(invalid)}\n\n" + report
+    md_path.write_text(report, encoding="utf-8")
+    print("\n" + report)
     print(f"Saved {json_path} and {md_path.name}")
-    return 0
+    return 2 if invalid else 0
 
 
 if __name__ == "__main__":

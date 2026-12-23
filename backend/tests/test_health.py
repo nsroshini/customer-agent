@@ -16,7 +16,7 @@ def test_liveness() -> None:
 def test_readiness_with_working_database() -> None:
     response = client.get("/api/health/ready")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "database": "ok"}
+    assert response.json() == {"status": "ok", "database": "ok", "knowledge_base": "ok"}
 
 
 def test_readiness_reports_503_when_database_fails() -> None:
@@ -28,9 +28,13 @@ def test_readiness_reports_503_when_database_fails() -> None:
     try:
         response = client.get("/api/health/ready")
     finally:
-        app.dependency_overrides.clear()
+        app.dependency_overrides.pop(get_db, None)
 
     assert response.status_code == 503
     # The internal error message must not leak to the client.
     assert "simulated" not in response.text
-    assert response.json() == {"status": "unavailable", "database": "error"}
+    assert response.json() == {
+        "status": "unavailable",
+        "database": "error",
+        "knowledge_base": "ok",
+    }

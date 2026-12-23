@@ -29,7 +29,7 @@ from app.llm import ModelProvider
 from app.models import User
 from app.models.types import utcnow
 from app.rag.answer import answer_question
-from app.rag.store import KnowledgeStore
+from app.rag.store import KnowledgeStore, VectorStoreUnavailableError
 from app.security import audit
 from app.services import order_access
 from app.services.tickets import TicketCategory
@@ -249,7 +249,11 @@ class SupportAgent:
     def policy(self, state: AgentState, runtime: Runtime_) -> dict:
         if self.store is None:
             return {"reply": replies.KB_UNAVAILABLE, "pending": _offer_human()}
-        result = answer_question(state["message"], store=self.store, llm=self.llm)
+        try:
+            result = answer_question(state["message"], store=self.store, llm=self.llm)
+        except VectorStoreUnavailableError:
+            # The vector store is down (Chroma server): say so and offer a person, never guess.
+            return {"reply": replies.KB_UNAVAILABLE, "pending": _offer_human()}
         sources = [
             {"title": s.title, "source": s.source, "section": s.section, "score": s.score}
             for s in result.sources

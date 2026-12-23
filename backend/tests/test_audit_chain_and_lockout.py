@@ -121,16 +121,22 @@ def test_tail_truncation_needs_an_external_anchor(db) -> None:  # noqa: ANN001
 
 
 def test_concurrent_writers_keep_one_unbroken_chain() -> None:
+    errors: list[BaseException] = []
+
     def worker(n: int) -> None:
-        with SessionLocal() as s:
-            for i in range(10):
-                audit.record(s, "concurrent", "success", details={"w": n, "i": i})
+        try:
+            with SessionLocal() as s:
+                for i in range(10):
+                    audit.record(s, "concurrent", "success", details={"w": n, "i": i})
+        except BaseException as exc:  # a thread's exception is otherwise lost  # noqa: BLE001
+            errors.append(exc)
 
     threads = [threading.Thread(target=worker, args=(n,)) for n in range(8)]
     for t in threads:
         t.start()
     for t in threads:
         t.join()
+    assert errors == []
     with SessionLocal() as s:
         audit_chain.seal(s)
         report = audit_chain.verify(s)

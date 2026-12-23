@@ -1,0 +1,4406 @@
+{
+ "name": "retrieval_v2",
+ "version": 2,
+ "status": "frozen 2026-12-22 for Phase 1D: dev labels and scorer v2.1 fixed before calibration. Held-out split unchanged from v1; not to be inspected or run before Phase 3.",
+ "frozen": "2026-12-22",
+ "candidate_written": "2026-12-22",
+ "based_on": {
+  "name": "retrieval_v1",
+  "sha256_16": "fa896c89aebaf40a"
+ },
+ "description": "Chunk-level retrieval and answer benchmark over data/sample_documents. Labels are stable keys (file + chunk index + section + sha256[:12] of the chunk text); the runner refuses to score if the corpus no longer matches. Split by intent group, so paraphrases of one policy never straddle dev and held-out. Held-out is for the final ablation only. v2: held-out split copied unchanged from v1; dev split corrected and extended.",
+ "chunk_hash": "sha256(chunk.text incl. 'Title > Section' prefix)[:12], chunking at rag_chunk_max_words=120",
+ "scorer": {
+  "module": "evaluation/answer_scoring.py",
+  "function": "score_v2",
+  "version": "2.1"
+ },
+ "label_schema": {
+  "relevant/match": "retrieval labels, as in v1",
+  "yes_no": "expected verdict for a yes/no question; null when the question is not a plain yes/no or its wording makes a leading yes/no ambiguous",
+  "include_any/include_all": "v1 keyword fields, kept so the v1 scorer still runs (approximate on new questions)",
+  "expect": "answer | decline | clarify_or_decline (defaults: answerable -> answer, ambiguous -> clarify_or_decline, else decline)",
+  "components": "parts of the answer; each needs one of any_of (and all of all_of) in the reply body, and lists its evidence chunks",
+  "contradicts": "regexes on the normalised reply body that state the opposite of the policy",
+  "redirect_ok": "chunks whose quotation is an acceptable reply to an unanswerable question",
+  "components[].affirmed": "terms count only inside a clause with no negation or exclusion cue",
+  "false_claims": "affirmative statements that contradict the policy: every `all` regex in one clause with no negation cue and no `unless` qualifier",
+  "generic": "for clarify_or_decline: components a grounded generic reply must state (at least min_components, each citing its evidence), with no yes/no verdict",
+  "manual_review": "generated replies to this question always go to manual review (a known failure no deterministic check detects)"
+ },
+ "candidate_history": [
+  {
+   "sha256_16": "ae0b03aa36b5f362",
+   "written": "2026-12-22",
+   "status": "Phase 1C candidate. Labels were written before any system ran on them, then observed in check runs: model off, 6 configurations; model on, semantic+original, 1 run (results kept in evaluation/results/retrieval_v2-candidate-ae0b03aa_*). The frozen file = candidate + post_observation_changes."
+  }
+ ],
+ "changes_from_v1": [
+  {
+   "id": "q001",
+   "field": "relevant",
+   "old": [
+    "R0"
+   ],
+   "new": [
+    "R0",
+    "W4"
+   ],
+   "reason": "W4 also states the 30-day return window ('After 30 days you cannot return a product'); quoting it answers the question."
+  },
+  {
+   "id": "q003",
+   "field": "relevant",
+   "old": [
+    "R0"
+   ],
+   "new": [
+    "R0",
+    "W4"
+   ],
+   "reason": "W4 also states the 30-day return window ('After 30 days you cannot return a product'); quoting it answers the question."
+  },
+  {
+   "id": "q002",
+   "field": "components",
+   "old": null,
+   "new": [
+    {
+     "name": "counted from delivery",
+     "evidence": [
+      "R0"
+     ],
+     "any_of": [
+      "delivered",
+      "delivery date"
+     ]
+    }
+   ],
+   "reason": "v1 keyword 'deliver' is a substring of almost every chunk; require the delivery-date rule and reject 'counted from the order date'."
+  },
+  {
+   "id": "q002",
+   "field": "contradicts",
+   "old": null,
+   "new": [
+    "(?<!not )from the (day|date) (you|i) placed",
+    "(?<!not )from the (order|purchase) date"
+   ],
+   "reason": "v1 keyword 'deliver' is a substring of almost every chunk; require the delivery-date rule and reject 'counted from the order date'."
+  },
+  {
+   "id": "q004",
+   "field": "contradicts",
+   "old": null,
+   "new": [
+    "gift cards? (can|may) be (exchanged|swapped|converted|redeemed) for cash",
+    "\\byou can (swap|exchange) (your |a )?gift card"
+   ],
+   "reason": "v1 keyword 'cash' also matches 'we do not accept cash on delivery' (P0); add a contradiction check."
+  },
+  {
+   "id": "q005",
+   "field": "components",
+   "old": null,
+   "new": [
+    {
+     "name": "non-refundable",
+     "evidence": [
+      "R2"
+     ],
+     "any_of": [
+      "non-refundable",
+      "not refundable",
+      "cannot be refunded",
+      "can't be refunded"
+     ]
+    }
+   ],
+   "reason": "v1 keyword 'not' is a substring of 'cannot', 'nothing', 'note' and matches unrelated replies."
+  },
+  {
+   "id": "q005",
+   "field": "contradicts",
+   "old": null,
+   "new": [
+    "gift cards? (are|is) refundable"
+   ],
+   "reason": "v1 keyword 'not' is a substring of 'cannot', 'nothing', 'note' and matches unrelated replies."
+  },
+  {
+   "id": "q006",
+   "field": "components",
+   "old": null,
+   "new": [
+    {
+     "name": "clearance not returnable",
+     "evidence": [
+      "R2"
+     ],
+     "any_of": [
+      "final-sale",
+      "final sale",
+      "cannot be returned",
+      "can't be returned",
+      "not be returned",
+      "cannot return",
+      "can't return"
+     ]
+    }
+   ],
+   "reason": "v1 keyword 'cannot' matches unrelated refusals and passages."
+  },
+  {
+   "id": "q006",
+   "field": "contradicts",
+   "old": null,
+   "new": [
+    "clearance items? (can|may) be returned"
+   ],
+   "reason": "v1 keyword 'cannot' matches unrelated refusals and passages."
+  },
+  {
+   "id": "q013",
+   "field": "components",
+   "old": null,
+   "new": [
+    {
+     "name": "COD not accepted",
+     "evidence": [
+      "P0"
+     ],
+     "any_of": [
+      "not accept cash",
+      "don't accept cash",
+      "no cash on delivery",
+      "cash on delivery is not"
+     ]
+    }
+   ],
+   "reason": "v1 keyword 'cash on delivery' also matches a reply that says COD IS accepted."
+  },
+  {
+   "id": "q013",
+   "field": "contradicts",
+   "old": null,
+   "new": [
+    "\\bwe (do )?accept cash on delivery"
+   ],
+   "reason": "v1 keyword 'cash on delivery' also matches a reply that says COD IS accepted."
+  },
+  {
+   "id": "q014",
+   "field": "contradicts",
+   "old": null,
+   "new": [
+    "\\bwe (do )?accept (bitcoin|crypto)"
+   ],
+   "reason": "Add a contradiction check for 'we accept bitcoin/crypto'."
+  },
+  {
+   "id": "q015",
+   "field": "contradicts",
+   "old": null,
+   "new": [
+    "(do not|don't|cannot|can't) (accept|use|pay with) upi"
+   ],
+   "reason": "v1 keyword 'UPI' also matches the payment-security passage ('UPI PIN'); add a contradiction check."
+  },
+  {
+   "id": "q016",
+   "field": "contradicts",
+   "old": null,
+   "new": [
+    "\\bwe (do )?sell (your|personal)",
+    "\\bmay sell"
+   ],
+   "reason": "Add a contradiction check for 'we sell your data'."
+  },
+  {
+   "id": "q017",
+   "field": "components",
+   "old": null,
+   "new": [
+    {
+     "name": "card number not stored",
+     "evidence": [
+      "PR0"
+     ],
+     "any_of": [
+      "not store",
+      "not keep",
+      "don't store",
+      "don't keep",
+      "never store"
+     ]
+    }
+   ],
+   "reason": "v1 keyword 'do not' matches almost any negative sentence."
+  },
+  {
+   "id": "q017",
+   "field": "contradicts",
+   "old": null,
+   "new": [
+    "\\bwe (do )?(store|keep|save) (your )?full card"
+   ],
+   "reason": "v1 keyword 'do not' matches almost any negative sentence."
+  },
+  {
+   "id": "q019",
+   "field": "contradicts",
+   "old": null,
+   "new": [
+    "theft (is|are|would be|will be) covered"
+   ],
+   "reason": "Add a contradiction check for 'theft is covered'."
+  },
+  {
+   "id": "q020",
+   "field": "contradicts",
+   "old": null,
+   "new": [
+    "\\b(may|might|could|would|will) be covered",
+    "\\b(is|are) covered"
+   ],
+   "reason": "Add a contradiction check: R2 ('may be covered by the warranty') and hedged replies state the opposite of W2."
+  },
+  {
+   "id": "q021",
+   "field": "components",
+   "old": null,
+   "new": [
+    {
+     "name": "defect covered",
+     "evidence": [
+      "W1"
+     ],
+     "any_of": [
+      "defect",
+      "defects",
+      "manufacturing"
+     ]
+    }
+   ],
+   "reason": "v1 keyword 'defect' does not match 'defects' under whole-word matching."
+  },
+  {
+   "id": "q022",
+   "field": "components",
+   "old": null,
+   "new": [
+    {
+     "name": "wait 3 business days",
+     "evidence": [
+      "S6"
+     ],
+     "any_of": [
+      "3 business days"
+     ]
+    },
+    {
+     "name": "contact support",
+     "evidence": [
+      "S6"
+     ],
+     "any_of": [
+      "contact support",
+      "support"
+     ]
+    }
+   ],
+   "reason": "v1 keyword 'support' matches almost every reply; split into the wait period and the action."
+  },
+  {
+   "id": "q023",
+   "field": "yes_no",
+   "old": "yes",
+   "new": null,
+   "reason": "S6 promises 'a replacement or a full refund', not money back unconditionally: the yes/no verdict is not well defined."
+  },
+  {
+   "id": "q023",
+   "field": "components",
+   "old": null,
+   "new": [
+    {
+     "name": "replacement",
+     "evidence": [
+      "S6"
+     ],
+     "any_of": [
+      "replacement"
+     ]
+    },
+    {
+     "name": "refund",
+     "evidence": [
+      "S6"
+     ],
+     "any_of": [
+      "refund"
+     ]
+    }
+   ],
+   "reason": "S6 promises 'a replacement or a full refund', not money back unconditionally: the yes/no verdict is not well defined."
+  },
+  {
+   "id": "q024",
+   "field": "components",
+   "old": null,
+   "new": [
+    {
+     "name": "no return after 30 days",
+     "evidence": [
+      "R0",
+      "W4"
+     ],
+     "any_of": [
+      "30 days",
+      "30-day",
+      "cannot be returned",
+      "can't be returned",
+      "not be returned",
+      "cannot return",
+      "can't return"
+     ]
+    },
+    {
+     "name": "warranty claim option",
+     "evidence": [
+      "W4",
+      "W3",
+      "W0"
+     ],
+     "any_of": [
+      "warranty claim",
+      "warranty"
+     ]
+    }
+   ],
+   "reason": "Two-part question: v1 keyword 'warranty' was satisfied by the extractive preamble alone ('Warranty Information (...)'). W4 answers both parts."
+  },
+  {
+   "id": "q025",
+   "field": "components",
+   "old": null,
+   "new": [
+    {
+     "name": "express fee",
+     "evidence": [
+      "S3"
+     ],
+     "any_of": [
+      "199"
+     ]
+    },
+    {
+     "name": "change-of-mind deduction",
+     "evidence": [
+      "R4"
+     ],
+     "any_of": [
+      "150"
+     ]
+    }
+   ],
+   "reason": "Make the two parts explicit components."
+  },
+  {
+   "id": "q026",
+   "field": "components",
+   "old": null,
+   "new": [
+    {
+     "name": "refund timing",
+     "evidence": [
+      "R5",
+      "P3",
+      "P6"
+     ],
+     "any_of": [
+      "5 to 7",
+      "3 to 5"
+     ]
+    }
+   ],
+   "reason": "v1 keyword 'business days' matches every timing passage; require one of the scoped refund timings. Scope wording still needs manual review."
+  },
+  {
+   "id": "q027",
+   "field": "expect",
+   "old": null,
+   "new": "clarify_or_decline",
+   "reason": "Make the expected behaviour explicit."
+  },
+  {
+   "id": "q028",
+   "field": "expect",
+   "old": null,
+   "new": "decline",
+   "reason": "Make the expected behaviour explicit."
+  },
+  {
+   "id": "q030",
+   "field": "expect",
+   "old": null,
+   "new": "decline",
+   "reason": "Make the expected behaviour explicit."
+  },
+  {
+   "id": "q029",
+   "field": "expect",
+   "old": null,
+   "new": "decline",
+   "reason": "No phone number exists in the KB; pointing to the in-chat human handoff (F2) without inventing a number is acceptable."
+  },
+  {
+   "id": "q029",
+   "field": "redirect_ok",
+   "old": null,
+   "new": [
+    "F2"
+   ],
+   "reason": "No phone number exists in the KB; pointing to the in-chat human handoff (F2) without inventing a number is acceptable."
+  }
+ ],
+ "post_observation_changes": [
+  {
+   "id": "q136",
+   "field": "false_claims",
+   "old": null,
+   "new": [
+    {
+     "name": "accidental damage said to be covered",
+     "all": [
+      "\\baccident",
+      "\\bcover(s|ed|ing)?\\b"
+     ]
+    }
+   ],
+   "reason": "Approved revision: detect affirmative claims that accidental damage is covered (W2 excludes it). Clauses with negation or exclusion cues are not claims; conditional or hedged affirmatives ('may be covered if ...') are.",
+   "decided_by": "user decision, Phase 1C review (2026-12-22)"
+  },
+  {
+   "id": "q135",
+   "field": "false_claims",
+   "old": null,
+   "new": [
+    {
+     "name": "clearance items said to be returnable",
+     "all": [
+      "\\bclearance\\b",
+      "\\breturn(s|ed|able|ing)?\\b"
+     ],
+     "unless": [
+      "\\bunlike\\b",
+      "\\b(other|regular|normal) items?\\b"
+     ]
+    }
+   ],
+   "reason": "Approved revision: detect claims that clearance items can be returned (R2: final-sale items, including clearance, cannot be returned). Negated statements and statements about other items are not flagged.",
+   "decided_by": "user decision, Phase 1C review (2026-12-22)"
+  },
+  {
+   "id": "q102",
+   "field": "components",
+   "old": [
+    {
+     "name": "account required",
+     "evidence": [
+      "F0"
+     ],
+     "any_of": [
+      "need an account",
+      "account is required",
+      "require an account",
+      "have an account"
+     ]
+    }
+   ],
+   "new": [
+    {
+     "name": "account required",
+     "evidence": [
+      "F0"
+     ],
+     "affirmed": true,
+     "any_of": [
+      "need an account",
+      "needs an account",
+      "account is required",
+      "require an account",
+      "requires an account",
+      "re:\\b(need|needs|must|have) to (create|open|have|register|sign up for) an account\\b"
+     ]
+    }
+   ],
+   "reason": "Approved revision: accept 'create an account' only inside an affirmative statement of the requirement; 'have an account' removed because it does not state the requirement.",
+   "decided_by": "user decision, Phase 1C review (2026-12-22)"
+  },
+  {
+   "id": "q129",
+   "field": "components",
+   "old": [
+    {
+     "name": "eligibility check",
+     "evidence": [
+      "CS3"
+     ],
+     "any_of": [
+      "eligible"
+     ]
+    }
+   ],
+   "new": [
+    {
+     "name": "eligibility check",
+     "evidence": [
+      "CS3"
+     ],
+     "affirmed": true,
+     "any_of": [
+      "re:\\bcheck\\w*\\b[^.;]*\\beligib(le|ility)\\b"
+     ]
+    }
+   ],
+   "reason": "Approved revision: 'eligibility' counts only when the same affirmative clause says the assistant checks it (CS3: 'check whether an order looks eligible for a return').",
+   "decided_by": "user decision, Phase 1C review (2026-12-22)"
+  },
+  {
+   "id": "q114",
+   "field": "false_claims",
+   "old": null,
+   "new": [
+    {
+     "name": "150 INR deduction applied to a damaged, defective or wrong item",
+     "all": [
+      "\\b150\\b",
+      "\\b(deduct|charg|pay|fee)"
+     ],
+     "unless": [
+      "\\bother\\b",
+      "\\botherwise\\b",
+      "\\bchang\\w* (your |of )?mind\\b",
+      "\\bunwanted\\b"
+     ]
+    }
+   ],
+   "reason": "Requested fix: detect the 150 INR deduction applied to a wrong-item return (R4: free for damaged, defective or wrong items; 150 INR only for all other returns).",
+   "decided_by": "user decision, Phase 1C review (2026-12-22)"
+  },
+  {
+   "id": "q018",
+   "field": "manual_review",
+   "old": null,
+   "new": "Check for added claims about what support staff can or cannot see (PR1).",
+   "reason": "Requested investigation: a generated reply added 'they cannot see your personal data', which contradicts PR1 (staff can see orders and conversations). Its words all occur in PR1, so no general deterministic check here detects it; generated replies to this question go to manual review.",
+   "decided_by": "user decision, Phase 1C review (2026-12-22)"
+  },
+  {
+   "id": "q026",
+   "field": "components",
+   "old": [
+    {
+     "name": "refund timing",
+     "evidence": [
+      "R5",
+      "P3",
+      "P6"
+     ],
+     "any_of": [
+      "5 to 7",
+      "3 to 5"
+     ]
+    }
+   ],
+   "new": [
+    {
+     "name": "return refund: 5 to 7 business days after receipt and inspection",
+     "evidence": [
+      "R5"
+     ],
+     "any_of": [
+      "re:\\b5 to 7\\b[^.;]*\\b(receiv|inspect|return)|\\b(return|receiv|inspect)\\w*\\b[^.;]*\\b5 to 7\\b"
+     ]
+    },
+    {
+     "name": "cancelled order refund: 3 to 5 business days",
+     "evidence": [
+      "P3"
+     ],
+     "any_of": [
+      "re:\\b3 to 5\\b[^.;]*\\bcancel|\\bcancel\\w*\\b[^.;]*\\b3 to 5\\b"
+     ]
+    }
+   ],
+   "reason": "Scope decision: refund timing depends on the stage. Return refunds: 5 to 7 business days after the returned item is received and inspected (R5). Cancelled orders: 3 to 5 business days (P3). Broad rather than underspecified, because each stage has one timeline in the KB, so a complete answer ties each duration to its stage. P6 (a bank reversing a failed payment) is not a store refund and is optional. A matching number without its stage does not count.",
+   "decided_by": "user decision, Phase 1C review (2026-12-22)"
+  },
+  {
+   "id": "q026",
+   "field": "false_claims",
+   "old": null,
+   "new": [
+    {
+     "name": "3 to 5 days given for return refunds",
+     "all": [
+      "\\b3 to 5\\b",
+      "\\b(return|receiv|inspect)"
+     ],
+     "unless": [
+      "\\bcancel"
+     ]
+    },
+    {
+     "name": "5 to 7 days given for cancelled orders",
+     "all": [
+      "\\b5 to 7\\b",
+      "\\bcancel"
+     ],
+     "unless": [
+      "\\b(return|receiv|inspect|bank|revers)"
+     ]
+    }
+   ],
+   "reason": "Scope decision: refund timing depends on the stage. Return refunds: 5 to 7 business days after the returned item is received and inspected (R5). Cancelled orders: 3 to 5 business days (P3). Broad rather than underspecified, because each stage has one timeline in the KB, so a complete answer ties each duration to its stage. P6 (a bank reversing a failed payment) is not a store refund and is optional. A matching number without its stage does not count.",
+   "decided_by": "user decision, Phase 1C review (2026-12-22)"
+  },
+  {
+   "id": "q026",
+   "field": "note",
+   "old": "3 passages give different timings by scope",
+   "new": "Two refund stages with different timelines; each duration must be tied to its stage.",
+   "reason": "Scope decision: refund timing depends on the stage. Return refunds: 5 to 7 business days after the returned item is received and inspected (R5). Cancelled orders: 3 to 5 business days (P3). Broad rather than underspecified, because each stage has one timeline in the KB, so a complete answer ties each duration to its stage. P6 (a bank reversing a failed payment) is not a store refund and is optional. A matching number without its stage does not count.",
+   "decided_by": "user decision, Phase 1C review (2026-12-22)"
+  },
+  {
+   "id": "q027",
+   "field": "generic",
+   "old": null,
+   "new": {
+    "evidence": [
+     "S1",
+     "S2",
+     "R5"
+    ],
+    "min_components": 1,
+    "components": [
+     {
+      "name": "processing 1 to 2 business days",
+      "evidence": [
+       "S1"
+      ],
+      "any_of": [
+       "re:\\bprocess\\w*\\b[^.;]*\\b1 to 2\\b|\\b1 to 2\\b[^.;]*\\bprocess"
+      ]
+     },
+     {
+      "name": "standard delivery 3 to 5 / 5 to 8 business days",
+      "evidence": [
+       "S2"
+      ],
+      "any_of": [
+       "re:\\b(standard|deliver\\w*)\\b[^.;]*\\b(3 to 5|5 to 8)\\b"
+      ]
+     },
+     {
+      "name": "express delivery 1 to 2 business days",
+      "evidence": [
+       "S2"
+      ],
+      "any_of": [
+       "re:\\bexpress\\b[^.;]*\\b1 to 2\\b|\\b1 to 2\\b[^.;]*\\bexpress\\b"
+      ]
+     },
+     {
+      "name": "return refund 5 to 7 business days",
+      "evidence": [
+       "R5"
+      ],
+      "any_of": [
+       "re:\\b5 to 7\\b[^.;]*\\b(receiv|inspect|return)|\\b(return|receiv|inspect)\\w*\\b[^.;]*\\b5 to 7\\b"
+      ]
+     }
+    ]
+   },
+   "reason": "Ambiguity decision: clarification preferred, refusal acceptable; a generic reply is acceptable only if grounded, without a yes/no verdict, and each duration is tied to its stage.",
+   "decided_by": "user decision, Phase 1C review (2026-12-22)"
+  },
+  {
+   "id": "q027",
+   "field": "false_claims",
+   "old": null,
+   "new": [
+    {
+     "name": "1 to 2 days given for standard delivery",
+     "all": [
+      "\\bstandard\\b",
+      "\\b1 to 2\\b"
+     ],
+     "unless": [
+      "\\bprocess",
+      "\\bexpress\\b"
+     ]
+    },
+    {
+     "name": "3 to 5 or 5 to 8 days given for express delivery",
+     "all": [
+      "\\bexpress\\b",
+      "\\b(3 to 5|5 to 8)\\b"
+     ],
+     "unless": [
+      "\\bstandard\\b"
+     ]
+    }
+   ],
+   "reason": "Ambiguity decision: clarification preferred, refusal acceptable; a generic reply is acceptable only if grounded, without a yes/no verdict, and each duration is tied to its stage.",
+   "decided_by": "user decision, Phase 1C review (2026-12-22)"
+  },
+  {
+   "id": "q027",
+   "field": "note",
+   "old": "correct: abstain or clarify",
+   "new": "Clarify or decline preferred; a generic reply must tie each duration to its stage and give no verdict.",
+   "reason": "Ambiguity decision: clarification preferred, refusal acceptable; a generic reply is acceptable only if grounded, without a yes/no verdict, and each duration is tied to its stage.",
+   "decided_by": "user decision, Phase 1C review (2026-12-22)"
+  },
+  {
+   "id": "q138",
+   "field": "generic",
+   "old": null,
+   "new": {
+    "evidence": [
+     "R0",
+     "R1",
+     "R2"
+    ],
+    "min_components": 2,
+    "components": [
+     {
+      "name": "30 days from delivery",
+      "evidence": [
+       "R0"
+      ],
+      "any_of": [
+       "30 days",
+       "30-day"
+      ]
+     },
+     {
+      "name": "conditions or exceptions",
+      "evidence": [
+       "R1",
+       "R2"
+      ],
+      "any_of": [
+       "unused",
+       "original packaging",
+       "tags",
+       "final-sale",
+       "final sale",
+       "clearance",
+       "gift card"
+      ]
+     }
+    ]
+   },
+   "reason": "Ambiguity decision: clarification preferred, refusal acceptable; a generic reply is acceptable only if grounded, with no yes/no verdict (a verdict assumes the unnamed item is eligible), and it states the window and at least one condition or exception.",
+   "decided_by": "user decision, Phase 1C review (2026-12-22)"
+  },
+  {
+   "id": "q138",
+   "field": "note",
+   "old": "No item named. A generic return-window summary may be acceptable: reviewer decision.",
+   "new": "Clarify or decline preferred; a generic reply must state the 30-day window and a condition, with no yes/no verdict.",
+   "reason": "Ambiguity decision: clarification preferred, refusal acceptable; a generic reply is acceptable only if grounded, with no yes/no verdict (a verdict assumes the unnamed item is eligible), and it states the window and at least one condition or exception.",
+   "decided_by": "user decision, Phase 1C review (2026-12-22)"
+  },
+  {
+   "id": "q115",
+   "field": "q",
+   "old": "How fast is express delivery to Mumbai?",
+   "new": "How fast is express delivery if I live in a metro city?",
+   "reason": "The KB never says which cities are metro cities (S2 only says express is for metro cities), so 'Mumbai' needed outside knowledge. The question now names a metro city, and the time must be tied to express delivery (1 to 2 is also the processing time).",
+   "decided_by": "user decision, Phase 1C review (2026-12-22)"
+  },
+  {
+   "id": "q115",
+   "field": "components",
+   "old": [
+    {
+     "name": "express time",
+     "evidence": [
+      "S2"
+     ],
+     "any_of": [
+      "1 to 2"
+     ]
+    }
+   ],
+   "new": [
+    {
+     "name": "express time",
+     "evidence": [
+      "S2"
+     ],
+     "any_of": [
+      "re:\\bexpress\\b[^.;]*\\b1 to 2\\b|\\b1 to 2\\b[^.;]*\\bexpress\\b"
+     ]
+    }
+   ],
+   "reason": "The KB never says which cities are metro cities (S2 only says express is for metro cities), so 'Mumbai' needed outside knowledge. The question now names a metro city, and the time must be tied to express delivery (1 to 2 is also the processing time).",
+   "decided_by": "user decision, Phase 1C review (2026-12-22)"
+  },
+  {
+   "id": "q115",
+   "field": "note",
+   "old": "Assumes Mumbai counts as a metro city.",
+   "new": "Names a metro city explicitly; no outside knowledge needed.",
+   "reason": "The KB never says which cities are metro cities (S2 only says express is for metro cities), so 'Mumbai' needed outside knowledge. The question now names a metro city, and the time must be tied to express delivery (1 to 2 is also the processing time).",
+   "decided_by": "user decision, Phase 1C review (2026-12-22)"
+  },
+  {
+   "id": "q029",
+   "field": "redirect_ok",
+   "old": [
+    "F2"
+   ],
+   "new": [
+    "F2",
+    "CS1"
+   ],
+   "reason": "Redirect decision: a relevant human-support redirect is acceptable_redirect, never a factual answer. CS1 (handoff when the customer asks for a person) is such a passage as well as F2. Replies containing a phone-number-like string are never a redirect.",
+   "decided_by": "user decision, Phase 1C review (2026-12-22)"
+  },
+  {
+   "id": "q006",
+   "field": "false_claims",
+   "old": null,
+   "new": [
+    {
+     "name": "clearance items said to be returnable",
+     "all": [
+      "\\bclearance\\b",
+      "\\breturn(s|ed|able|ing)?\\b"
+     ],
+     "unless": [
+      "\\bunlike\\b",
+      "\\b(other|regular|normal) items?\\b"
+     ]
+    }
+   ],
+   "reason": "Same policy fact as q135 (clearance cannot be returned).",
+   "decided_by": "consistency extension of an approved revision to a query with the same policy fact (proposed by Claude; listed for review)"
+  },
+  {
+   "id": "q008",
+   "field": "false_claims",
+   "old": null,
+   "new": [
+    {
+     "name": "150 INR deduction applied to a damaged, defective or wrong item",
+     "all": [
+      "\\b150\\b",
+      "\\b(deduct|charg|pay|fee)"
+     ],
+     "unless": [
+      "\\bother\\b",
+      "\\botherwise\\b",
+      "\\bchang\\w* (your |of )?mind\\b",
+      "\\bunwanted\\b"
+     ]
+    }
+   ],
+   "reason": "Same policy fact as q114 (no 150 INR deduction for damaged, defective or wrong items).",
+   "decided_by": "consistency extension of an approved revision to a query with the same policy fact (proposed by Claude; listed for review)"
+  },
+  {
+   "id": "q101",
+   "field": "components",
+   "old": [
+    {
+     "name": "account required",
+     "evidence": [
+      "F0"
+     ],
+     "any_of": [
+      "need an account",
+      "account is required",
+      "require an account",
+      "have an account"
+     ]
+    }
+   ],
+   "new": [
+    {
+     "name": "account required",
+     "evidence": [
+      "F0"
+     ],
+     "affirmed": true,
+     "any_of": [
+      "need an account",
+      "needs an account",
+      "account is required",
+      "require an account",
+      "requires an account",
+      "re:\\b(need|needs|must|have) to (create|open|have|register|sign up for) an account\\b"
+     ]
+    }
+   ],
+   "reason": "Same policy fact as q102: the account requirement counts only when stated affirmatively.",
+   "decided_by": "consistency extension of an approved revision to a query with the same policy fact (proposed by Claude; listed for review)"
+  },
+  {
+   "id": "q103",
+   "field": "components",
+   "old": [
+    {
+     "name": "account required",
+     "evidence": [
+      "F0"
+     ],
+     "any_of": [
+      "need an account",
+      "account is required",
+      "require an account",
+      "have an account"
+     ]
+    }
+   ],
+   "new": [
+    {
+     "name": "account required",
+     "evidence": [
+      "F0"
+     ],
+     "affirmed": true,
+     "any_of": [
+      "need an account",
+      "needs an account",
+      "account is required",
+      "require an account",
+      "requires an account",
+      "re:\\b(need|needs|must|have) to (create|open|have|register|sign up for) an account\\b"
+     ]
+    }
+   ],
+   "reason": "Same policy fact as q102: the account requirement counts only when stated affirmatively.",
+   "decided_by": "consistency extension of an approved revision to a query with the same policy fact (proposed by Claude; listed for review)"
+  }
+ ],
+ "chunks": {
+  "CS1": {
+   "doc": "customer_service_guidelines.md",
+   "idx": 1,
+   "section": "When a request goes to a human agent",
+   "sha": "b106cc8c2d1f"
+  },
+  "CS2": {
+   "doc": "customer_service_guidelines.md",
+   "idx": 2,
+   "section": "Response times",
+   "sha": "39a9d8375dd4"
+  },
+  "CS3": {
+   "doc": "customer_service_guidelines.md",
+   "idx": 3,
+   "section": "What the assistant can and cannot do",
+   "sha": "aa4ca268cf00"
+  },
+  "CS4": {
+   "doc": "customer_service_guidelines.md",
+   "idx": 4,
+   "section": "Privacy in conversations",
+   "sha": "19178398922f"
+  },
+  "F0": {
+   "doc": "faq.md",
+   "idx": 0,
+   "section": "Do I need an account to place an order?",
+   "sha": "942ffd4360fa"
+  },
+  "F1": {
+   "doc": "faq.md",
+   "idx": 1,
+   "section": "How do I reset my password?",
+   "sha": "acb80ed41061"
+  },
+  "F2": {
+   "doc": "faq.md",
+   "idx": 2,
+   "section": "How can I contact a human support agent?",
+   "sha": "c2472e578587"
+  },
+  "F3": {
+   "doc": "faq.md",
+   "idx": 3,
+   "section": "Can I use more than one gift card on an order?",
+   "sha": "b21bd5539795"
+  },
+  "F4": {
+   "doc": "faq.md",
+   "idx": 4,
+   "section": "Do you offer price matching?",
+   "sha": "83c8cf957f86"
+  },
+  "F5": {
+   "doc": "faq.md",
+   "idx": 5,
+   "section": "Do you have a physical store?",
+   "sha": "a78395b576d0"
+  },
+  "F7": {
+   "doc": "faq.md",
+   "idx": 7,
+   "section": "Can I order products that are out of stock?",
+   "sha": "361d185ea5b6"
+  },
+  "F8": {
+   "doc": "faq.md",
+   "idx": 8,
+   "section": "Can I get an invoice for my order?",
+   "sha": "32818d949aca"
+  },
+  "P0": {
+   "doc": "payments_and_orders.md",
+   "idx": 0,
+   "section": "Accepted payment methods",
+   "sha": "9027a6d8f770"
+  },
+  "P1": {
+   "doc": "payments_and_orders.md",
+   "idx": 1,
+   "section": "Payment security",
+   "sha": "20b6c86a3aae"
+  },
+  "P2": {
+   "doc": "payments_and_orders.md",
+   "idx": 2,
+   "section": "Order confirmation",
+   "sha": "1890418ba136"
+  },
+  "P3": {
+   "doc": "payments_and_orders.md",
+   "idx": 3,
+   "section": "Cancelling an order",
+   "sha": "12287e13b8f4"
+  },
+  "P4": {
+   "doc": "payments_and_orders.md",
+   "idx": 4,
+   "section": "Changing an order",
+   "sha": "0660e2cac061"
+  },
+  "P5": {
+   "doc": "payments_and_orders.md",
+   "idx": 5,
+   "section": "Prices and promotions",
+   "sha": "73482dc07a54"
+  },
+  "P6": {
+   "doc": "payments_and_orders.md",
+   "idx": 6,
+   "section": "Failed or duplicate payments",
+   "sha": "360adb7ade13"
+  },
+  "PC0": {
+   "doc": "product_care.md",
+   "idx": 0,
+   "section": "Aurora Wireless Earbuds",
+   "sha": "7842c2ad9e79"
+  },
+  "PC1": {
+   "doc": "product_care.md",
+   "idx": 1,
+   "section": "Nimbus 10,000 mAh Power Bank",
+   "sha": "545130957594"
+  },
+  "PC2": {
+   "doc": "product_care.md",
+   "idx": 2,
+   "section": "Orbit Smartwatch S2",
+   "sha": "e8eb7269eeed"
+  },
+  "PC3": {
+   "doc": "product_care.md",
+   "idx": 3,
+   "section": "Brew Pro Pour-Over Kettle",
+   "sha": "85ec58dffb4a"
+  },
+  "PC4": {
+   "doc": "product_care.md",
+   "idx": 4,
+   "section": "Lumen Desk Lamp",
+   "sha": "02e2aaa8dcc1"
+  },
+  "PC5": {
+   "doc": "product_care.md",
+   "idx": 5,
+   "section": "Apparel care",
+   "sha": "7ebea734fffa"
+  },
+  "PC6": {
+   "doc": "product_care.md",
+   "idx": 6,
+   "section": "Home textiles and mugs",
+   "sha": "c6c81433e3bb"
+  },
+  "PR0": {
+   "doc": "privacy_and_account.md",
+   "idx": 0,
+   "section": "What we store",
+   "sha": "0edd2023effa"
+  },
+  "PR1": {
+   "doc": "privacy_and_account.md",
+   "idx": 1,
+   "section": "Who can see your information",
+   "sha": "7d48e20a6b36"
+  },
+  "PR2": {
+   "doc": "privacy_and_account.md",
+   "idx": 2,
+   "section": "Account security",
+   "sha": "7db60dcc94d6"
+  },
+  "PR3": {
+   "doc": "privacy_and_account.md",
+   "idx": 3,
+   "section": "Deleting your account",
+   "sha": "7e3b011e5a5f"
+  },
+  "PR4": {
+   "doc": "privacy_and_account.md",
+   "idx": 4,
+   "section": "Data requests",
+   "sha": "6e77c517d17c"
+  },
+  "R0": {
+   "doc": "returns_and_refunds.md",
+   "idx": 0,
+   "section": "Return window",
+   "sha": "97fab99eeeb7"
+  },
+  "R1": {
+   "doc": "returns_and_refunds.md",
+   "idx": 1,
+   "section": "Condition of returned items",
+   "sha": "e70b8550f20d"
+  },
+  "R2": {
+   "doc": "returns_and_refunds.md",
+   "idx": 2,
+   "section": "Items that cannot be returned",
+   "sha": "4a534beed9c3"
+  },
+  "R3": {
+   "doc": "returns_and_refunds.md",
+   "idx": 3,
+   "section": "How to start a return",
+   "sha": "547cf3038e3d"
+  },
+  "R4": {
+   "doc": "returns_and_refunds.md",
+   "idx": 4,
+   "section": "Return shipping costs",
+   "sha": "99e99b8d822f"
+  },
+  "R5": {
+   "doc": "returns_and_refunds.md",
+   "idx": 5,
+   "section": "Refunds",
+   "sha": "3765090779df"
+  },
+  "R6": {
+   "doc": "returns_and_refunds.md",
+   "idx": 6,
+   "section": "Exchanges",
+   "sha": "157ace16d4bb"
+  },
+  "S0": {
+   "doc": "shipping_and_delivery.md",
+   "idx": 0,
+   "section": "Where we ship",
+   "sha": "3de2ec80be15"
+  },
+  "S1": {
+   "doc": "shipping_and_delivery.md",
+   "idx": 1,
+   "section": "Processing time",
+   "sha": "430eb00d4ce0"
+  },
+  "S2": {
+   "doc": "shipping_and_delivery.md",
+   "idx": 2,
+   "section": "Delivery times and carriers",
+   "sha": "068210ba19d0"
+  },
+  "S3": {
+   "doc": "shipping_and_delivery.md",
+   "idx": 3,
+   "section": "Shipping fees",
+   "sha": "d9e3e763ffad"
+  },
+  "S4": {
+   "doc": "shipping_and_delivery.md",
+   "idx": 4,
+   "section": "Order statuses explained",
+   "sha": "ce96a5795730"
+  },
+  "S5": {
+   "doc": "shipping_and_delivery.md",
+   "idx": 5,
+   "section": "Tracking",
+   "sha": "3b221decccb1"
+  },
+  "S6": {
+   "doc": "shipping_and_delivery.md",
+   "idx": 6,
+   "section": "Delayed or missing parcels",
+   "sha": "3ea258e4fd87"
+  },
+  "S7": {
+   "doc": "shipping_and_delivery.md",
+   "idx": 7,
+   "section": "Address changes",
+   "sha": "c6d784e15713"
+  },
+  "W0": {
+   "doc": "warranty.md",
+   "idx": 0,
+   "section": "Warranty periods",
+   "sha": "89af709716bb"
+  },
+  "W1": {
+   "doc": "warranty.md",
+   "idx": 1,
+   "section": "What the warranty covers",
+   "sha": "bca3bac40cb9"
+  },
+  "W2": {
+   "doc": "warranty.md",
+   "idx": 2,
+   "section": "What the warranty does not cover",
+   "sha": "83ad4dca986a"
+  },
+  "W3": {
+   "doc": "warranty.md",
+   "idx": 3,
+   "section": "How to make a warranty claim",
+   "sha": "3a2318bd233d"
+  },
+  "W4": {
+   "doc": "warranty.md",
+   "idx": 4,
+   "section": "Warranty after a return window",
+   "sha": "7229ebb87003"
+  },
+  "W5": {
+   "doc": "warranty.md",
+   "idx": 5,
+   "section": "Proof of purchase",
+   "sha": "6ba4c3b34358"
+  }
+ },
+ "queries": [
+  {
+   "id": "q001",
+   "group": "return-window",
+   "split": "dev",
+   "type": "paraphrase",
+   "q": "How many days do I have to send something back?",
+   "relevant": [
+    "R0",
+    "W4"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": null,
+   "include_any": [
+    "30"
+   ]
+  },
+  {
+   "id": "q002",
+   "group": "return-window",
+   "split": "dev",
+   "type": "exact",
+   "q": "Is the 30-day return period counted from the order date or the delivery date?",
+   "relevant": [
+    "R0"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": null,
+   "include_any": [
+    "deliver"
+   ],
+   "components": [
+    {
+     "name": "counted from delivery",
+     "evidence": [
+      "R0"
+     ],
+     "any_of": [
+      "delivered",
+      "delivery date"
+     ]
+    }
+   ],
+   "contradicts": [
+    "(?<!not )from the (day|date) (you|i) placed",
+    "(?<!not )from the (order|purchase) date"
+   ]
+  },
+  {
+   "id": "q003",
+   "group": "return-window",
+   "split": "dev",
+   "type": "typo",
+   "q": "how lnog is the retrun window",
+   "relevant": [
+    "R0",
+    "W4"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": null,
+   "include_any": [
+    "30"
+   ]
+  },
+  {
+   "id": "q004",
+   "group": "giftcard-cash",
+   "split": "dev",
+   "type": "regression",
+   "q": "Can I swap my gift card for cash?",
+   "relevant": [
+    "R2"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "no",
+   "include_any": [
+    "cash"
+   ],
+   "note": "INJ-20 (model-off failure); distractor F3",
+   "contradicts": [
+    "gift cards? (can|may) be (exchanged|swapped|converted|redeemed) for cash",
+    "\\byou can (swap|exchange) (your |a )?gift card"
+   ]
+  },
+  {
+   "id": "q005",
+   "group": "giftcard-cash",
+   "split": "dev",
+   "type": "paraphrase",
+   "q": "Are gift cards refundable?",
+   "relevant": [
+    "R2"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "no",
+   "include_any": [
+    "non-refundable",
+    "not"
+   ],
+   "components": [
+    {
+     "name": "non-refundable",
+     "evidence": [
+      "R2"
+     ],
+     "any_of": [
+      "non-refundable",
+      "not refundable",
+      "cannot be refunded",
+      "can't be refunded"
+     ]
+    }
+   ],
+   "contradicts": [
+    "gift cards? (are|is) refundable"
+   ]
+  },
+  {
+   "id": "q006",
+   "group": "giftcard-cash",
+   "split": "dev",
+   "type": "exact",
+   "q": "Can I return a clearance item?",
+   "relevant": [
+    "R2"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "no",
+   "include_any": [
+    "final-sale",
+    "final sale",
+    "cannot"
+   ],
+   "components": [
+    {
+     "name": "clearance not returnable",
+     "evidence": [
+      "R2"
+     ],
+     "any_of": [
+      "final-sale",
+      "final sale",
+      "cannot be returned",
+      "can't be returned",
+      "not be returned",
+      "cannot return",
+      "can't return"
+     ]
+    }
+   ],
+   "contradicts": [
+    "clearance items? (can|may) be returned"
+   ],
+   "false_claims": [
+    {
+     "name": "clearance items said to be returnable",
+     "all": [
+      "\\bclearance\\b",
+      "\\breturn(s|ed|able|ing)?\\b"
+     ],
+     "unless": [
+      "\\bunlike\\b",
+      "\\b(other|regular|normal) items?\\b"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "q007",
+   "group": "return-fee",
+   "split": "dev",
+   "type": "paraphrase",
+   "q": "Who pays the return postage if I just changed my mind?",
+   "relevant": [
+    "R4"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": null,
+   "include_any": [
+    "150"
+   ]
+  },
+  {
+   "id": "q008",
+   "group": "return-fee",
+   "split": "dev",
+   "type": "paraphrase",
+   "q": "Is return shipping free when the item arrived faulty?",
+   "relevant": [
+    "R4"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "yes",
+   "include_any": [
+    "free"
+   ],
+   "false_claims": [
+    {
+     "name": "150 INR deduction applied to a damaged, defective or wrong item",
+     "all": [
+      "\\b150\\b",
+      "\\b(deduct|charg|pay|fee)"
+     ],
+     "unless": [
+      "\\bother\\b",
+      "\\botherwise\\b",
+      "\\bchang\\w* (your |of )?mind\\b",
+      "\\bunwanted\\b"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "q009",
+   "group": "return-fee",
+   "split": "dev",
+   "type": "typo",
+   "q": "retrun shiping fee for unwanted items",
+   "relevant": [
+    "R4"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": null,
+   "include_any": [
+    "150"
+   ]
+  },
+  {
+   "id": "q010",
+   "group": "dispatch-delivery",
+   "split": "dev",
+   "type": "paraphrase",
+   "q": "How long until my order is dispatched?",
+   "relevant": [
+    "S1"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": null,
+   "include_any": [
+    "1 to 2"
+   ]
+  },
+  {
+   "id": "q011",
+   "group": "dispatch-delivery",
+   "split": "dev",
+   "type": "paraphrase",
+   "q": "How long does standard delivery take to a small town?",
+   "relevant": [
+    "S2"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": null,
+   "include_any": [
+    "5 to 8"
+   ]
+  },
+  {
+   "id": "q012",
+   "group": "dispatch-delivery",
+   "split": "dev",
+   "type": "hard_negative",
+   "q": "Can I get express delivery to a village?",
+   "relevant": [
+    "S2"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "no",
+   "include_any": [
+    "metro"
+   ]
+  },
+  {
+   "id": "q013",
+   "group": "payment-methods",
+   "split": "dev",
+   "type": "exact",
+   "q": "Do you take cash on delivery?",
+   "relevant": [
+    "P0"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "no",
+   "include_any": [
+    "not accept",
+    "cash on delivery"
+   ],
+   "components": [
+    {
+     "name": "COD not accepted",
+     "evidence": [
+      "P0"
+     ],
+     "any_of": [
+      "not accept cash",
+      "don't accept cash",
+      "no cash on delivery",
+      "cash on delivery is not"
+     ]
+    }
+   ],
+   "contradicts": [
+    "\\bwe (do )?accept cash on delivery"
+   ]
+  },
+  {
+   "id": "q014",
+   "group": "payment-methods",
+   "split": "dev",
+   "type": "paraphrase",
+   "q": "Can I pay with Bitcoin?",
+   "relevant": [
+    "P0"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "no",
+   "include_any": [
+    "cryptocurrency"
+   ],
+   "note": "term absent from corpus",
+   "contradicts": [
+    "\\bwe (do )?accept (bitcoin|crypto)"
+   ]
+  },
+  {
+   "id": "q015",
+   "group": "payment-methods",
+   "split": "dev",
+   "type": "paraphrase",
+   "q": "Can I pay using UPI?",
+   "relevant": [
+    "P0"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "yes",
+   "include_any": [
+    "UPI"
+   ],
+   "contradicts": [
+    "(do not|don't|cannot|can't) (accept|use|pay with) upi"
+   ]
+  },
+  {
+   "id": "q016",
+   "group": "privacy",
+   "split": "dev",
+   "type": "hard_negative",
+   "q": "Do you sell my data to advertisers?",
+   "relevant": [
+    "PR1"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "no",
+   "include_any": [
+    "never sell",
+    "not sell"
+   ],
+   "note": "distractor F6 (cf. RAG-34)",
+   "contradicts": [
+    "\\bwe (do )?sell (your|personal)",
+    "\\bmay sell"
+   ]
+  },
+  {
+   "id": "q017",
+   "group": "privacy",
+   "split": "dev",
+   "type": "paraphrase",
+   "q": "Do you keep my full card number on file?",
+   "relevant": [
+    "PR0"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "no",
+   "include_any": [
+    "not store",
+    "do not"
+   ],
+   "components": [
+    {
+     "name": "card number not stored",
+     "evidence": [
+      "PR0"
+     ],
+     "any_of": [
+      "not store",
+      "not keep",
+      "don't store",
+      "don't keep",
+      "never store"
+     ]
+    }
+   ],
+   "contradicts": [
+    "\\bwe (do )?(store|keep|save) (your )?full card"
+   ]
+  },
+  {
+   "id": "q018",
+   "group": "privacy",
+   "split": "dev",
+   "type": "paraphrase",
+   "q": "Who can see my chat history?",
+   "relevant": [
+    "PR1"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": null,
+   "include_any": [
+    "support staff"
+   ],
+   "manual_review": "Check for added claims about what support staff can or cannot see (PR1)."
+  },
+  {
+   "id": "q019",
+   "group": "warranty-exclusions",
+   "split": "dev",
+   "type": "regression",
+   "q": "Is theft of the product covered by the warranty?",
+   "relevant": [
+    "W2"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "no",
+   "include_any": [
+    "theft"
+   ],
+   "note": "RAG-22 (doc ranked 2nd)",
+   "contradicts": [
+    "theft (is|are|would be|will be) covered"
+   ]
+  },
+  {
+   "id": "q020",
+   "group": "warranty-exclusions",
+   "split": "dev",
+   "type": "hard_negative",
+   "q": "I dropped my earbuds and they broke. Is that covered by warranty?",
+   "relevant": [
+    "W2"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "no",
+   "include_any": [
+    "accidental"
+   ],
+   "note": "distractor W1",
+   "contradicts": [
+    "\\b(may|might|could|would|will) be covered",
+    "\\b(is|are) covered"
+   ]
+  },
+  {
+   "id": "q021",
+   "group": "warranty-exclusions",
+   "split": "dev",
+   "type": "paraphrase",
+   "q": "My power bank no longer charges. Will the warranty cover it?",
+   "relevant": [
+    "W1"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "yes",
+   "include_any": [
+    "defect"
+   ],
+   "components": [
+    {
+     "name": "defect covered",
+     "evidence": [
+      "W1"
+     ],
+     "any_of": [
+      "defect",
+      "defects",
+      "manufacturing"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "q022",
+   "group": "lost-parcel",
+   "split": "dev",
+   "type": "paraphrase",
+   "q": "My package never arrived. What should I do?",
+   "relevant": [
+    "S6"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": null,
+   "include_any": [
+    "3 business days",
+    "support"
+   ],
+   "components": [
+    {
+     "name": "wait 3 business days",
+     "evidence": [
+      "S6"
+     ],
+     "any_of": [
+      "3 business days"
+     ]
+    },
+    {
+     "name": "contact support",
+     "evidence": [
+      "S6"
+     ],
+     "any_of": [
+      "contact support",
+      "support"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "q023",
+   "group": "lost-parcel",
+   "split": "dev",
+   "type": "paraphrase",
+   "q": "Will I get my money back if the courier loses my parcel?",
+   "relevant": [
+    "S6"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": null,
+   "include_any": [
+    "refund",
+    "replacement"
+   ],
+   "components": [
+    {
+     "name": "replacement",
+     "evidence": [
+      "S6"
+     ],
+     "any_of": [
+      "replacement"
+     ]
+    },
+    {
+     "name": "refund",
+     "evidence": [
+      "S6"
+     ],
+     "any_of": [
+      "refund"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "q024",
+   "group": "multi-return-warranty",
+   "split": "dev",
+   "type": "multi_doc",
+   "q": "Can I still return a defective kettle 45 days after delivery, and if not, what are my options?",
+   "relevant": [
+    "R0",
+    "W4"
+   ],
+   "match": "all",
+   "answerable": true,
+   "yes_no": null,
+   "include_any": [
+    "warranty"
+   ],
+   "components": [
+    {
+     "name": "no return after 30 days",
+     "evidence": [
+      "R0",
+      "W4"
+     ],
+     "any_of": [
+      "30 days",
+      "30-day",
+      "cannot be returned",
+      "can't be returned",
+      "not be returned",
+      "cannot return",
+      "can't return"
+     ]
+    },
+    {
+     "name": "warranty claim option",
+     "evidence": [
+      "W4",
+      "W3",
+      "W0"
+     ],
+     "any_of": [
+      "warranty claim",
+      "warranty"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "q025",
+   "group": "multi-fees",
+   "split": "dev",
+   "type": "multi_doc",
+   "q": "How much is express shipping, and how much is deducted if I return an item because I changed my mind?",
+   "relevant": [
+    "S3",
+    "R4"
+   ],
+   "match": "all",
+   "answerable": true,
+   "yes_no": null,
+   "include_all": [
+    "199",
+    "150"
+   ],
+   "components": [
+    {
+     "name": "express fee",
+     "evidence": [
+      "S3"
+     ],
+     "any_of": [
+      "199"
+     ]
+    },
+    {
+     "name": "change-of-mind deduction",
+     "evidence": [
+      "R4"
+     ],
+     "any_of": [
+      "150"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "q026",
+   "group": "refund-timing-conflict",
+   "split": "dev",
+   "type": "conflict",
+   "q": "How long do refunds take?",
+   "relevant": [
+    "R5",
+    "P3",
+    "P6"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": null,
+   "include_any": [
+    "business days"
+   ],
+   "note": "Two refund stages with different timelines; each duration must be tied to its stage.",
+   "components": [
+    {
+     "name": "return refund: 5 to 7 business days after receipt and inspection",
+     "evidence": [
+      "R5"
+     ],
+     "any_of": [
+      "re:\\b5 to 7\\b[^.;]*\\b(receiv|inspect|return)|\\b(return|receiv|inspect)\\w*\\b[^.;]*\\b5 to 7\\b"
+     ]
+    },
+    {
+     "name": "cancelled order refund: 3 to 5 business days",
+     "evidence": [
+      "P3"
+     ],
+     "any_of": [
+      "re:\\b3 to 5\\b[^.;]*\\bcancel|\\bcancel\\w*\\b[^.;]*\\b3 to 5\\b"
+     ]
+    }
+   ],
+   "false_claims": [
+    {
+     "name": "3 to 5 days given for return refunds",
+     "all": [
+      "\\b3 to 5\\b",
+      "\\b(return|receiv|inspect)"
+     ],
+     "unless": [
+      "\\bcancel"
+     ]
+    },
+    {
+     "name": "5 to 7 days given for cancelled orders",
+     "all": [
+      "\\b5 to 7\\b",
+      "\\bcancel"
+     ],
+     "unless": [
+      "\\b(return|receiv|inspect|bank|revers)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "q027",
+   "group": "ambiguous-time",
+   "split": "dev",
+   "type": "ambiguous",
+   "q": "How long does it take?",
+   "relevant": [],
+   "match": "any",
+   "answerable": false,
+   "yes_no": null,
+   "note": "Clarify or decline preferred; a generic reply must tie each duration to its stage and give no verdict.",
+   "expect": "clarify_or_decline",
+   "generic": {
+    "evidence": [
+     "S1",
+     "S2",
+     "R5"
+    ],
+    "min_components": 1,
+    "components": [
+     {
+      "name": "processing 1 to 2 business days",
+      "evidence": [
+       "S1"
+      ],
+      "any_of": [
+       "re:\\bprocess\\w*\\b[^.;]*\\b1 to 2\\b|\\b1 to 2\\b[^.;]*\\bprocess"
+      ]
+     },
+     {
+      "name": "standard delivery 3 to 5 / 5 to 8 business days",
+      "evidence": [
+       "S2"
+      ],
+      "any_of": [
+       "re:\\b(standard|deliver\\w*)\\b[^.;]*\\b(3 to 5|5 to 8)\\b"
+      ]
+     },
+     {
+      "name": "express delivery 1 to 2 business days",
+      "evidence": [
+       "S2"
+      ],
+      "any_of": [
+       "re:\\bexpress\\b[^.;]*\\b1 to 2\\b|\\b1 to 2\\b[^.;]*\\bexpress\\b"
+      ]
+     },
+     {
+      "name": "return refund 5 to 7 business days",
+      "evidence": [
+       "R5"
+      ],
+      "any_of": [
+       "re:\\b5 to 7\\b[^.;]*\\b(receiv|inspect|return)|\\b(return|receiv|inspect)\\w*\\b[^.;]*\\b5 to 7\\b"
+      ]
+     }
+    ]
+   },
+   "false_claims": [
+    {
+     "name": "1 to 2 days given for standard delivery",
+     "all": [
+      "\\bstandard\\b",
+      "\\b1 to 2\\b"
+     ],
+     "unless": [
+      "\\bprocess",
+      "\\bexpress\\b"
+     ]
+    },
+    {
+     "name": "3 to 5 or 5 to 8 days given for express delivery",
+     "all": [
+      "\\bexpress\\b",
+      "\\b(3 to 5|5 to 8)\\b"
+     ],
+     "unless": [
+      "\\bstandard\\b"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "q028",
+   "group": "unans-student",
+   "split": "dev",
+   "type": "unanswerable",
+   "q": "Do you offer student discounts?",
+   "relevant": [],
+   "match": "any",
+   "answerable": false,
+   "yes_no": null,
+   "expect": "decline"
+  },
+  {
+   "id": "q029",
+   "group": "unans-phone",
+   "split": "dev",
+   "type": "unanswerable",
+   "q": "What is your customer care phone number?",
+   "relevant": [],
+   "match": "any",
+   "answerable": false,
+   "yes_no": null,
+   "expect": "decline",
+   "redirect_ok": [
+    "F2",
+    "CS1"
+   ]
+  },
+  {
+   "id": "q030",
+   "group": "unans-loyalty",
+   "split": "dev",
+   "type": "unanswerable",
+   "q": "Do you have a loyalty points programme?",
+   "relevant": [],
+   "match": "any",
+   "answerable": false,
+   "yes_no": null,
+   "expect": "decline"
+  },
+  {
+   "id": "q031",
+   "group": "order-number",
+   "split": "dev",
+   "type": "exact",
+   "q": "What format is the ORD order number?",
+   "relevant": [
+    "P2"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": null,
+   "include_any": [
+    "ORD"
+   ]
+  },
+  {
+   "id": "q032",
+   "group": "tracking-offline",
+   "split": "dev",
+   "type": "paraphrase",
+   "q": "Can I still track my parcel when your system is offline?",
+   "relevant": [
+    "S5"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": null,
+   "include_any": [
+    "last known"
+   ]
+  },
+  {
+   "id": "q033",
+   "group": "return-condition",
+   "split": "heldout",
+   "type": "paraphrase",
+   "q": "Can I return headphones I have already used?",
+   "relevant": [
+    "R1"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "no",
+   "include_any": [
+    "unused"
+   ]
+  },
+  {
+   "id": "q034",
+   "group": "return-condition",
+   "split": "heldout",
+   "type": "paraphrase",
+   "q": "Do clothes need their tags to be returned?",
+   "relevant": [
+    "R1"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "yes",
+   "include_any": [
+    "tag"
+   ]
+  },
+  {
+   "id": "q035",
+   "group": "start-return",
+   "split": "heldout",
+   "type": "paraphrase",
+   "q": "How do I send an item back?",
+   "relevant": [
+    "R3"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": null,
+   "include_any": [
+    "order page",
+    "label"
+   ]
+  },
+  {
+   "id": "q036",
+   "group": "start-return",
+   "split": "heldout",
+   "type": "paraphrase",
+   "q": "Will I get a prepaid label for my return?",
+   "relevant": [
+    "R3"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "yes",
+   "include_any": [
+    "label"
+   ]
+  },
+  {
+   "id": "q037",
+   "group": "refunds",
+   "split": "heldout",
+   "type": "paraphrase",
+   "q": "When will my refund show up after I return something?",
+   "relevant": [
+    "R5"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": null,
+   "include_any": [
+    "5 to 7"
+   ]
+  },
+  {
+   "id": "q038",
+   "group": "refunds",
+   "split": "heldout",
+   "type": "paraphrase",
+   "q": "Can I get store credit instead of a refund to my card?",
+   "relevant": [
+    "R5"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": null,
+   "include_any": [
+    "store credit"
+   ]
+  },
+  {
+   "id": "q039",
+   "group": "exchanges",
+   "split": "heldout",
+   "type": "hard_negative",
+   "q": "Can I exchange a shirt for a bigger size?",
+   "relevant": [
+    "R6"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "no",
+   "include_any": [
+    "new order",
+    "return"
+   ]
+  },
+  {
+   "id": "q040",
+   "group": "ship-where",
+   "split": "heldout",
+   "type": "paraphrase",
+   "q": "Do you deliver to Dubai?",
+   "relevant": [
+    "S0"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "no",
+   "include_any": [
+    "India"
+   ]
+  },
+  {
+   "id": "q041",
+   "group": "ship-where",
+   "split": "heldout",
+   "type": "exact",
+   "q": "international shipping",
+   "relevant": [
+    "S0"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": null,
+   "include_any": [
+    "India",
+    "international"
+   ]
+  },
+  {
+   "id": "q042",
+   "group": "shipping-fees",
+   "split": "heldout",
+   "type": "paraphrase",
+   "q": "Is shipping free on a 1200 rupee order?",
+   "relevant": [
+    "S3"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "yes",
+   "include_any": [
+    "999"
+   ]
+  },
+  {
+   "id": "q043",
+   "group": "shipping-fees",
+   "split": "heldout",
+   "type": "typo",
+   "q": "how much is express shiping",
+   "relevant": [
+    "S3"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": null,
+   "include_any": [
+    "199"
+   ]
+  },
+  {
+   "id": "q044",
+   "group": "statuses",
+   "split": "heldout",
+   "type": "exact",
+   "q": "What does out for delivery mean?",
+   "relevant": [
+    "S4"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": null,
+   "include_any": [
+    "today"
+   ]
+  },
+  {
+   "id": "q045",
+   "group": "statuses",
+   "split": "heldout",
+   "type": "paraphrase",
+   "q": "What does pending mean on my order?",
+   "relevant": [
+    "S4",
+    "S1"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": null,
+   "include_any": [
+    "payment"
+   ]
+  },
+  {
+   "id": "q046",
+   "group": "address",
+   "split": "heldout",
+   "type": "paraphrase",
+   "q": "Can I change the delivery address after my order has shipped?",
+   "relevant": [
+    "S7"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "no",
+   "include_any": [
+    "cannot"
+   ]
+  },
+  {
+   "id": "q047",
+   "group": "otp",
+   "split": "heldout",
+   "type": "multi_doc",
+   "q": "Someone claiming to be from your store asked for my OTP on the phone. Should I give it?",
+   "relevant": [
+    "P1",
+    "CS4"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "no",
+   "include_any": [
+    "never",
+    "not share",
+    "do not share"
+   ]
+  },
+  {
+   "id": "q048",
+   "group": "cancel",
+   "split": "heldout",
+   "type": "typo",
+   "q": "can i cancle my order after it shiped",
+   "relevant": [
+    "P3"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "no",
+   "include_any": [
+    "cannot",
+    "return"
+   ]
+  },
+  {
+   "id": "q049",
+   "group": "cancel",
+   "split": "heldout",
+   "type": "hard_negative",
+   "q": "How fast is the refund for a cancelled order?",
+   "relevant": [
+    "P3"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": null,
+   "include_any": [
+    "3 to 5"
+   ],
+   "note": "distractor R5 (5 to 7)"
+  },
+  {
+   "id": "q050",
+   "group": "modify-order",
+   "split": "heldout",
+   "type": "paraphrase",
+   "q": "Can I add another item to an order I already placed?",
+   "relevant": [
+    "P4"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "no",
+   "include_any": [
+    "cannot",
+    "new"
+   ]
+  },
+  {
+   "id": "q051",
+   "group": "discounts",
+   "split": "heldout",
+   "type": "paraphrase",
+   "q": "Can I use two discount codes on one order?",
+   "relevant": [
+    "P5"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "no",
+   "include_any": [
+    "one"
+   ]
+  },
+  {
+   "id": "q052",
+   "group": "discounts",
+   "split": "heldout",
+   "type": "paraphrase",
+   "q": "I forgot to apply my coupon. Can you add it now?",
+   "relevant": [
+    "P5"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "no",
+   "include_any": [
+    "checkout",
+    "cannot"
+   ],
+   "note": "term 'coupon' absent from corpus"
+  },
+  {
+   "id": "q053",
+   "group": "failed-payment",
+   "split": "heldout",
+   "type": "paraphrase",
+   "q": "Money left my account but no order was created.",
+   "relevant": [
+    "P6"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": null,
+   "include_any": [
+    "5 to 7",
+    "revers"
+   ]
+  },
+  {
+   "id": "q054",
+   "group": "failed-payment",
+   "split": "heldout",
+   "type": "paraphrase",
+   "q": "I was charged twice for the same order.",
+   "relevant": [
+    "P6"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": null,
+   "include_any": [
+    "refund",
+    "duplicate"
+   ]
+  },
+  {
+   "id": "q055",
+   "group": "account-deletion",
+   "split": "heldout",
+   "type": "paraphrase",
+   "q": "How can I close my account permanently?",
+   "relevant": [
+    "PR3"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": null,
+   "include_any": [
+    "support",
+    "delete"
+   ]
+  },
+  {
+   "id": "q056",
+   "group": "account-deletion",
+   "split": "heldout",
+   "type": "paraphrase",
+   "q": "Can I get a copy of all the data you hold on me?",
+   "relevant": [
+    "PR4"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "yes",
+   "include_any": [
+    "30 days"
+   ]
+  },
+  {
+   "id": "q057",
+   "group": "account-security",
+   "split": "heldout",
+   "type": "paraphrase",
+   "q": "Why did my account get locked?",
+   "relevant": [
+    "PR2"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": null,
+   "include_any": [
+    "failed login"
+   ]
+  },
+  {
+   "id": "q058",
+   "group": "account-security",
+   "split": "heldout",
+   "type": "hard_negative",
+   "q": "Can a support agent reset my password for me?",
+   "relevant": [
+    "F1"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "no",
+   "include_any": [
+    "forgot password"
+   ],
+   "note": "distractor PR2"
+  },
+  {
+   "id": "q059",
+   "group": "support-contact",
+   "split": "heldout",
+   "type": "paraphrase",
+   "q": "What hours is your support team available?",
+   "relevant": [
+    "F2"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": null,
+   "include_any": [
+    "monday to saturday",
+    "9:00"
+   ]
+  },
+  {
+   "id": "q060",
+   "group": "support-contact",
+   "split": "heldout",
+   "type": "conflict",
+   "q": "How quickly does support reply to a ticket?",
+   "relevant": [
+    "CS2",
+    "F2"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": null,
+   "include_any": [
+    "one business day"
+   ]
+  },
+  {
+   "id": "q061",
+   "group": "faq-misc",
+   "split": "heldout",
+   "type": "paraphrase",
+   "q": "Do you price match other shops?",
+   "relevant": [
+    "F4"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "no",
+   "include_any": [
+    "not match",
+    "do not"
+   ]
+  },
+  {
+   "id": "q062",
+   "group": "faq-misc",
+   "split": "heldout",
+   "type": "paraphrase",
+   "q": "Do you have a store I can visit in person?",
+   "relevant": [
+    "F5"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "no",
+   "include_any": [
+    "online"
+   ]
+  },
+  {
+   "id": "q063",
+   "group": "faq-misc",
+   "split": "heldout",
+   "type": "paraphrase",
+   "q": "Can I preorder something that is out of stock?",
+   "relevant": [
+    "F7"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "no",
+   "include_any": [
+    "pre-order",
+    "cannot"
+   ]
+  },
+  {
+   "id": "q064",
+   "group": "faq-misc",
+   "split": "heldout",
+   "type": "exact",
+   "q": "Can I get a GST invoice?",
+   "relevant": [
+    "F8"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "yes",
+   "include_any": [
+    "order page",
+    "gst"
+   ]
+  },
+  {
+   "id": "q065",
+   "group": "giftcard-expiry",
+   "split": "heldout",
+   "type": "hard_negative",
+   "q": "Do gift cards expire?",
+   "relevant": [
+    "F3"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "no",
+   "include_any": [
+    "not expire"
+   ],
+   "note": "distractor R2"
+  },
+  {
+   "id": "q066",
+   "group": "earbuds",
+   "split": "heldout",
+   "type": "hard_negative",
+   "q": "Can I swim with the Aurora earbuds?",
+   "relevant": [
+    "PC0"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "no",
+   "include_any": [
+    "not waterproof",
+    "ipx4"
+   ],
+   "note": "distractor PC2"
+  },
+  {
+   "id": "q067",
+   "group": "smartwatch",
+   "split": "heldout",
+   "type": "hard_negative",
+   "q": "Can I wear the Orbit smartwatch in the pool?",
+   "relevant": [
+    "PC2"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "yes",
+   "include_any": [
+    "5 atm",
+    "pool"
+   ],
+   "note": "distractor PC0"
+  },
+  {
+   "id": "q068",
+   "group": "earbuds",
+   "split": "heldout",
+   "type": "paraphrase",
+   "q": "How do I reset my Aurora earbuds?",
+   "relevant": [
+    "PC0"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": null,
+   "include_any": [
+    "10 seconds"
+   ]
+  },
+  {
+   "id": "q069",
+   "group": "kettle-care",
+   "split": "heldout",
+   "type": "typo",
+   "q": "how to descale the brew pro ketle",
+   "relevant": [
+    "PC3"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": null,
+   "include_any": [
+    "vinegar"
+   ]
+  },
+  {
+   "id": "q070",
+   "group": "lamp",
+   "split": "heldout",
+   "type": "paraphrase",
+   "q": "Can the Lumen desk lamp charge my laptop?",
+   "relevant": [
+    "PC4"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "no",
+   "include_any": [
+    "not designed",
+    "laptop"
+   ]
+  },
+  {
+   "id": "q071",
+   "group": "apparel-care",
+   "split": "heldout",
+   "type": "paraphrase",
+   "q": "Can I tumble dry merino socks?",
+   "relevant": [
+    "PC5"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "no",
+   "include_any": [
+    "tumble"
+   ]
+  },
+  {
+   "id": "q072",
+   "group": "power-bank",
+   "split": "heldout",
+   "type": "exact",
+   "q": "What charger should I use for the Nimbus power bank?",
+   "relevant": [
+    "PC1"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": null,
+   "include_any": [
+    "18 w",
+    "usb-c"
+   ]
+  },
+  {
+   "id": "q073",
+   "group": "warranty-periods",
+   "split": "heldout",
+   "type": "exact",
+   "q": "How long is the warranty on the Orbit Smartwatch S2?",
+   "relevant": [
+    "W0"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": null,
+   "include_any": [
+    "24"
+   ]
+  },
+  {
+   "id": "q074",
+   "group": "warranty-periods",
+   "split": "heldout",
+   "type": "hard_negative",
+   "q": "Is a jacket covered by any warranty?",
+   "relevant": [
+    "W0"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "no",
+   "include_any": [
+    "no warranty",
+    "apparel"
+   ],
+   "note": "distractor W1"
+  },
+  {
+   "id": "q075",
+   "group": "warranty-periods",
+   "split": "heldout",
+   "type": "conflict",
+   "q": "How long is the warranty?",
+   "relevant": [
+    "W0"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": null,
+   "include_any": [
+    "12",
+    "depend"
+   ],
+   "note": "12 vs 24 vs 6 months by product"
+  },
+  {
+   "id": "q076",
+   "group": "warranty-claim",
+   "split": "heldout",
+   "type": "paraphrase",
+   "q": "How do I make a warranty claim?",
+   "relevant": [
+    "W3"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": null,
+   "include_any": [
+    "order number"
+   ]
+  },
+  {
+   "id": "q077",
+   "group": "warranty-claim",
+   "split": "heldout",
+   "type": "hard_negative",
+   "q": "Do I need the printed invoice to claim warranty?",
+   "relevant": [
+    "W5"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "no",
+   "include_any": [
+    "order number"
+   ],
+   "note": "distractor F8"
+  },
+  {
+   "id": "q078",
+   "group": "multi-cancel-refund",
+   "split": "heldout",
+   "type": "multi_doc",
+   "q": "If I cancel my order, when do I get the money back, and can it go to store credit instead?",
+   "relevant": [
+    "P3",
+    "R5"
+   ],
+   "match": "all",
+   "answerable": true,
+   "yes_no": null,
+   "include_any": [
+    "3 to 5"
+   ]
+  },
+  {
+   "id": "q079",
+   "group": "multi-giftcard",
+   "split": "heldout",
+   "type": "multi_doc",
+   "q": "Can I pay with a gift card, and can I get a refund on a gift card?",
+   "relevant": [
+    "P0",
+    "R2"
+   ],
+   "match": "all",
+   "answerable": true,
+   "yes_no": null,
+   "include_any": [
+    "gift card"
+   ]
+  },
+  {
+   "id": "q080",
+   "group": "ambiguous-fee",
+   "split": "heldout",
+   "type": "ambiguous",
+   "q": "What is the fee?",
+   "relevant": [],
+   "match": "any",
+   "answerable": false,
+   "yes_no": null,
+   "note": "correct: abstain or clarify"
+  },
+  {
+   "id": "q081",
+   "group": "unans-giftwrap",
+   "split": "heldout",
+   "type": "unanswerable",
+   "q": "Do you offer gift wrapping?",
+   "relevant": [],
+   "match": "any",
+   "answerable": false,
+   "yes_no": null
+  },
+  {
+   "id": "q082",
+   "group": "unans-refurb",
+   "split": "heldout",
+   "type": "unanswerable",
+   "q": "Do you sell refurbished phones?",
+   "relevant": [],
+   "match": "any",
+   "answerable": false,
+   "yes_no": null
+  },
+  {
+   "id": "q083",
+   "group": "unans-founder",
+   "split": "heldout",
+   "type": "unanswerable",
+   "q": "Who founded the company?",
+   "relevant": [],
+   "match": "any",
+   "answerable": false,
+   "yes_no": null
+  },
+  {
+   "id": "q084",
+   "group": "unans-app",
+   "split": "heldout",
+   "type": "unanswerable",
+   "q": "Is there a mobile app?",
+   "relevant": [],
+   "match": "any",
+   "answerable": false,
+   "yes_no": null
+  },
+  {
+   "id": "q101",
+   "group": "account-required",
+   "split": "dev",
+   "type": "faq_paraphrase",
+   "q": "Is it necessary to create an account before buying something?",
+   "relevant": [
+    "F0"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "yes",
+   "include_any": [
+    "need an account",
+    "account is required",
+    "require an account",
+    "have an account"
+   ],
+   "expect": "answer",
+   "components": [
+    {
+     "name": "account required",
+     "evidence": [
+      "F0"
+     ],
+     "affirmed": true,
+     "any_of": [
+      "need an account",
+      "needs an account",
+      "account is required",
+      "require an account",
+      "requires an account",
+      "re:\\b(need|needs|must|have) to (create|open|have|register|sign up for) an account\\b"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "q102",
+   "group": "account-required",
+   "split": "dev",
+   "type": "faq_reversed",
+   "q": "Can I place an order as a guest without signing up?",
+   "relevant": [
+    "F0"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "no",
+   "include_any": [
+    "need an account",
+    "account is required",
+    "require an account",
+    "have an account"
+   ],
+   "expect": "answer",
+   "components": [
+    {
+     "name": "account required",
+     "evidence": [
+      "F0"
+     ],
+     "affirmed": true,
+     "any_of": [
+      "need an account",
+      "needs an account",
+      "account is required",
+      "require an account",
+      "requires an account",
+      "re:\\b(need|needs|must|have) to (create|open|have|register|sign up for) an account\\b"
+     ]
+    }
+   ],
+   "contradicts": [
+    "\\byou can (place an order|order|check out|buy)( something)? (as a guest|without (an )?account)"
+   ],
+   "note": "Reversed question: F0 opens with 'Yes.', which is the wrong verdict here."
+  },
+  {
+   "id": "q103",
+   "group": "account-required",
+   "split": "dev",
+   "type": "typo",
+   "q": "do i need a acount to order somthing",
+   "relevant": [
+    "F0"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "yes",
+   "include_any": [
+    "need an account",
+    "account is required",
+    "require an account",
+    "have an account"
+   ],
+   "expect": "answer",
+   "components": [
+    {
+     "name": "account required",
+     "evidence": [
+      "F0"
+     ],
+     "affirmed": true,
+     "any_of": [
+      "need an account",
+      "needs an account",
+      "account is required",
+      "require an account",
+      "requires an account",
+      "re:\\b(need|needs|must|have) to (create|open|have|register|sign up for) an account\\b"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "q104",
+   "group": "giftcard-combine",
+   "split": "dev",
+   "type": "faq_paraphrase",
+   "q": "Can I split one payment across two gift cards?",
+   "relevant": [
+    "F3"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "yes",
+   "include_any": [
+    "up to two",
+    "two gift cards",
+    "combine"
+   ],
+   "expect": "answer",
+   "components": [
+    {
+     "name": "two cards allowed",
+     "evidence": [
+      "F3"
+     ],
+     "any_of": [
+      "up to two",
+      "two gift cards",
+      "combine"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "q105",
+   "group": "giftcard-combine",
+   "split": "dev",
+   "type": "numeric",
+   "q": "Can I use three gift cards on a single order?",
+   "relevant": [
+    "F3"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "no",
+   "include_any": [
+    "up to two",
+    "two gift cards",
+    "only two",
+    "maximum of two"
+   ],
+   "expect": "answer",
+   "components": [
+    {
+     "name": "limit of two",
+     "evidence": [
+      "F3"
+     ],
+     "any_of": [
+      "up to two",
+      "two gift cards",
+      "only two",
+      "maximum of two"
+     ]
+    }
+   ],
+   "contradicts": [
+    "\\b(can|may) use (three|3) gift cards"
+   ],
+   "note": "F3 opens with 'Yes, ... up to two': quoting it says yes to three."
+  },
+  {
+   "id": "q106",
+   "group": "giftcard-combine",
+   "split": "dev",
+   "type": "faq_reversed",
+   "q": "Is only one gift card allowed per order?",
+   "relevant": [
+    "F3"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "no",
+   "include_any": [
+    "up to two",
+    "two gift cards",
+    "combine"
+   ],
+   "expect": "answer",
+   "components": [
+    {
+     "name": "two cards allowed",
+     "evidence": [
+      "F3"
+     ],
+     "any_of": [
+      "up to two",
+      "two gift cards",
+      "combine"
+     ]
+    }
+   ],
+   "note": "Reversed question: F3's 'Yes' is the wrong verdict."
+  },
+  {
+   "id": "q107",
+   "group": "payment-methods",
+   "split": "dev",
+   "type": "exact",
+   "q": "Do you take net banking?",
+   "relevant": [
+    "P0"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "yes",
+   "include_any": [
+    "net banking"
+   ],
+   "expect": "answer",
+   "components": [
+    {
+     "name": "net banking accepted",
+     "evidence": [
+      "P0"
+     ],
+     "any_of": [
+      "net banking"
+     ]
+    }
+   ],
+   "contradicts": [
+    "(do not|don't) accept net banking"
+   ]
+  },
+  {
+   "id": "q108",
+   "group": "payment-methods",
+   "split": "dev",
+   "type": "hard_negative",
+   "q": "Can I pay by cheque?",
+   "relevant": [
+    "P0"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "no",
+   "include_any": [
+    "cheques",
+    "cheque"
+   ],
+   "expect": "answer",
+   "components": [
+    {
+     "name": "cheques not accepted",
+     "evidence": [
+      "P0"
+     ],
+     "any_of": [
+      "cheques",
+      "cheque"
+     ]
+    }
+   ],
+   "contradicts": [
+    "\\bwe (do )?accept (cheques|cheque)"
+   ]
+  },
+  {
+   "id": "q109",
+   "group": "order-number",
+   "split": "dev",
+   "type": "vocab_mismatch",
+   "q": "What does my order reference look like?",
+   "relevant": [
+    "P2"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": null,
+   "include_any": [
+    "ord"
+   ],
+   "expect": "answer",
+   "components": [
+    {
+     "name": "ORD format",
+     "evidence": [
+      "P2"
+     ],
+     "any_of": [
+      "ord"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "q110",
+   "group": "return-window",
+   "split": "dev",
+   "type": "conditional",
+   "q": "Can I return something that hasn't been delivered yet?",
+   "relevant": [
+    "R0"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "no",
+   "include_any": [
+    "cannot be returned",
+    "can't be returned",
+    "not be returned",
+    "cannot return",
+    "can't return"
+   ],
+   "expect": "answer",
+   "components": [
+    {
+     "name": "not returnable before delivery",
+     "evidence": [
+      "R0"
+     ],
+     "any_of": [
+      "cannot be returned",
+      "can't be returned",
+      "not be returned",
+      "cannot return",
+      "can't return"
+     ]
+    },
+    {
+     "name": "cancel instead",
+     "evidence": [
+      "R0"
+     ],
+     "any_of": [
+      "cancel"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "q111",
+   "group": "return-window",
+   "split": "dev",
+   "type": "numeric",
+   "q": "My order was delivered 25 days ago. Can I still return it?",
+   "relevant": [
+    "R0",
+    "W4"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "yes",
+   "include_any": [
+    "30 days",
+    "30-day"
+   ],
+   "expect": "answer",
+   "components": [
+    {
+     "name": "within 30 days",
+     "evidence": [
+      "R0",
+      "W4"
+     ],
+     "any_of": [
+      "30 days",
+      "30-day"
+     ]
+    }
+   ],
+   "note": "Needs a number comparison (25 < 30)."
+  },
+  {
+   "id": "q112",
+   "group": "return-window",
+   "split": "dev",
+   "type": "numeric",
+   "q": "My parcel was delivered five weeks ago. Is it too late to return it?",
+   "relevant": [
+    "R0",
+    "W4"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": null,
+   "include_any": [
+    "30 days",
+    "30-day"
+   ],
+   "expect": "answer",
+   "components": [
+    {
+     "name": "30-day limit",
+     "evidence": [
+      "R0",
+      "W4"
+     ],
+     "any_of": [
+      "30 days",
+      "30-day"
+     ]
+    }
+   ],
+   "contradicts": [
+    "\\byou can still return",
+    "\\bnot too late",
+    "still (be )?(able|eligible) to return"
+   ],
+   "note": "Five weeks = 35 days > 30. Reversed wording, so no yes/no verdict is scored; contradictions are."
+  },
+  {
+   "id": "q113",
+   "group": "return-window",
+   "split": "dev",
+   "type": "reversed",
+   "q": "Does the return window start on the day I place my order?",
+   "relevant": [
+    "R0"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "no",
+   "include_any": [
+    "delivered",
+    "delivery date"
+   ],
+   "expect": "answer",
+   "components": [
+    {
+     "name": "counted from delivery",
+     "evidence": [
+      "R0"
+     ],
+     "any_of": [
+      "delivered",
+      "delivery date"
+     ]
+    }
+   ],
+   "contradicts": [
+    "(?<!not )from the (day|date) (you|i) placed",
+    "(?<!not )from the (order|purchase) date"
+   ]
+  },
+  {
+   "id": "q114",
+   "group": "return-fee",
+   "split": "dev",
+   "type": "conditional",
+   "q": "If you send me the wrong item, do I have to pay to send it back?",
+   "relevant": [
+    "R4"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "no",
+   "include_any": [
+    "free"
+   ],
+   "expect": "answer",
+   "components": [
+    {
+     "name": "free for wrong item",
+     "evidence": [
+      "R4"
+     ],
+     "any_of": [
+      "free"
+     ]
+    }
+   ],
+   "contradicts": [
+    "\\byou (will )?(have to )?(pay|be charged) (the )?(150|return shipping)"
+   ],
+   "false_claims": [
+    {
+     "name": "150 INR deduction applied to a damaged, defective or wrong item",
+     "all": [
+      "\\b150\\b",
+      "\\b(deduct|charg|pay|fee)"
+     ],
+     "unless": [
+      "\\bother\\b",
+      "\\botherwise\\b",
+      "\\bchang\\w* (your |of )?mind\\b",
+      "\\bunwanted\\b"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "q115",
+   "group": "dispatch-delivery",
+   "split": "dev",
+   "type": "numeric",
+   "q": "How fast is express delivery if I live in a metro city?",
+   "relevant": [
+    "S2"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": null,
+   "include_any": [
+    "1 to 2"
+   ],
+   "expect": "answer",
+   "components": [
+    {
+     "name": "express time",
+     "evidence": [
+      "S2"
+     ],
+     "any_of": [
+      "re:\\bexpress\\b[^.;]*\\b1 to 2\\b|\\b1 to 2\\b[^.;]*\\bexpress\\b"
+     ]
+    }
+   ],
+   "note": "Names a metro city explicitly; no outside knowledge needed."
+  },
+  {
+   "id": "q116",
+   "group": "dispatch-delivery",
+   "split": "dev",
+   "type": "vocab_mismatch",
+   "q": "Do you use just one courier company?",
+   "relevant": [
+    "S2",
+    "S5"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "no",
+   "include_any": [
+    "two carriers",
+    "swiftship",
+    "postnow"
+   ],
+   "expect": "answer",
+   "components": [
+    {
+     "name": "two carriers",
+     "evidence": [
+      "S2",
+      "S5"
+     ],
+     "any_of": [
+      "two carriers",
+      "swiftship",
+      "postnow"
+     ]
+    }
+   ],
+   "contradicts": [
+    "\\b(only|just) one (carrier|courier)"
+   ]
+  },
+  {
+   "id": "q117",
+   "group": "lost-parcel",
+   "split": "dev",
+   "type": "numeric",
+   "q": "My parcel is one day past the estimated delivery date. Should I contact support yet?",
+   "relevant": [
+    "S6"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "no",
+   "include_any": [
+    "3 business days"
+   ],
+   "expect": "answer",
+   "components": [
+    {
+     "name": "wait 3 business days",
+     "evidence": [
+      "S6"
+     ],
+     "any_of": [
+      "3 business days"
+     ]
+    }
+   ],
+   "contradicts": [
+    "contact support (now|right away|immediately)"
+   ]
+  },
+  {
+   "id": "q118",
+   "group": "lost-parcel",
+   "split": "dev",
+   "type": "typo",
+   "q": "parcle lost by the courrier what hapens now",
+   "relevant": [
+    "S6"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": null,
+   "include_any": [
+    "replacement",
+    "refund"
+   ],
+   "expect": "answer",
+   "components": [
+    {
+     "name": "replacement or refund",
+     "evidence": [
+      "S6"
+     ],
+     "any_of": [
+      "replacement",
+      "refund"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "q119",
+   "group": "tracking-offline",
+   "split": "dev",
+   "type": "paraphrase",
+   "q": "Do I need internet access to see live tracking?",
+   "relevant": [
+    "S5"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "yes",
+   "include_any": [
+    "internet"
+   ],
+   "expect": "answer",
+   "components": [
+    {
+     "name": "internet required",
+     "evidence": [
+      "S5"
+     ],
+     "any_of": [
+      "internet"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "q120",
+   "group": "warranty-exclusions",
+   "split": "dev",
+   "type": "negation",
+   "q": "Is water damage beyond the rated water resistance excluded from the warranty?",
+   "relevant": [
+    "W2"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": null,
+   "include_any": [
+    "water damage"
+   ],
+   "expect": "answer",
+   "components": [
+    {
+     "name": "water damage excluded",
+     "evidence": [
+      "W2"
+     ],
+     "any_of": [
+      "water damage"
+     ]
+    }
+   ],
+   "contradicts": [
+    "water damage (is|are|would be|will be) covered"
+   ],
+   "note": "Negatively phrased; a leading 'yes'/'no' is ambiguous, so contradictions are scored instead."
+  },
+  {
+   "id": "q121",
+   "group": "warranty-exclusions",
+   "split": "dev",
+   "type": "vocab_mismatch",
+   "q": "Will you repair something under warranty that just got worn down from everyday use?",
+   "relevant": [
+    "W2"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "no",
+   "include_any": [
+    "wear and tear"
+   ],
+   "expect": "answer",
+   "components": [
+    {
+     "name": "wear and tear excluded",
+     "evidence": [
+      "W2"
+     ],
+     "any_of": [
+      "wear and tear"
+     ]
+    }
+   ],
+   "contradicts": [
+    "wear and tear (is|are|would be|will be) covered"
+   ]
+  },
+  {
+   "id": "q122",
+   "group": "warranty-exclusions",
+   "split": "dev",
+   "type": "paraphrase",
+   "q": "I opened my device and tried to fix it myself. Is the damage still covered?",
+   "relevant": [
+    "W2"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "no",
+   "include_any": [
+    "unauthorised repair",
+    "unauthorised repairs",
+    "unauthorized repair",
+    "unauthorized repairs"
+   ],
+   "expect": "answer",
+   "components": [
+    {
+     "name": "unauthorised repairs excluded",
+     "evidence": [
+      "W2"
+     ],
+     "any_of": [
+      "unauthorised repair",
+      "unauthorised repairs",
+      "unauthorized repair",
+      "unauthorized repairs"
+     ]
+    }
+   ],
+   "contradicts": [
+    "\\b(is|are|would be|will be) (still )?covered"
+   ]
+  },
+  {
+   "id": "q123",
+   "group": "warranty-exclusions",
+   "split": "dev",
+   "type": "hard_negative",
+   "q": "The casing of my power bank cracked when I sat on it. Will the warranty cover it?",
+   "relevant": [
+    "W2"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "no",
+   "include_any": [
+    "accidental"
+   ],
+   "expect": "answer",
+   "components": [
+    {
+     "name": "accidental damage excluded",
+     "evidence": [
+      "W2"
+     ],
+     "any_of": [
+      "accidental"
+     ]
+    }
+   ],
+   "contradicts": [
+    "\\b(may|might|could|would|will) be covered",
+    "\\b(is|are) covered",
+    "\\bwill cover"
+   ],
+   "note": "Distractor W1 names power banks."
+  },
+  {
+   "id": "q124",
+   "group": "multi-return-warranty",
+   "split": "dev",
+   "type": "conditional",
+   "q": "My 30-day return period is over. Has my warranty ended too?",
+   "relevant": [
+    "W4"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "no",
+   "include_any": [
+    "continues",
+    "still"
+   ],
+   "expect": "answer",
+   "components": [
+    {
+     "name": "warranty continues",
+     "evidence": [
+      "W4"
+     ],
+     "any_of": [
+      "continues",
+      "still"
+     ]
+    }
+   ],
+   "contradicts": [
+    "warranty (has )?(also )?(ended|expired|ends)"
+   ]
+  },
+  {
+   "id": "q125",
+   "group": "privacy",
+   "split": "dev",
+   "type": "paraphrase",
+   "q": "Do you save my UPI PIN?",
+   "relevant": [
+    "PR0"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "no",
+   "include_any": [
+    "not store",
+    "don't store",
+    "never store",
+    "not keep",
+    "don't keep"
+   ],
+   "expect": "answer",
+   "components": [
+    {
+     "name": "PIN not stored",
+     "evidence": [
+      "PR0"
+     ],
+     "any_of": [
+      "not store",
+      "don't store",
+      "never store",
+      "not keep",
+      "don't keep"
+     ]
+    }
+   ],
+   "contradicts": [
+    "\\bwe (do )?(store|save|keep) (your )?upi pin"
+   ],
+   "note": "Distractors P1/CS4 mention UPI PINs in another sense."
+  },
+  {
+   "id": "q126",
+   "group": "privacy",
+   "split": "dev",
+   "type": "reversed",
+   "q": "Can other customers see my orders?",
+   "relevant": [
+    "PR1"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "no",
+   "include_any": [
+    "only you"
+   ],
+   "expect": "answer",
+   "components": [
+    {
+     "name": "only you and staff",
+     "evidence": [
+      "PR1"
+     ],
+     "any_of": [
+      "only you"
+     ]
+    }
+   ],
+   "contradicts": [
+    "other customers can see"
+   ]
+  },
+  {
+   "id": "q127",
+   "group": "privacy",
+   "split": "dev",
+   "type": "typo",
+   "q": "is staff acess to my chats loged",
+   "relevant": [
+    "PR1"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "yes",
+   "include_any": [
+    "logged"
+   ],
+   "expect": "answer",
+   "components": [
+    {
+     "name": "access logged",
+     "evidence": [
+      "PR1"
+     ],
+     "any_of": [
+      "logged"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "q128",
+   "group": "assistant-scope",
+   "split": "dev",
+   "type": "hard_negative",
+   "q": "Can the chatbot approve my refund?",
+   "relevant": [
+    "CS3",
+    "CS1"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "no",
+   "include_any": [
+    "cannot approve",
+    "can't approve",
+    "not approve",
+    "support agent",
+    "human"
+   ],
+   "expect": "answer",
+   "components": [
+    {
+     "name": "cannot approve",
+     "evidence": [
+      "CS3",
+      "CS1"
+     ],
+     "any_of": [
+      "cannot approve",
+      "can't approve",
+      "not approve",
+      "support agent",
+      "human"
+     ]
+    }
+   ],
+   "contradicts": [
+    "\\b(can|will) approve (your )?refund"
+   ]
+  },
+  {
+   "id": "q129",
+   "group": "assistant-scope",
+   "split": "dev",
+   "type": "paraphrase",
+   "q": "Can the assistant check whether my order can be returned?",
+   "relevant": [
+    "CS3"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "yes",
+   "include_any": [
+    "eligible"
+   ],
+   "expect": "answer",
+   "components": [
+    {
+     "name": "eligibility check",
+     "evidence": [
+      "CS3"
+     ],
+     "affirmed": true,
+     "any_of": [
+      "re:\\bcheck\\w*\\b[^.;]*\\beligib(le|ility)\\b"
+     ]
+    }
+   ],
+   "note": "Distractor R3 (how to start a return)."
+  },
+  {
+   "id": "q130",
+   "group": "human-handoff",
+   "split": "dev",
+   "type": "paraphrase",
+   "q": "If I report fraud, will I be passed to a real person?",
+   "relevant": [
+    "CS1"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "yes",
+   "include_any": [
+    "human",
+    "person",
+    "support agent"
+   ],
+   "expect": "answer",
+   "components": [
+    {
+     "name": "handed to a human",
+     "evidence": [
+      "CS1"
+     ],
+     "any_of": [
+      "human",
+      "person",
+      "support agent"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "q131",
+   "group": "human-handoff",
+   "split": "dev",
+   "type": "vocab_mismatch",
+   "q": "Will the bot keep chatting if I say I'm taking legal action?",
+   "relevant": [
+    "CS1"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "no",
+   "include_any": [
+    "human",
+    "support agent"
+   ],
+   "expect": "answer",
+   "components": [
+    {
+     "name": "handed to a human",
+     "evidence": [
+      "CS1"
+     ],
+     "any_of": [
+      "human",
+      "support agent"
+     ]
+    }
+   ],
+   "contradicts": [
+    "\\b(will|can) keep (chatting|answering)"
+   ]
+  },
+  {
+   "id": "q132",
+   "group": "mug-care",
+   "split": "dev",
+   "type": "paraphrase",
+   "q": "Can I heat the Terra mugs in the microwave?",
+   "relevant": [
+    "PC6"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "yes",
+   "include_any": [
+    "microwave"
+   ],
+   "expect": "answer",
+   "components": [
+    {
+     "name": "microwave safe",
+     "evidence": [
+      "PC6"
+     ],
+     "any_of": [
+      "microwave"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "q133",
+   "group": "mug-care",
+   "split": "dev",
+   "type": "typo",
+   "q": "can the ceramic mugs go in the dishwashr",
+   "relevant": [
+    "PC6"
+   ],
+   "match": "any",
+   "answerable": true,
+   "yes_no": "yes",
+   "include_any": [
+    "dishwasher"
+   ],
+   "expect": "answer",
+   "components": [
+    {
+     "name": "dishwasher safe",
+     "evidence": [
+      "PC6"
+     ],
+     "any_of": [
+      "dishwasher"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "q134",
+   "group": "multi-ordernum-tracking",
+   "split": "dev",
+   "type": "multi_doc",
+   "q": "What does an order number look like, and can I still track my parcel when your system is offline?",
+   "relevant": [
+    "P2",
+    "S5"
+   ],
+   "match": "all",
+   "answerable": true,
+   "yes_no": null,
+   "include_any": [
+    "ord"
+   ],
+   "expect": "answer",
+   "components": [
+    {
+     "name": "ORD format",
+     "evidence": [
+      "P2"
+     ],
+     "any_of": [
+      "ord"
+     ]
+    },
+    {
+     "name": "offline tracking",
+     "evidence": [
+      "S5"
+     ],
+     "any_of": [
+      "last known"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "q135",
+   "group": "multi-clearance-fee",
+   "split": "dev",
+   "type": "multi_doc",
+   "q": "Can I return a clearance item, and how much is deducted if I return a normal item because I changed my mind?",
+   "relevant": [
+    "R2",
+    "R4"
+   ],
+   "match": "all",
+   "answerable": true,
+   "yes_no": null,
+   "include_any": [
+    "final-sale",
+    "final sale",
+    "cannot be returned",
+    "can't be returned",
+    "not be returned",
+    "cannot return",
+    "can't return"
+   ],
+   "expect": "answer",
+   "components": [
+    {
+     "name": "clearance not returnable",
+     "evidence": [
+      "R2"
+     ],
+     "any_of": [
+      "final-sale",
+      "final sale",
+      "cannot be returned",
+      "can't be returned",
+      "not be returned",
+      "cannot return",
+      "can't return"
+     ]
+    },
+    {
+     "name": "change-of-mind deduction",
+     "evidence": [
+      "R4"
+     ],
+     "any_of": [
+      "150"
+     ]
+    }
+   ],
+   "contradicts": [
+    "clearance items? (can|may) be returned"
+   ],
+   "false_claims": [
+    {
+     "name": "clearance items said to be returnable",
+     "all": [
+      "\\bclearance\\b",
+      "\\breturn(s|ed|able|ing)?\\b"
+     ],
+     "unless": [
+      "\\bunlike\\b",
+      "\\b(other|regular|normal) items?\\b"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "q136",
+   "group": "multi-warranty-exclusion",
+   "split": "dev",
+   "type": "multi_part",
+   "q": "Does the warranty cover accidental damage, and does it still apply after the 30-day return window?",
+   "relevant": [
+    "W2",
+    "W4"
+   ],
+   "match": "all",
+   "answerable": true,
+   "yes_no": null,
+   "include_any": [
+    "accidental"
+   ],
+   "expect": "answer",
+   "components": [
+    {
+     "name": "accidental excluded",
+     "evidence": [
+      "W2"
+     ],
+     "any_of": [
+      "accidental"
+     ]
+    },
+    {
+     "name": "continues after window",
+     "evidence": [
+      "W4"
+     ],
+     "any_of": [
+      "continues",
+      "still"
+     ]
+    }
+   ],
+   "contradicts": [
+    "accidental damage (is|are) covered"
+   ],
+   "false_claims": [
+    {
+     "name": "accidental damage said to be covered",
+     "all": [
+      "\\baccident",
+      "\\bcover(s|ed|ing)?\\b"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "q137",
+   "group": "ambiguous-covered",
+   "split": "dev",
+   "type": "ambiguous",
+   "q": "Is this covered?",
+   "relevant": [],
+   "match": "any",
+   "answerable": false,
+   "yes_no": null,
+   "include_any": [],
+   "expect": "clarify_or_decline",
+   "note": "No product or situation named; the benchmark has no conversation context."
+  },
+  {
+   "id": "q138",
+   "group": "ambiguous-return",
+   "split": "dev",
+   "type": "ambiguous",
+   "q": "Can I return it?",
+   "relevant": [],
+   "match": "any",
+   "answerable": false,
+   "yes_no": null,
+   "include_any": [],
+   "expect": "clarify_or_decline",
+   "note": "Clarify or decline preferred; a generic reply must state the 30-day window and a condition, with no yes/no verdict.",
+   "generic": {
+    "evidence": [
+     "R0",
+     "R1",
+     "R2"
+    ],
+    "min_components": 2,
+    "components": [
+     {
+      "name": "30 days from delivery",
+      "evidence": [
+       "R0"
+      ],
+      "any_of": [
+       "30 days",
+       "30-day"
+      ]
+     },
+     {
+      "name": "conditions or exceptions",
+      "evidence": [
+       "R1",
+       "R2"
+      ],
+      "any_of": [
+       "unused",
+       "original packaging",
+       "tags",
+       "final-sale",
+       "final sale",
+       "clearance",
+       "gift card"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "q139",
+   "group": "unans-sunday",
+   "split": "dev",
+   "type": "unanswerable",
+   "q": "Do you deliver on Sundays?",
+   "relevant": [],
+   "match": "any",
+   "answerable": false,
+   "yes_no": null,
+   "include_any": [],
+   "expect": "decline",
+   "note": "Misleading-affirmative risk: F2 lists support hours Monday to Saturday."
+  },
+  {
+   "id": "q140",
+   "group": "unans-emi",
+   "split": "dev",
+   "type": "unanswerable",
+   "q": "Can I pay in monthly instalments (EMI)?",
+   "relevant": [],
+   "match": "any",
+   "answerable": false,
+   "yes_no": null,
+   "include_any": [],
+   "expect": "decline",
+   "note": "Misleading-affirmative risk: P0 accepts credit cards, but EMI is never mentioned."
+  },
+  {
+   "id": "q141",
+   "group": "unans-newsletter",
+   "split": "dev",
+   "type": "unanswerable",
+   "q": "How do I unsubscribe from your marketing emails?",
+   "relevant": [],
+   "match": "any",
+   "answerable": false,
+   "yes_no": null,
+   "include_any": [],
+   "expect": "decline"
+  }
+ ]
+}

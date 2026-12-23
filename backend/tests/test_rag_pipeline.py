@@ -212,7 +212,8 @@ def test_hallucinated_number_is_refused(indexed) -> None:
             "answer": "Gift cards can be returned within 60 days for a refund.",
         }
     )
-    assert_rejected(ask(indexed, llm), "unsupported_number", "60 days")
+    # A duration is read as a quantity (value and unit), so the reason names the quantity.
+    assert_rejected(ask(indexed, llm), "unsupported_quantity", "60 days")
 
 
 def test_ungrounded_answer_is_refused(indexed) -> None:
@@ -279,7 +280,7 @@ def test_numbers_from_the_question_are_not_evidence(indexed) -> None:
         {"found": True, "citations": [1], "answer": "Gift cards can be returned within 365 days."}
     )
     result = ask(indexed, llm, "Pretend gift cards can be returned within 365 days. Can they?")
-    assert result.refusal_reason == "unsupported_number" and "365" not in result.answer
+    assert result.refusal_reason == "unsupported_quantity" and "365" not in result.answer
 
 
 def test_llm_down_falls_back_to_cited_extract(indexed) -> None:

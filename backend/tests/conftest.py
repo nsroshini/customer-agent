@@ -1,24 +1,31 @@
 """Test configuration: a throwaway SQLite file, recreated for every test."""
 
 import os
+import shutil
 import tempfile
 from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
 from pathlib import Path
 
 # Must run before `app` is imported, because the engine and settings are created at import time.
-_test_db = Path(tempfile.gettempdir()) / "csa_test.db"
+# One database per test process: two pytest runs at the same time (an IDE run beside a terminal
+# run) shared a fixed file before, and each dropped the other's tables between tests.
+_test_dir = Path(tempfile.mkdtemp(prefix="csa_test_"))
+_test_db = _test_dir / "test.db"
 os.environ["DATABASE_URL"] = f"sqlite:///{_test_db.as_posix()}"
 os.environ["ENVIRONMENT"] = "test"
 os.environ["JWT_SECRET_KEY"] = "test-only-secret-key-that-is-at-least-32-chars"
 os.environ["SYNC_WORKER_ENABLED"] = "false"  # tests drive the outbox directly
 os.environ["REMOTE_BASE_URL"] = "http://127.0.0.1:9"  # discard port: never a real service
+os.environ["CHROMA_DIR"] = (_test_dir / "chroma").as_posix()  # never the real knowledge base
+os.environ.pop("CHROMA_HOST", None)
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
 
 import app.models  # noqa: E402, F401
+from app.api.health import knowledge_base_status  # noqa: E402
 from app.db.base import Base  # noqa: E402
 from app.db.session import SessionLocal, engine  # noqa: E402
 from app.integrations.remote import RemoteServices, get_remote_services  # noqa: E402
@@ -31,6 +38,11 @@ from tests.fakes import offline_remote  # noqa: E402
 
 PASSWORD = "correct-horse-battery"
 _PASSWORD_HASH = hash_password(PASSWORD)  # hash once: Argon2 is deliberately slow
+
+
+def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
+    engine.dispose()
+    shutil.rmtree(_test_dir, ignore_errors=True)
 
 
 @pytest.fixture(autouse=True)
@@ -65,6 +77,15 @@ def remote_override() -> Iterator[dict[str, RemoteServices | None]]:
     fastapi_app.dependency_overrides[get_remote_services] = lambda: holder["remote"]
     yield holder
     fastapi_app.dependency_overrides.pop(get_remote_services, None)
+
+
+@pytest.fixture(autouse=True)
+def knowledge_base_ok() -> Iterator[None]:
+    """Readiness reports the knowledge base as reachable without opening a store; the tests
+    of the real check (test_vector_store_outage.py) remove this override."""
+    fastapi_app.dependency_overrides[knowledge_base_status] = lambda: "ok"
+    yield
+    fastapi_app.dependency_overrides.pop(knowledge_base_status, None)
 
 
 @pytest.fixture

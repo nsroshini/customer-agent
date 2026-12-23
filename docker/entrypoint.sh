@@ -22,22 +22,30 @@ case "${1:-api}" in
 
     # Index data/sample_documents. Unchanged files are skipped (hash check), so this is cheap
     # on every start. An empty vector store with a populated database (e.g. a new Chroma
-    # volume) is rebuilt from scratch.
-    if [ "$(python - <<'PY'
+    # volume) is rebuilt from scratch. If Chroma cannot be reached, start without indexing:
+    # orders, refunds, tickets and escalation work without it, policy questions are answered
+    # "knowledge base unavailable" until it is back, and the next start indexes.
+    kb_state="$(python - <<'PY'
 from app.db.session import SessionLocal
 from app.models import KBDocument
-from app.rag.store import get_store
+from app.rag.store import VectorStoreUnavailableError, get_store
 from sqlalchemy import select
 
 with SessionLocal() as db:
-    stale = get_store().count() == 0 and db.scalar(select(KBDocument.id).limit(1)) is not None
-print("reset" if stale else "ok", end="")
+    try:
+        empty = get_store().count() == 0
+    except VectorStoreUnavailableError:
+        print("unreachable", end="")
+    else:
+        stale = empty and db.scalar(select(KBDocument.id).limit(1)) is not None
+        print("reset" if stale else "ok", end="")
 PY
-)" = "reset" ]; then
-      python -m app.rag.ingest --reset
-    else
-      python -m app.rag.ingest
-    fi
+)"
+    case "$kb_state" in
+      reset) python -m app.rag.ingest --reset ;;
+      unreachable) echo "WARNING: vector store unreachable: starting without indexing." >&2 ;;
+      *) python -m app.rag.ingest ;;
+    esac
 
     exec uvicorn app.main:app --host 0.0.0.0 --port "${PORT:-8000}" --proxy-headers
     ;;

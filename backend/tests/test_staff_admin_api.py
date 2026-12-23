@@ -241,3 +241,13 @@ def test_delete_document(client, login, people, kb, db):
     assert store.count() == 0 and not (folder / "holiday_hours.md").exists()
     assert client.get("/api/admin/kb/documents", headers=h).json() == []
     assert client.delete(f"/api/admin/kb/documents/{doc_id}", headers=h).status_code == 404
+
+
+def test_delete_document_also_removes_it_from_bm25_results(client, login, people, kb, db):
+    store, _ = kb
+    h = login("admin@example.com")
+    _upload(client, h, "holiday_hours.md", GOOD)
+    assert store.lexical_search("saturday opening hours", 5)  # indexed for keyword search
+    doc_id = db.scalar(select(KBDocument.id))
+    assert client.delete(f"/api/admin/kb/documents/{doc_id}", headers=h).status_code == 204
+    assert store.lexical_search("saturday opening hours", 5) == []

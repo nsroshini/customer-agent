@@ -10,7 +10,11 @@ PyJWT==2.15.1
 httpx==0.29.0   # Ollama HTTP client (also used by tests)
 psutil==7.2.2   # CPU/RAM measurement
 chromadb==1.5.9 # local vector store; brings onnxruntime 1.32.0 (CPU) for MiniLM embeddings, no torch
+# chromadb 1.5.9 leaves tokenizers unpinned; tokenizers 1.0 removed Tokenizer.enable_truncation,
+# which its MiniLM embedder calls, so a fresh install could not index documents (2026-12-22).
+tokenizers==0.23.3
 langgraph==1.2.25 # agent workflow graph; brings langchain-core 1.9.0 (no LLM SDKs, tracing off unless LANGSMITH_TRACING is set)
+bm25s==0.3.17 # BM25 keyword index for hybrid retrieval (MIT); base install needs numpy only, no extras
 python-multipart==0.0.34 # form/file uploads (admin KB upload)
 # Cloud model providers (used only when LLM_PROVIDER=anthropic / openai; imported lazily)
 anthropic==2.19.0

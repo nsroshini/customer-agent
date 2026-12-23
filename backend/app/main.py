@@ -7,14 +7,16 @@ Run from the backend/ folder (add SERVE_FRONTEND=true to also serve the built we
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.api import admin, auth, chat, dashboard, health, kb, orders, sync, tickets
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.integrations.remote import get_remote_services
 from app.observability import get_tracer
+from app.rag.store import VectorStoreUnavailableError
 from app.security.http import BodySizeLimitMiddleware, SecurityHeadersMiddleware
 from app.sync.worker import SyncWorker
 from app.web import mount_frontend
@@ -31,6 +33,13 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     if worker is not None:
         worker.stop()
     get_tracer().flush()  # send buffered traces (no-op when tracing is off)
+
+
+async def _knowledge_base_unavailable(_request: Request, _exc: Exception) -> JSONResponse:
+    # Same answer as a missing embedding model (app.api.kb); no infrastructure details.
+    return JSONResponse(
+        {"detail": "Knowledge base unavailable"}, status_code=status.HTTP_503_SERVICE_UNAVAILABLE
+    )
 
 
 def create_app() -> FastAPI:
@@ -63,6 +72,8 @@ def create_app() -> FastAPI:
     app.add_middleware(SecurityHeadersMiddleware)
     for module in (health, auth, orders, admin, dashboard, kb, chat, tickets, sync):
         app.include_router(module.router)
+    # A Chroma server outage on a knowledge-base endpoint (chat handles it in the agent).
+    app.add_exception_handler(VectorStoreUnavailableError, _knowledge_base_unavailable)
     if settings.serve_frontend:
         mount_frontend(app, settings.frontend_dist_dir)
     return app

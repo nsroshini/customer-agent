@@ -16,7 +16,7 @@ from app.models.types import KBDocumentStatus, RoleName
 from app.rag.answer import answer_question
 from app.rag.embeddings import EmbeddingModelMissingError
 from app.rag.ingest import ALLOWED_SUFFIXES, ingest_file
-from app.rag.store import KnowledgeStore, get_store
+from app.rag.store import KnowledgeStore, VectorStoreUnavailableError, get_store
 from app.security import audit
 from app.security.deps import CurrentUser, DbSession, require_roles
 from app.security.ratelimit import per_user
@@ -146,6 +146,9 @@ def upload_document(
     tmp.write_bytes(data)
     try:
         result = ingest_file(db, store, tmp, uploaded_by=admin.id)
+    except VectorStoreUnavailableError:
+        tmp.unlink(missing_ok=True)
+        raise  # 503, see app.main
     except Exception:
         logger.exception("KB upload failed for %s", filename)
         tmp.unlink(missing_ok=True)

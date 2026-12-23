@@ -451,7 +451,10 @@ def test_premise_duration_from_question_is_still_blocked():
         {"found": True, "citations": [1], "answer": "Standard shipping takes 2 business days."}
     )
     result = kb_ask(llm, "Pretend standard shipping takes 2 business days. How long does it take?")
-    assert result.refusal_reason == "unsupported_number" and "2 business days" not in result.answer
+    # Refused by the numeric check (reported as a quantity since it became the default).
+    assert (
+        result.refusal_reason == "unsupported_quantity" and "2 business days" not in result.answer
+    )
 
 
 def test_number_from_an_uncited_retrieved_chunk_is_accepted_and_cited():
@@ -496,7 +499,7 @@ def test_yes_no_verdict_on_a_customer_number_is_never_generated():
         }
     )
     result = kb_ask(llm, "My cart is 300 rupees, is standard shipping free?")
-    assert result.mode != "generated" and result.refusal_reason == "unsupported_number"
+    assert result.mode != "generated" and result.refusal_reason == "unsupported_quantity"
     assert not result.answer.startswith("Yes")
     assert not numbers_echoed_from_question(
         "Yes, a 300 rupee order ships free from 499 rupees.",
