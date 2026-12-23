@@ -3,3 +3,5 @@
 *.png binary
 *.jpg binary
 *.ico binary
+# The frozen evaluation protocol is stored byte-for-byte: summary.json records its sha256.
+evaluation/results/final_heldout/protocol_freeze.json -text
