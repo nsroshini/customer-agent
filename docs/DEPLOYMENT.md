@@ -130,11 +130,29 @@ Also on the host:
 - **Sized for an 8 GB laptop with a GTX 1650.** About 1.7 GB of VRAM for the model and about
   0.6 GB of RAM for the backend under evaluation load. Other programs on the machine decide
   how much memory is left.
+  - **CPU only:** the model needs 1.3–1.8 GB of RAM instead. With other programs open, Windows pages heavily, and answers take 5–10 s.
+  - Measurements are in [MODEL_EVALUATION.md](MODEL_EVALUATION.md#phase-1f-hardware-memory-and-offline-verification-2026-12-22) (Phase 1F).
+- **Vector-store outages (Chroma server, `CHROMA_HOST`).** If the Chroma server can't be
+  reached, the app keeps running:
+  - policy questions get a "knowledge base unavailable" reply that offers a person;
+  - orders, eligibility, tickets and escalation keep working;
+  - `/api/kb/*` returns 503;
+  - `/api/health/ready` reports `degraded`.
+
+  The app reconnects by itself, at most every 10 seconds, and needs no restart. A Chroma
+  server that accepts connections but never answers can still hang a request: the Chroma
+  client sets no timeout. Details: [ARCHITECTURE.md](ARCHITECTURE.md#8-vector-store-failure-and-recovery).
 
 ## 5. Docker Compose (everything on one machine)
 
 `docker-compose.yml` runs the whole system: the app (API and web app in one container),
 a ChromaDB server, Ollama, a one-shot job that pulls the model, and the mock remote services.
+
+> **Verification status.** The project's recorded measurements include no Docker run: the
+> Docker daemon was not running during the Phase 1F and final verifications. The final-release
+> changes were verified natively, against a real local Chroma server
+> ([MODEL_EVALUATION.md](MODEL_EVALUATION.md)). These are the vector-store outage handling and
+> the entrypoint's start without indexing; the entrypoint was checked for shell syntax only.
 
 ```powershell
 copy .env.example .env      # set JWT_SECRET_KEY and SEED_DEMO_PASSWORD (12+ characters)
@@ -145,7 +163,7 @@ docker compose --profile mcp up -d   # adds the MCP server on http://localhost:8
 
 | Service | Image | Notes |
 |---|---|---|
-| `app` | built from `Dockerfile` | Migrates the database, seeds demo data on first start (`SEED_DEMO_DATA`, default `true` in Compose), indexes `data/sample_documents`, then serves on :8000. Runs as a non-root user. Healthcheck on `/api/health`. |
+| `app` | built from `Dockerfile` | Migrates the database, seeds demo data on first start (`SEED_DEMO_DATA`, default `true` in Compose), indexes `data/sample_documents`, then serves on :8000. If Chroma can't be reached at start, it starts without indexing and logs a warning. Runs as a non-root user. The healthcheck uses liveness (`/api/health`), so a knowledge-base outage doesn't mark the container unhealthy. |
 | `chroma` | `chromadb/chroma:1.5.9` | Same version as the Python client. Not published: only `app` can reach it. |
 | `ollama` | `ollama/ollama` | Models in the `ollama-models` volume. For an NVIDIA GPU, uncomment the `deploy` block. |
 | `ollama-pull` | `ollama/ollama` | Pulls `LLM_MODEL` once, then exits. Until it finishes, answers use rules and quoted documents. |

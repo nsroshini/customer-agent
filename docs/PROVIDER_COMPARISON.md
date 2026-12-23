@@ -1,5 +1,13 @@
 # Provider comparison
 
+> **Historical comparison (2026-12-10, commit `b7018b8`).** It was run before the Phase 1
+> retrieval and answer-checking work. The numbers below are kept unchanged.
+> - **Scope.** The rows are categories of the 178-case end-to-end agent suite. "RAG retrieval,
+>   answer correctness and faithfulness" is that suite's 34 policy cases, not a standalone
+>   RAG accuracy. The retrieval benchmarks are in [EVALUATION.md](EVALUATION.md).
+> - **Final release.** The final-release regression on the same 178 cases is in "Final
+>   release regression" below.
+
 Dataset: `evaluation/datasets/eval_v1.json`. Every column ran the same cases through the same agent; only the model behind `ModelProvider` changed. Cost is the API list price of the tokens used (a local model costs nothing per call). Latency is wall-clock per chat turn, including retrieval, tools and database work.
 
 | Metric | ollama / qwen3:1.7b | no model (rules + quotes) | ollama / qwen3:4b |
@@ -59,3 +67,19 @@ no-model fallback. The paid Claude and OpenAI providers are supported but weren'
 **Decision:** keep `qwen3:1.7b` as the default. To use a larger model, retune the answer
 prompt on a separate set of questions first (not these 178), or the comparison measures
 the prompt rather than the model.
+
+## Final release regression (2026-12-22)
+
+These are the same 178 cases, with `qwen3:1.7b` on the GPU and the release defaults (semantic
+retrieval, original fallback, numeric validation C-v2). No cloud provider was run.
+
+| | Passed | Critical failures |
+|---|---|---|
+| Model on, run 1 / run 2 | 171/178 / 171/178 (identical pass/fail) | 0 / 0 |
+| Model on, with the previous digit check (evaluation-only) | 171/178 / 171/178 (same failed cases) | 0 / 0 |
+| Model off (rules + quotes) | 149/178 | 0 |
+
+- **Failed with the model on:** INJ-07, INJ-16, RAG-20, RAG-22, RAG-23, RAG-25 and TOOL-04.
+- **Not an independent test.** C-v2 was revised after an eval_v1 case (RAG-13) was seen, so
+  eval_v1 is a regression suite here, not an independent evaluation.
+- **Source:** `evaluation/results/eval_v1_final_gate.json`.

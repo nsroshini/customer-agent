@@ -1,6 +1,6 @@
 # Security
 
-This is a portfolio project. It runs locally with synthetic data. The full threat model, with
+This is a portfolio project. It runs locally with synthetic data. The controls below reduce risk; they do not make the application immune to attack or to prompt injection. The full threat model, with
 the confirmed findings and their fixes, is in [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md).
 
 ## Reporting a vulnerability
@@ -19,11 +19,17 @@ Include steps to reproduce. No real customer data is ever used, so please don't 
 | Input | Pydantic models with `extra="forbid"`. Request bodies are capped before parsing (64 KiB; 1 MB for KB uploads). |
 | Agent | The tool allowlist is the agent's only access to data. Identity comes from the session, never from model output. Refunds and returns are decided by deterministic rules with human approval. Card numbers and secrets are masked before storage. An output guard checks every reply. |
 | Knowledge base | Uploads: name allowlist, `.md`/`.txt`, UTF-8, size cap. Hidden text is stripped. Documents with instruction-like content (including look-alike or obfuscated text) are quarantined, and chunks are scanned again at retrieval. |
+| Policy answers | Retrieved passages and the question are passed to the model as delimited, escaped data. Generated answers are checked before use: citations, numeric validation (C-v2, every quantity in digits or words with its unit; a customer's figure is never accepted as a store rule), word grounding, yes/no consistency and an injection scan. A failed check declines or quotes the source. These checks reduce the risk of hallucinated answers; they do not remove it. |
+| Knowledge-base access | **Shared by design.** Every indexed document can be retrieved for any signed-in user; there is no document-level access control. Index only material that every signed-in user may read. Order, account and ticket data never go into the knowledge base. |
+| Model providers | Local Ollama by default: nothing leaves the machine. With `LLM_PROVIDER=anthropic` or `openai`, the provider receives policy questions with up to four document excerpts, and messages that the rules could not classify. It never receives order, account or tool data ([docs/PROVIDERS.md](docs/PROVIDERS.md)). |
+| Tracing (optional) | Langfuse tracing is off unless configured, and sends metadata only unless `LANGFUSE_CAPTURE_CONTENT=true` ([docs/OBSERVABILITY.md](docs/OBSERVABILITY.md)). |
+| Availability | Without the model, answers come from rules and quoted documents. Without the remote services, order status is served from the database marked as cached, and tickets wait in the outbox. Without the Chroma server (Docker), policy questions say the knowledge base is unavailable, the KB endpoints return 503, and every other function keeps working. |
+| Public demo link (optional) | `run_local.ps1 -Public` exposes the app through a temporary Cloudflare quick tunnel while the stack runs. Anyone with the link and the demo password can use the app and the machine's model. It is for invited demos with synthetic data, not a production deployment ([docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#6-a-free-public-demo-link)). |
 | Remote services | Short timeouts. Responses are validated (status, carrier name, timestamps, ids); invalid data is treated as an outage. The sync queue is idempotent. |
 | Browser | React escaping, no raw HTML. The production build has a strict Content-Security-Policy. The API sends `nosniff`, `DENY` framing, `no-store` and a `default-src 'none'` CSP. CORS lists exact origins, without credentials. |
 | Logging and audit | Audit trail for logins, data access, ticket and KB changes, and sync. No passwords, tokens, message text, full emails or IP addresses. Database error messages never include bound values. The audit log is **tamper-evident**: an HMAC hash chain that admins verify on the Audit page (`GET /api/admin/audit-logs/verify`). |
 | Secrets | `.env` only (git-ignored). The app refuses to start without a 32+ character `JWT_SECRET_KEY`. |
-| Dependencies | `pip-audit` (dev only) for Python and `npm audit` for the frontend. Both report only; upgrades are a deliberate, reviewed step. |
+| Dependencies | `pip-audit` (dev only) for Python and `npm audit` for the frontend. Both report only; upgrades are a deliberate, reviewed step. Open advisories at the 2026-12-22 check: chromadb (its HTTP server, used only in Docker Compose) and orjson (transitive), neither with a fixed version listed. Details are in [THREAT_MODEL.md §7](docs/THREAT_MODEL.md#7-dependency-audit-2026-12-04-re-run-2026-12-22). |
 
 ## Production checklist
 

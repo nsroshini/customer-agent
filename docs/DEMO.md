@@ -2,7 +2,7 @@
 
 A script for showing the system live. Before you start:
 
-- the database is seeded and the documents are indexed (README, "Quickstart");
+- the database is seeded and the documents are indexed (README, "Install and quickstart");
 - Ollama is running (`scripts\start_ollama.ps1`);
 - the app runs in one-process mode on http://127.0.0.1:8000.
 

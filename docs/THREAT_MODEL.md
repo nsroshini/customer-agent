@@ -5,6 +5,8 @@ React frontend, the offline sync queue, and the development mock of the remote s
 Every finding below was confirmed by a test or experiment before it was fixed. Each fix has a
 regression test in `backend/tests/test_security_hardening.py` (or `test_offline_sync.py`).
 
+Updated for the final release (2026-12-22). These parts are new or changed: numeric validation, vector-store outages, the shared knowledge base and the dependency re-audit (§6 and §7). The controls reduce risk; they do not make the system immune to prompt injection or to every attack.
+
 ## 1. System and trust boundaries
 
 ```
@@ -98,21 +100,47 @@ regression test in `backend/tests/test_security_hardening.py` (or `test_offline_
   - **Lockout (mitigated).** An attacker can no longer lock the owner out from their own address. Remaining: during protected mode (after 20 failures from many addresses), the owner cannot sign in from a **new** address for 15 minutes. There is no self-service unlock (e.g. an email link) yet.
 - **Registration reveals whether an email exists** (409). This is a documented trade-off; a real store would verify by email.
 - **Prompt-injection detection is pattern-based.** It cannot catch paraphrases, other languages or new encodings. The design does not rely on it: tools enforce permissions in code, money decisions are deterministic, and the output guard blocks foreign order numbers and secrets. A successful injection can change wording only.
+- **Numeric validation has limits.** Since the final release, every generated answer goes through numeric validation (C-v2):
+  - quantities are read in digits and in words, with their units;
+  - a customer's figure is never accepted as a store rule, so an injected "pretend the return window is five weeks" is declined.
+
+  It does not catch a real knowledge-base value attached to the wrong condition, and it does not prevent every numerical error, for example units it does not know. Refunds and order data do not depend on it: those decisions are deterministic.
+- **Vector-store outages (Docker Compose only).** If the Chroma server is unreachable:
+  - policy questions get a "knowledge base unavailable" reply;
+  - the knowledge-base endpoints return 503 without internal details;
+  - every other function and every permission check keeps working.
+
+  Recovery is automatic, retried at most every 10 seconds. A server that accepts connections but never answers can hang a request, because the Chroma client sets no timeout. That case is untested.
+- **The knowledge base has no per-document permissions.** Every indexed document can be retrieved for any signed-in user, whatever their role; there is no document-level authorization. Admins control what is indexed (upload, replace, delete), injection-flagged uploads are quarantined and never indexed, and retrieved chunks are scanned again before use. Put only material every signed-in user may read into the knowledge base. Order and ticket data is not in the knowledge base and stays behind the per-user checks in the tools.
 - **Audit log tamper evidence has limits:** an attacker with both the database and the key can rewrite the chain (production refuses to start without a separate, valid `AUDIT_HMAC_KEY`, so one leaked JWT secret does not also give the audit key); removing the newest rows needs an external anchor to detect; there is a short unsealed window. Keep restrictive permissions on `data/` and `.env`, plus off-host backups (SECURITY.md).
 - **No encryption at rest.** The SQLite file holds personal data; use full-disk encryption (BitLocker) on the host.
 - **Validation errors (422) echo submitted values to the same client**, for example a too-short password at registration. Nothing goes to other users or to logs.
 - **The mock's production guard reads the process environment**, not `.env`.
-- **Dependencies:** see §7. chromadb carries four advisories that do not apply to how it is used here (no fix version yet). setuptools was upgraded to 84.2.1 by approval, which cleared its advisories; nothing else was upgraded.
+- **Dependencies:** see §7. chromadb carries four advisories against its HTTP server, which runs only in the Docker Compose stack, unpublished on the internal network (no fix version yet). orjson, a transitive dependency, carries four memory-safety advisories (no fix version listed at the 2026-12-22 check). setuptools was upgraded to 84.2.1 by approval, which cleared its advisories; nothing else was upgraded.
 - **HTTPS and HSTS** must come from the reverse proxy; [DEPLOYMENT.md](DEPLOYMENT.md) gives Caddy and nginx examples. The dev servers use HTTP on localhost. `frame-ancestors 'none'` is now sent by the app itself on page responses when it serves the frontend (`SERVE_FRONTEND=true`, `app/web.py`), in addition to `X-Frame-Options: DENY` on every response. In the two-server development setup, the Vite dev server sends neither header.
 
-## 7. Dependency audit (2026-12-04)
+## 7. Dependency audit (2026-12-04, re-run 2026-12-22)
 
-`pip-audit` 2.10.1 over the whole backend environment (136 packages, including transitive) and
-`npm audit --omit=dev` for the frontend. Nothing was upgraded automatically.
+`pip-audit` 2.10.1 over the whole installed backend environment (151 packages on 2026-12-22,
+including transitive ones) and `npm audit` for the frontend (with and without dev
+dependencies). Nothing was upgraded automatically, and nothing was upgraded after the
+2026-12-22 run.
 
 | Package | Advisories | Applies here? | Action |
 |---|---|---|---|
-| chromadb 1.5.9 | CVE-2026-45829, CVE-2026-45830, CVE-2026-45831, CVE-2026-45833 | **No.** All four are in Chroma's HTTP server (`/api/v2` endpoints and its RBAC authorization provider), including remote code execution through `trust_remote_code` embedding functions. This project only uses the embedded `PersistentClient` with its own ONNX embedder. No Chroma server runs, no Chroma auth provider is configured, and `trust_remote_code` is never used. | No fixed version exists yet. Re-check on each release. Never run `chroma run` / the Chroma server with this data. |
-| setuptools 65.5.0 | CVE-2022-40897, CVE-2024-6345, CVE-2025-47273, CVE-2026-59890, GHSA-xmj3-9gf7-h52w | **Not at runtime.** It is the copy bundled with the Python 3.11 venv. The app never imports it; the issues are in packaging-time code (`package_index` downloads, wheel-to-egg install, sdist manifests). Risk exists only when building or installing untrusted packages. | **Resolved:** upgraded to 84.2.1 (approved; pinned in `requirements-dev.txt`). A re-run of `pip-audit` no longer reports it. |
-| frontend (npm) | none | — | — |
+| chromadb 1.5.9 | CVE-2026-45829, CVE-2026-45830, CVE-2026-45831, CVE-2026-45833 | **Not in the native setup; reachable only from inside the Docker network.** All four are in Chroma's HTTP server: its `/api/v2` endpoints and its RBAC authorization provider. One allows unauthenticated remote code execution through `trust_remote_code` embedding functions. The native setup uses the embedded `PersistentClient`, and no Chroma server runs. **The Docker Compose stack does run the server** (`chromadb/chroma:1.5.9`). It has no auth provider and no published port, so it is reachable only from containers on the compose network. The application never sends `trust_remote_code`. The Phase 1F benchmark also ran `chroma run` on loopback for one scenario, against a temporary synthetic store. | No fixed version exists yet; re-check on each release. Keep the Chroma port unpublished, run no untrusted containers on the same network, and never expose the server. |
+| orjson 3.13.0 (transitive: chromadb, langgraph-sdk, langsmith) | CVE-2026-111182, CVE-2026-111186, CVE-2026-111189, CVE-2026-120506 | **Possibly, not traced in detail.** These are memory-safety bugs in `orjson.dumps` and `orjson.loads`: buffer overflows on crafted lists, a key-hash collision, and use of a released `memoryview`. The application never calls orjson itself, but the module is loaded at runtime. chromadb's HTTP client uses it to send document text and embeddings to the Chroma server (Docker Compose only). The text comes from admin-uploaded, scanned documents. FastAPI request bodies are parsed by pydantic, not by orjson. | No fixed version was listed at the check. Upgrade orjson (it is transitive, so pin the fixed version) as soon as one is published, then re-run the tests. |
+| setuptools 65.5.0 (2026-12-04 run) | CVE-2022-40897, CVE-2024-6345, CVE-2025-47273, CVE-2026-59890, GHSA-xmj3-9gf7-h52w | **Not at runtime.** It was the copy bundled with the Python 3.11 venv. The app never imports it; the issues are in packaging-time code (`package_index` downloads, wheel-to-egg install, sdist manifests). Risk existed only when building or installing untrusted packages. | **Resolved:** upgraded to 84.2.1 (approved; pinned in `requirements-dev.txt`). The 2026-12-22 run does not report it. |
+| frontend (npm) | none (2026-12-04 and 2026-12-22) | — | — |
 
+**Clean install, 2026-12-22.** `backend/requirements.txt` pins direct dependencies only, so a
+fresh install resolves newer transitive versions than the tested environment.
+- **tokenizers 1.0.0** broke chromadb's embedder, so documents could not be indexed. It is now
+  pinned to 0.23.3, the tested version.
+- **Newer langsmith and langgraph-sdk** depend on `meteorjson` 3.13.0. Its package metadata
+  describes it as a temporary orjson fork by Trail of Bits; its origin was not verified further.
+- **The same audit run on that fresh environment** reports chromadb and orjson as above. It also
+  flags pip 24.0, the copy bundled with a new Python 3.11.8 venv; pip is a packaging tool, not
+  used at runtime. Upgrade it with `python -m pip install -U pip`.
+
+A full lock file would make installs reproducible; it was not added in this release.

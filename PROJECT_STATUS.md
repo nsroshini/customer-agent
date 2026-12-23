@@ -1,10 +1,142 @@
 # PROJECT_STATUS
 
 **Project:** Offline-First Agentic AI Customer Support System
-**Location:** `C:\Users\roshi\customer-support-agent` (confirmed)
-**Current phase:** Phase 11 (README, docs, screenshots, demo, GitHub) — **COMPLETE, awaiting approval**. All planned phases (0–11) are done.
-**Last updated:** 2026-12-05
-**GitHub:** https://github.com/nsroshini/customer-agent (branch `main`; repo-local git user.name = `nsroshini`)
+**Status:** **Complete.** The final release was prepared on 2026-12-22, and no further development phases are planned.
+**Last updated:** 2026-12-22
+**GitHub:** https://github.com/nsroshini/customer-agent (branch `main`). The final-release changes are in the working tree and await the owner's review before they are committed.
+
+## Final status (2026-12-22)
+
+### Core features
+
+- **Customers:** a chat assistant. It gives cited policy answers and checks order status
+  (live, or cached with a timestamp when offline). It checks return and refund eligibility
+  and explains it, escalates to a person, and shows the customer's own orders, tickets and
+  conversations.
+- **Support agents:** a ticket queue with priority and category, the full conversation with
+  intent and tools, assignment and status changes. Urgent safety and fraud cases come first.
+- **Admins:**
+  - system health (model, embeddings, vector store, sync, connectivity);
+  - knowledge-base upload, replace and delete, with injection scanning and quarantine;
+  - the sync outbox with retry;
+  - an audit log with a hash-chain integrity check.
+- **Engine:**
+  - a LangGraph agent: rules first, then embeddings, the model last;
+  - ownership-checked tools;
+  - deterministic eligibility, refund and priority rules, with a support agent approving every
+    refund;
+  - an outbox with idempotent sync;
+  - an HMAC audit chain;
+  - fallbacks without the model, the remote services or the vector store.
+
+### Default behaviour (the evaluated release configuration)
+
+- **Model:** `qwen3:1.7b` on a local Ollama (GPU when available). Nothing leaves the machine.
+- **Retrieval:** semantic, all-MiniLM-L6-v2 on ONNX Runtime with ChromaDB. The embedded
+  store is used natively; a Chroma server in Docker Compose. Top 4, minimum score 0.35,
+  margin 0.15.
+- **Answers:**
+  - the generated answer must cite and be grounded in the retrieved passages (grounding at
+    least 0.5);
+  - numeric validation (C-v2) is always on;
+  - when the model is unavailable, the most relevant passage is quoted (the original fallback)
+    with an offer of a person.
+- **Security:** rate limits and login lockout are on, and production refuses to start
+  without separate JWT and audit secrets.
+- **Experiments:** none enabled (`RAG_EXPERIMENTS` empty).
+
+### Optional features (off by default)
+
+- **Evaluated, not promoted:**
+  - hybrid or BM25 retrieval (`RAG_RETRIEVAL_MODE`);
+  - the validated model-off fallback (`RAG_FALLBACK_MODE=validated` and its options);
+  - `citation_check` and `multi_passage` (`RAG_EXPERIMENTS`).
+
+  The final held-out evaluation found no consistent improvement over the default.
+- **Cloud model providers:** Anthropic or OpenAI (`LLM_PROVIDER`). Prompts with document
+  excerpts then leave the machine, and tokens are billed.
+- **Operations:** Langfuse tracing (metadata only by default), Docker Compose, the
+  `run_local.ps1 -Public` temporary tunnel for invited demos, and the MCP server.
+- **Hardware:** CPU-only inference (`LLM_FORCE_CPU`).
+
+### Measured results
+
+| Source | Result | Record |
+|---|---|---|
+| 178-case agent suite (regression, not blind) | Model on 171/178 in both stored runs; model off 149/178; 0 critical failures; authorization 16/16, rules 30/30, escalation 16/16 | `evaluation/results/eval_v1_final_gate.json` |
+| Retrieval held-out split (52 queries, run once) | Semantic Hit@1 0.915, Recall@4 0.979. Release model on: 38/47 correct, 2 contradictory (one a scorer false positive), 1 unsupported, 3 false refusals, 4/5 correct refusals, identical in 3 runs. No candidate met the acceptance criteria | `evaluation/results/final_heldout/summary.json` |
+| Hardware (Phase 1F) | GPU 46 tok/s and a 2.4 s policy answer (p50); CPU only 15.7 tok/s and 9.0 s; backend at most 0.58 GB resident; Ollama 0.8 GB + 1.7 GB VRAM (GPU) or up to 1.8 GB (CPU); offline scenarios A–J and F2 pass | `evaluation/results/phase1f_*.json` |
+| Automated tests | pytest: 874 passed, 2 expected failures (a documented numeric-validation limit); ruff, frontend lint and build pass | final verification run |
+| Installation (2026-12-22) | Fresh Python 3.11 venv from `requirements-dev.txt`; fresh `npm ci`, lint and build. On a temporary copy of the app (temporary stores, synthetic secrets): migrations, seed, embedding model check (no download), ingest, startup, health, and customer, agent and admin workflows. Model-unavailable fallback: 32/32 checks. The first clean install failed at indexing (tokenizers 1.0); fixed by pinning `tokenizers==0.23.3`. Docker not run (daemon off) | this report |
+
+Full method and tables: [docs/EVALUATION.md](docs/EVALUATION.md#final-evaluation-2026-12-22),
+[docs/MODEL_EVALUATION.md](docs/MODEL_EVALUATION.md).
+
+### Known limitations
+
+- **Scale:** a small synthetic corpus, one shop, one process, SQLite. There is no claim about
+  production-scale accuracy or load.
+- **Model:** a 1.7B model refuses some answerable questions and sometimes adds unsupported
+  claims. Deterministic checks do not catch every semantic error.
+- **Numbers:** numeric validation cannot see a real value attached to the wrong rule, and it
+  refuses comparisons that use a customer's own figure.
+- **Security:** injection screening is pattern-based and English-only. The knowledge base has
+  no per-document permissions. The audit chain is tamper-evident, not tamper-proof.
+- **Dependencies:** advisories are open for chromadb (its HTTP server, Docker only) and orjson
+  (transitive), with no fixed versions listed ([THREAT_MODEL.md §7](docs/THREAT_MODEL.md#7-dependency-audit-2026-12-04-re-run-2026-12-22)).
+- **Hardware:** CPU only on 8 GB works but pages heavily when other programs are open. Docker
+  was never measured. A vector-store server that accepts connections but never answers can
+  hang a request; the Chroma client sets no timeout.
+
+### Deferred possibilities (not planned work)
+
+These are recorded so that a future maintainer knows where the limits are. None is needed for
+the project to be complete.
+- A client timeout for the Chroma HTTP client.
+- A circuit breaker that skips a stopped Ollama: on Windows, each refused connection costs
+  about 2 s.
+- Upgrading orjson when a fixed release is published.
+- httpOnly cookies with CSRF protection instead of `sessionStorage` (deferred by decision in
+  Phase 9).
+- A shared rate-limit store, if more than one worker process is ever needed.
+- Docker measurements on a machine where the daemon runs.
+- A full dependency lock file. Only direct dependencies are pinned, so fresh installs resolve newer transitive versions.
+- Rerankers or larger models, if the hardware target changes.
+
+### Work after Phase 11
+
+- **2026-12-06 to 2026-12-10:**
+  - Anthropic and OpenAI providers with cost tracking;
+  - Langfuse tracing;
+  - RAGAS scoring;
+  - the MCP server;
+  - Docker Compose with a Chroma server.
+
+  Everything was made runnable for free.
+- **2026-12-10:** a local `qwen3:4b` comparison. It was not adopted (89.9% against 96.1%, and
+  slower).
+- **December 2026:** the one-command local run, the public demo link and the demo video.
+- **2026-12-17 to 2026-12-22, retrieval and answer quality:**
+  - **Phase 1:** BM25 and hybrid retrieval, the validated fallback and `retrieval_v1`.
+  - **Phase 1C:** `retrieval_v2` and scorer v2.1, frozen.
+  - **Phase 1D:** fallback recalibration on the dev split.
+  - **Phase 1E:** answer checks. Rejected experiments were removed from the application and
+    kept reproducible.
+  - **Phase 1F:** hardware, memory and offline verification. It found the vector-store outage
+    defect.
+- **Final release (2026-12-22):**
+  - the vector-store outage fix (lazy connection, a "knowledge base unavailable" reply, 503s,
+    `degraded` readiness);
+  - numeric validation C-v2 promoted to the default;
+  - an evaluation index preflight and invalid-run marking;
+  - the final held-out evaluation under a frozen protocol;
+  - the documentation consolidated.
+
+  Details are in [docs/EVALUATION.md](docs/EVALUATION.md) and
+  [docs/MODEL_EVALUATION.md](docs/MODEL_EVALUATION.md).
+
+The sections below are the original phase-by-phase record (Phases 0–11). They are kept as
+written, and their "next step" notes are superseded by this final status.
 
 ## Phase 11 results (2026-12-05)
 
@@ -650,7 +782,7 @@ Frontend: react 19.3.1, vite 8.4.1, typescript 7.0.2, tailwindcss 4.3.5, @tailwi
 ## Approved decisions (2026-11-30)
 1. ✅ **D1:** all-MiniLM-L6-v2 via ONNX Runtime (ChromaDB built-in). No PyTorch / sentence-transformers.
 2. ✅ Dependencies: Alembic, pwdlib[argon2], PyJWT, psutil.
-3. ✅ Project location `C:\Users\roshi\customer-support-agent`.
+3. ✅ Project location: a short local path (Windows long paths are disabled).
 4. ✅ Node.js upgraded to the current LTS.
 
 ## Dependency list (versions pinned at install time)
@@ -659,7 +791,7 @@ Frontend: react 19.3.1, vite 8.4.1, typescript 7.0.2, tailwindcss 4.3.5, @tailwi
 **Frontend:** react, react-dom, react-router, typescript, vite, @vitejs/plugin-react, tailwindcss, @tailwindcss/vite
 **External:** Ollama, model `qwen3:1.7b` (optional: `qwen3:4b`)
 
-## Roadmap
+## Original plan (Phases 0–11, all complete)
 | Phase | Goal | Status |
 |---|---|---|
 | 0 | Planning & feasibility | ✅ |
@@ -673,15 +805,12 @@ Frontend: react 19.3.1, vite 8.4.1, typescript 7.0.2, tailwindcss 4.3.5, @tailwi
 | 8 | Offline: connectivity monitor, mock remote service, outbox sync, failure tests | ✅ |
 | 9 | Security hardening, injection tests, SECURITY.md, THREAT_MODEL.md | ✅ |
 | 10 | 100-question evaluation, RAG/agent/performance metrics | ✅ |
-| 11 | README, docs, screenshots, demo, GitHub | ✅ awaiting approval |
+| 11 | README, docs, screenshots, demo, GitHub | ✅ |
 
-## Unresolved issues
+## Environment notes (2026-12-05)
 - Free RAM at idle is low. The app plus model on GPU needs ~1 GB free; ~2 GB is comfortable.
 - The Ollama tray app may not start its server; use `scripts\start_ollama.ps1`.
 - Windows long paths are disabled. This is low risk with the short project path; to be watched during `npm install`.
 
-## Next step
-All planned phases are complete. Wait for the user's review of Phase 11. Possible follow-ups, if wanted:
-- a check that catches wrong answers without numbers (HO-PQ-03), e.g. key-phrase contradiction checks against the cited chunk;
-- moving the token from sessionStorage to httpOnly cookies + CSRF (deferred by decision in Phase 9);
-- a shared rate-limit store if more than one worker process is ever needed.
+## Next step (2026-12-05, superseded)
+Superseded by the final status at the top of this file. The follow-ups listed here in Phase 11 are either done (the Phase 1–1F work) or recorded there as deferred possibilities.
